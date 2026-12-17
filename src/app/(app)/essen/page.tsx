@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { and, desc, eq, gte, lte } from "drizzle-orm";
+import { getDb } from "@/db";
+import { bringLinks, lists, mealPlan, recipes } from "@/db/schema";
+import { MealCell, RecipeCard } from "@/components/MealCell";
+import { MealDialog } from "@/components/MealDialog";
+import { ModalButton } from "@/components/Modal";
+import { requireCtx } from "@/lib/auth";
+import { addDays, dayNum, dowLabel, fmtDM, isDate, isoWeek, nowIn, weekStart } from "@/lib/dates";
+import type { Ingredient, ListOpt, RecipeInfo } from "@/lib/types";
+
+const SLOTS = [
+  { key: "breakfast", label: "Frühstück", emoji: "☀️", color: "peach" },
+  { key: "lunch", label: "Mittag", emoji: "🍽️", color: "mint" },
+  { key: "dinner", label: "Abend", emoji: "🌙", color: "lavender" },
+] as const;
+
+const parse = (j: string): Ingredient[] => {
+  try { return JSON.parse(j) as Ingredient[]; } catch { return []; }
+};
+
+export default async function EssenPage({ searchParams }: { searchParams: Promise<{ v?: string; d?: string }> }) {
+  const ctx = await requireCtx();
+  const q = await searchParams;
+  const today = nowIn(ctx.tz).date;
+  const tab = q.v === "rezepte" ? "rezepte" : "plan";
+  let anchor = isDate(q.d) ? addDays(q.d, 0) : today;
+  if (anchor < "2000-01-01" || anchor > "2100-12-31") anchor = today;
+  const start = weekStart(anchor);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+
+  const db = getDb();
+  const recs = db.select().from(recipes).where(eq(recipes.familyId, ctx.family.id)).orderBy(desc(recipes.id)).all();
+  const info = (r: (typeof recs)[number]): RecipeInfo => ({
+    id: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, source: r.source, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson),
+  });
+  const byId = new Map(recs.map((r) => [r.id, info(r)]));
+  const meals = db.select().from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, days[0]), lte(mealPlan.date, days[6]))).all();
+
+  const linked = new Set(db.select().from(bringLinks).all().map((l) => l.listId));
+  const listOpts: ListOpt[] = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).orderBy(lists.id).all()
+    .map((l) => ({ id: l.id, title: `${l.emoji ?? ""} ${l.title}`.trim(), linked: linked.has(l.id) }));
+  const common = { canEdit: ctx.canEdit, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null };
+
+  const href = (v: string, d: string) => `?v=${v}&d=${d}`;
+  const range = `${fmtDM(days[0])} – ${fmtDM(days[6])}`;
+
+  return (
+    <>
+      <div className="toolbar">
+        {tab === "plan" && (
+          <>
+            <Link className="pill round" href={href("plan", addDays(anchor, -7))} aria-label="Vorherige Woche">‹</Link>
+            <span className="pill on">{range}</span>
+            <Link className="pill round" href={href("plan", addDays(anchor, 7))} aria-label="Nächste Woche">›</Link>
+            {!days.includes(today) && <Link className="pill round" href={href("plan", today)}>Heute</Link>}
+            <span className="kw">KW {isoWeek(start)}</span>
+          </>
+        )}
+        {tab === "rezepte" && ctx.canEdit && (
+          <ModalButton label="+ Rezept hinzufügen" title="Rezept hinzufügen" className="btn primary small">
+            <MealDialog mode="add" {...common} />
+          </ModalButton>
+        )}
+        <div className="grow" />
+        <div className="viewswitch" role="tablist" aria-label="Bereich">
+          <Link role="tab" aria-selected={tab === "plan"} className={`pill${tab === "plan" ? " on" : ""}`} href={href("plan", anchor)}>Plan</Link>
+          <Link role="tab" aria-selected={tab === "rezepte"} className={`pill${tab === "rezepte" ? " on" : ""}`} href={href("rezepte", anchor)}>Rezepte</Link>
+        </div>
+      </div>
+
+      {tab === "plan" ? (
+        <div className="weekwrap">
+          <div className="meals">
+            <div />
+            {days.map((d) => (
+              <div key={d} className={`dh${d === today ? " today" : ""}`}>{dowLabel(d)},<span className="dn">{dayNum(d)}</span></div>
+            ))}
+            {SLOTS.map((s) => (
+              <div key={s.key} style={{ display: "contents" }}>
+                <div className="mlabel"><span>{s.emoji}</span><b>{s.label}</b></div>
+                {days.map((d) => {
+                  const m = meals.find((x) => x.date === d && x.slot === s.key) ?? null;
+                  return (
+                    <MealCell
+                      key={d + s.key} date={d} slot={s.key} color={s.color} heading={`${dowLabel(d)}, ${fmtDM(d)} · ${s.label}`}
+                      meal={m && { id: m.id, title: m.title, emoji: m.emoji, leftover: m.leftover }}
+                      recipe={m?.recipeId ? byId.get(m.recipeId) ?? null : null} {...common}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : recs.length === 0 ? (
+        <p className="empty">Noch keine Rezepte. {ctx.canEdit ? "Mit „+ Rezept hinzufügen“ holst du eines aus Mealie oder von einer Webseite." : "Ein Elternteil kann Rezepte hinzufügen."}</p>
+      ) : (
+        <div className="scroll">
+          <div className="recipes">{recs.map((r) => <RecipeCard key={r.id} recipe={info(r)} {...common} />)}</div>
+        </div>
+      )}
+    </>
+  );
+}

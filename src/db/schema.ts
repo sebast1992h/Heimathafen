@@ -1,0 +1,261 @@
+import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+
+const pk = () => integer("id").primaryKey({ autoIncrement: true });
+const createdAt = () =>
+  integer("created_at")
+    .notNull()
+    .$defaultFn(() => Date.now());
+
+export const families = sqliteTable("families", {
+  id: pk(),
+  name: text("name").notNull(),
+  timezone: text("timezone").notNull().default("Europe/Berlin"),
+  createdAt: createdAt(),
+});
+
+export const users = sqliteTable("users", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  name: text("name").notNull(),
+  role: text("role", { enum: ["admin", "parent", "child"] }).notNull().default("child"),
+  colorKey: text("color_key").notNull().default("teal"),
+  emoji: text("emoji"),
+  email: text("email").unique(),
+  passwordHash: text("password_hash"),
+  pinHash: text("pin_hash"),
+  aliases: text("aliases"), // weitere Namen, unter denen die Person im Google-Kalender vorkommt
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const sessions = sqliteTable("sessions", {
+  id: text("id").primaryKey(), // SHA-256 des Cookie-Tokens
+  userId: integer("user_id").notNull(),
+  isDisplay: integer("is_display", { mode: "boolean" }).notNull().default(false),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+// Termine: Datum/Uhrzeit sind "Wanduhrzeit" in der Zeitzone der Familie (kein UTC).
+export const events = sqliteTable("events", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  personId: integer("person_id"), // veraltet, nur noch Spiegel des ersten Eintrags
+  personIds: text("person_ids").notNull().default(""), // "1,3" – leer = ganze Familie
+  date: text("date").notNull(), // YYYY-MM-DD
+  endDate: text("end_date"), // nur ganztägig, mehrtägig
+  startTime: text("start_time"), // HH:mm
+  endTime: text("end_time"),
+  allDay: integer("all_day", { mode: "boolean" }).notNull().default(false),
+  repeat: text("repeat", { enum: ["none", "daily", "weekly", "monthly", "yearly"] })
+    .notNull()
+    .default("none"),
+  location: text("location"),
+  createdBy: integer("created_by"),
+});
+
+export const chores = sqliteTable("chores", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  assigneeId: integer("assignee_id"), // leer = "Allgemein"
+  days: text("days").notNull().default(""), // "1,3,5" (Mo=1 … So=7), leer = täglich
+  timeOfDay: text("time_of_day", { enum: ["morning", "day", "evening"] }).notNull().default("day"),
+  points: integer("points").notNull().default(1),
+  needsApproval: integer("needs_approval", { mode: "boolean" }).notNull().default(true),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  startsOn: text("starts_on").notNull(),
+  onceDate: text("once_date"), // gesetzt = einmalige Aufgabe an genau diesem Tag
+});
+
+export const choreCompletions = sqliteTable(
+  "chore_completions",
+  {
+    id: pk(),
+    choreId: integer("chore_id").notNull(),
+    date: text("date").notNull(),
+    doneBy: integer("done_by"),
+    pointsUserId: integer("points_user_id"),
+    points: integer("points").notNull().default(0),
+    status: text("status", { enum: ["pending", "approved"] }).notNull(),
+    approvedBy: integer("approved_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("completion_unique").on(t.choreId, t.date)],
+);
+
+// Nur anhängen, nie ändern. Guthaben = Summe der Einträge.
+export const pointLedger = sqliteTable("point_ledger", {
+  id: pk(),
+  userId: integer("user_id").notNull(),
+  delta: integer("delta").notNull(),
+  reason: text("reason").notNull(),
+  refType: text("ref_type"),
+  refId: integer("ref_id"),
+  createdAt: createdAt(),
+});
+
+export const rewards = sqliteTable("rewards", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  cost: integer("cost").notNull(),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+});
+
+export const redemptions = sqliteTable("redemptions", {
+  id: pk(),
+  rewardId: integer("reward_id").notNull(),
+  userId: integer("user_id").notNull(),
+  cost: integer("cost").notNull(),
+  status: text("status", { enum: ["requested", "approved", "rejected"] }).notNull().default("requested"),
+  createdAt: createdAt(),
+});
+
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
+export const googleAccounts = sqliteTable(
+  "google_accounts",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    ownerUserId: integer("owner_user_id").notNull(),
+    email: text("email").notNull(),
+    refreshTokenEnc: text("refresh_token_enc").notNull(),
+    status: text("status", { enum: ["ok", "reconnect"] }).notNull().default("ok"),
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("google_account_email").on(t.familyId, t.email)],
+);
+
+// Ein Google-Kalender, der (de)aktiviert werden kann. mode "family": Name steht vor dem Titel.
+export const calendarSources = sqliteTable(
+  "calendar_sources",
+  {
+    id: pk(),
+    accountId: integer("account_id").notNull(),
+    googleCalendarId: text("google_calendar_id").notNull(),
+    name: text("name").notNull(),
+    color: text("color"),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
+    mode: text("mode", { enum: ["family", "person"] }).notNull().default("family"),
+    ownerUserId: integer("owner_user_id"),
+    lastSyncedAt: integer("last_synced_at"),
+    lastError: text("last_error"),
+  },
+  (t) => [uniqueIndex("source_unique").on(t.accountId, t.googleCalendarId)],
+);
+
+// Zwischenspeicher der Google-Termine (einzelne Vorkommen, Wiederholungen schon aufgelöst).
+export const extEvents = sqliteTable(
+  "ext_events",
+  {
+    id: pk(),
+    sourceId: integer("source_id").notNull(),
+    googleId: text("google_id").notNull(),
+    rawTitle: text("raw_title").notNull(),
+    date: text("date").notNull(),
+    endDate: text("end_date"),
+    startTime: text("start_time"),
+    endTime: text("end_time"),
+    allDay: integer("all_day", { mode: "boolean" }).notNull().default(false),
+    location: text("location"),
+  },
+  (t) => [index("ext_events_date").on(t.date), index("ext_events_source").on(t.sourceId)],
+);
+
+export const lists = sqliteTable("lists", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const listItems = sqliteTable(
+  "list_items",
+  {
+    id: pk(),
+    listId: integer("list_id").notNull(),
+    text: text("text").notNull(),
+    spec: text("spec").notNull().default(""), // Menge oder Hinweis, z. B. "1 l"
+    checked: integer("checked", { mode: "boolean" }).notNull().default(false),
+    deleted: integer("deleted", { mode: "boolean" }).notNull().default(false), // gelöscht, wartet auf Abgleich mit Bring!
+    bringUuid: text("bring_uuid"),
+    bringState: text("bring_state", { enum: ["purchase", "recently"] }), // Stand beim letzten Abgleich
+    createdAt: createdAt(),
+  },
+  (t) => [index("list_items_list").on(t.listId)],
+);
+
+// Ein Bring!-Konto je Familie (inoffizielle Schnittstelle, Anmeldung mit E-Mail und Passwort).
+export const bringAccounts = sqliteTable("bring_accounts", {
+  id: pk(),
+  familyId: integer("family_id").notNull().unique(),
+  email: text("email").notNull(),
+  passwordEnc: text("password_enc").notNull(),
+  userUuid: text("user_uuid").notNull(),
+  name: text("name"),
+  listsJson: text("lists_json").notNull().default("[]"),
+  status: text("status", { enum: ["ok", "error"] }).notNull().default("ok"),
+  lastError: text("last_error"),
+  createdAt: createdAt(),
+});
+
+export const bringLinks = sqliteTable("bring_links", {
+  id: pk(),
+  listId: integer("list_id").notNull().unique(),
+  accountId: integer("account_id").notNull(),
+  bringListUuid: text("bring_list_uuid").notNull(),
+  bringListName: text("bring_list_name").notNull(),
+  lastSyncedAt: integer("last_synced_at"),
+  lastError: text("last_error"),
+});
+
+// Rezepte: aus Mealie (Verweis), von einer Webseite (Link) oder frei eingetragen. Das Bild liegt verkleinert im Datenordner.
+export const recipes = sqliteTable(
+  "recipes",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    source: text("source", { enum: ["mealie", "web", "free"] }).notNull(),
+    title: text("title").notNull(),
+    emoji: text("emoji"),
+    imageName: text("image_name"),
+    sourceUrl: text("source_url"),
+    mealieId: text("mealie_id"),
+    mealieSlug: text("mealie_slug"),
+    ingredientsJson: text("ingredients_json").notNull().default("[]"), // [{name, spec}]
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("recipe_mealie").on(t.familyId, t.mealieId), uniqueIndex("recipe_url").on(t.familyId, t.sourceUrl)],
+);
+
+export const mealPlan = sqliteTable(
+  "meal_plan",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    date: text("date").notNull(),
+    slot: text("slot", { enum: ["breakfast", "lunch", "dinner"] }).notNull(),
+    recipeId: integer("recipe_id"),
+    title: text("title").notNull(),
+    emoji: text("emoji"),
+    leftover: integer("leftover", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [uniqueIndex("meal_slot").on(t.familyId, t.date, t.slot)],
+);
+
+export type User = typeof users.$inferSelect;
+export type Family = typeof families.$inferSelect;
+export type EventRow = typeof events.$inferSelect;
+export type Chore = typeof chores.$inferSelect;
+export type Reward = typeof rewards.$inferSelect;

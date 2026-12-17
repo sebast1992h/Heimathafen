@@ -1,0 +1,91 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { chores } from "@/db/schema";
+import { ActionButton } from "@/components/ActionForm";
+import { Avatar } from "@/components/Avatar";
+import { ChoreForm, UserForm } from "@/components/Forms";
+import { BringSection } from "@/components/BringSection";
+import { GoogleSection } from "@/components/GoogleSection";
+import { MealieSection } from "@/components/MealieSection";
+import { ModalButton } from "@/components/Modal";
+import { logout, setDisplayMode } from "@/app/actions";
+import { requireCtx } from "@/lib/auth";
+import { nowIn } from "@/lib/dates";
+import { repeatLabel } from "@/lib/rules";
+
+const ROLE = { admin: "Admin", parent: "Elternteil", child: "Kind" } as const;
+
+export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ google?: string; google_error?: string }> }) {
+  const ctx = await requireCtx();
+  const q = await searchParams;
+  const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active);
+  const today = nowIn(ctx.tz).date;
+  const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
+  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji }));
+  const who = (id: number | null) => ctx.people.find((p) => p.id === id)?.name ?? "Allgemein";
+
+  return (
+    <div className="scroll">
+      {!ctx.canEdit && (
+        <p className="empty" style={{ paddingBottom: 0 }}>
+          {ctx.user.role === "child" ? "Bearbeiten dürfen nur Eltern." : "Zum Bearbeiten bitte oben rechts mit der PIN entsperren."}
+        </p>
+      )}
+      <h2 className="h3" style={{ paddingTop: "1rem" }}>Profile</h2>
+      <div className="list">
+        {ctx.people.map((p) => (
+          <div className="row-item" key={p.id}>
+            <Avatar p={p} size="md" />
+            <span>{p.name}</span>
+            <small className="hint">{ROLE[p.role]}{p.email ? `, ${p.email}` : ", ohne Anmeldung"}</small>
+            {ctx.canEdit && (
+              <span style={{ marginLeft: "auto" }}>
+                <ModalButton label="Bearbeiten" title={p.name} className="btn small"><UserForm user={p} canDelete={p.role !== "admin" && p.id !== ctx.user.id} /></ModalButton>
+              </span>
+            )}
+          </div>
+        ))}
+        {ctx.canEdit && <div><ModalButton label="+ Profil hinzufügen" title="Neues Profil" className="btn primary small"><UserForm /></ModalButton></div>}
+      </div>
+
+      <h2 className="h3">Aufgaben</h2>
+      <div className="list">
+        {shown.length === 0 && <p className="hint">Noch keine Aufgaben.</p>}
+        {shown.map((c) => (
+          <div className="row-item" key={c.id}>
+            <span>{c.emoji} {c.title}</span>
+            <small className="hint">{who(c.assigneeId)}, {repeatLabel(c.days, c.onceDate)}, +{c.points}{c.needsApproval ? ", mit Freigabe" : ""}</small>
+            {ctx.canEdit && (
+              <span style={{ marginLeft: "auto" }}>
+                <ModalButton label="Bearbeiten" title={c.title} className="btn small"><ChoreForm people={people} chore={c} today={today} /></ModalButton>
+              </span>
+            )}
+          </div>
+        ))}
+        {ctx.canEdit && <div><ModalButton label="+ Aufgabe hinzufügen" title="Neue Aufgabe" className="btn primary small"><ChoreForm people={people} today={today} /></ModalButton></div>}
+      </div>
+
+      <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />
+
+      <BringSection ctx={ctx} />
+
+      <MealieSection ctx={ctx} />
+
+      <h2 className="h3">Dieses Gerät</h2>
+      <div className="list" style={{ paddingBottom: "7rem" }}>
+        <div className="row-item">
+          <span>Angemeldet als {ctx.user.name}</span>
+          <small className="hint">{ctx.isDisplay ? "Wanddisplay-Modus: Bearbeiten ist durch die PIN geschützt." : "Normales Gerät."}</small>
+        </div>
+        <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
+          {ctx.user.role !== "child" && (
+            <ActionButton action={setDisplayMode.bind(null, !ctx.isDisplay)} className="btn small">
+              {ctx.isDisplay ? "Wanddisplay-Modus beenden" : "Als Wanddisplay verwenden"}
+            </ActionButton>
+          )}
+          <ActionButton action={logout} className="btn danger small">Abmelden</ActionButton>
+        </div>
+      </div>
+    </div>
+  );
+}

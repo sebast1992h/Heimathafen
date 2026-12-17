@@ -1,0 +1,309 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { and, desc, eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { listItems, lists, mealPlan, recipes } from "@/db/schema";
+import { getContext } from "@/lib/auth";
+import { isDate } from "@/lib/dates";
+import { splitIngredient, type Ingredient } from "@/lib/ingredients";
+import { storeImage } from "@/lib/images";
+import { syncListSoon } from "@/lib/bring-sync";
+import {
+  MealieError, clearMealieConfig, mealieConfig, mealieImage, mealieRecipe, mealieRecipeUrl, mealieSearch, mealieTest, saveMealieConfig,
+} from "@/lib/mealie";
+import { normalizeUrl } from "@/lib/url";
+import { safeFetch } from "@/lib/safe-fetch";
+import type { Result } from "@/lib/types";
+import { extractRecipe } from "@/lib/webrecipe";
+import { redirect } from "next/navigation";
+
+const ok = { ok: true } as const;
+const fail = (error: string) => ({ error });
+const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
+const refresh = () => revalidatePath("/", "layout");
+const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
+
+async function needLogin() {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  return ctx;
+}
+async function needEdit() {
+  const ctx = await needLogin();
+  return ctx.canEdit ? ctx : null;
+}
+
+export type PickItem = {
+  kind: "saved" | "mealie" | "web" | "free"; key: string; title: string; emoji: string | null; imageName: string | null; badge: string;
+  recipeId?: number; slug?: string; url?: string;
+};
+export type SearchResult = { saved: PickItem[]; mealie: PickItem[]; mealieState: "off" | "ok" | "error"; mealieError?: string; extra: PickItem[] };
+export type Prepared = {
+  recipeId: number | null; title: string; emoji: string | null; imageName: string | null; leftover: boolean; sourceUrl: string | null; ingredients: Ingredient[];
+};
+
+const BADGE = { mealie: "Mealie", web: "Webseite", free: "Eigenes" } as const;
+const parse = (json: string): Ingredient[] => {
+  try { return JSON.parse(json) as Ingredient[]; } catch { return []; }
+};
+const toPrepared = (r: typeof recipes.$inferSelect): Prepared => ({
+  recipeId: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, leftover: false, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson),
+});
+
+export async function pickerSearch(query: string): Promise<SearchResult | { error: string }> {
+  const ctx = await needLogin();
+  const q = query.trim().slice(0, 300), ql = q.toLowerCase();
+  const rows = getDb().select().from(recipes).where(eq(recipes.familyId, ctx.family.id)).orderBy(desc(recipes.id)).all();
+  const saved: PickItem[] = rows.filter((r) => !ql || r.title.toLowerCase().includes(ql)).slice(0, 12).map((r) => ({
+    kind: "saved", key: `s${r.id}`, title: r.title, emoji: r.emoji, imageName: r.imageName, badge: BADGE[r.source], recipeId: r.id,
+  }));
+  const isUrl = /^https?:\/\//i.test(q);
+  const extra: PickItem[] = [];
+  if (isUrl) extra.push({ kind: "web", key: "web", title: q, emoji: "🔗", imageName: null, badge: "Von dieser Webseite übernehmen", url: q });
+  else if (q && !rows.some((r) => r.title.toLowerCase() === ql)) extra.push({ kind: "free", key: "free", title: q, emoji: "✏️", imageName: null, badge: "Frei eintragen" });
+
+  const cfg = mealieConfig();
+  const out: SearchResult = { saved, mealie: [], mealieState: cfg ? "ok" : "off", extra };
+  if (cfg && q.length >= 2 && !isUrl) {
+    try {
+      const known = new Set(rows.map((r) => r.mealieId));
+      out.mealie = (await mealieSearch(cfg, q)).filter((h) => !known.has(h.id)).map((h) => ({
+        kind: "mealie", key: `m${h.id}`, title: h.name, emoji: "🍽️", imageName: null, badge: "Mealie", slug: h.slug,
+      }));
+    } catch (e) {
+      out.mealieState = "error";
+      out.mealieError = msg(e, "Mealie ist nicht erreichbar.");
+    }
+  }
+  return out;
+}
+
+async function savedDetails(familyId: number, id: number, live: boolean): Promise<Prepared | { error: string }> {
+  const db = getDb();
+  const r = db.select().from(recipes).where(and(eq(recipes.id, id), eq(recipes.familyId, familyId))).get();
+  if (!r) return fail("Rezept nicht gefunden.");
+  const cfg = mealieConfig();
+  if (live && r.source === "mealie" && r.mealieSlug && cfg) {
+    try { // Zutaten frisch aus Mealie holen, falls sie dort geändert wurden
+      const m = await mealieRecipe(cfg, r.mealieSlug);
+      db.update(recipes).set({ ingredientsJson: JSON.stringify(m.ingredients) }).where(eq(recipes.id, id)).run();
+      return toPrepared({ ...r, ingredientsJson: JSON.stringify(m.ingredients) });
+    } catch { /* Zwischenspeicher verwenden */ }
+  }
+  return toPrepared(r);
+}
+
+export async function pickerPrepare(input: { kind: string; recipeId?: number; slug?: string; url?: string; title?: string }): Promise<Prepared | { error: string }> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const fam = ctx.family.id;
+  try {
+    if (input.kind === "leftover") return { recipeId: null, title: "Reste", emoji: "♻️", imageName: null, leftover: true, sourceUrl: null, ingredients: [] };
+    if (input.kind === "saved" && input.recipeId) return await savedDetails(fam, input.recipeId, true);
+
+    if (input.kind === "mealie" && input.slug) {
+      const cfg = mealieConfig();
+      if (!cfg) return fail("Mealie ist nicht verbunden.");
+      const m = await mealieRecipe(cfg, input.slug);
+      const have = db.select().from(recipes).where(and(eq(recipes.familyId, fam), eq(recipes.mealieId, m.id))).get();
+      if (have) return await savedDetails(fam, have.id, true);
+      let imageName: string | null = null;
+      const buf = m.hasImage ? await mealieImage(cfg, m.id) : null;
+      if (buf) imageName = await storeImage(buf).catch(() => null);
+      const row = db.insert(recipes).values({
+        familyId: fam, source: "mealie", title: m.name, emoji: imageName ? null : "🍽️", imageName, sourceUrl: mealieRecipeUrl(cfg, m.slug),
+        mealieId: m.id, mealieSlug: m.slug, ingredientsJson: JSON.stringify(m.ingredients),
+      }).returning().get();
+      return toPrepared(row);
+    }
+
+    if (input.kind === "web" && input.url) {
+      const first = db.select().from(recipes).where(and(eq(recipes.familyId, fam), eq(recipes.sourceUrl, input.url))).get();
+      if (first) return await savedDetails(fam, first.id, false);
+      const page = await safeFetch(input.url, { maxBytes: 3_000_000, accept: "text/html,application/xhtml+xml" });
+      const w = extractRecipe(page.body.toString("utf8"), page.finalUrl);
+      const again = db.select().from(recipes).where(and(eq(recipes.familyId, fam), eq(recipes.sourceUrl, page.finalUrl))).get();
+      if (again) return await savedDetails(fam, again.id, false);
+      let imageName: string | null = null;
+      if (w.imageUrl) {
+        try { imageName = await storeImage((await safeFetch(w.imageUrl, { maxBytes: 12_000_000, accept: "image/*" })).body); } catch { /* ohne Bild weiter */ }
+      }
+      const row = db.insert(recipes).values({
+        familyId: fam, source: "web", title: (w.title ?? new URL(page.finalUrl).hostname).slice(0, 120), emoji: imageName ? null : "🍽️", imageName,
+        sourceUrl: page.finalUrl, ingredientsJson: JSON.stringify(w.ingredients.map(splitIngredient)),
+      }).returning().get();
+      return toPrepared(row);
+    }
+
+    if (input.kind === "free" && input.title?.trim()) {
+      const title = input.title.trim().slice(0, 80);
+      const have = db.select().from(recipes).where(and(eq(recipes.familyId, fam), eq(recipes.source, "free"))).all().find((r) => r.title.toLowerCase() === title.toLowerCase());
+      if (have) return toPrepared(have);
+      return toPrepared(db.insert(recipes).values({ familyId: fam, source: "free", title, emoji: "🍽️" }).returning().get());
+    }
+  } catch (e) {
+    return fail(e instanceof MealieError ? e.message : msg(e, "Das hat nicht geklappt."));
+  }
+  return fail("Unbekannte Auswahl.");
+}
+
+export async function recipeDetails(recipeId: number): Promise<Prepared | { error: string }> {
+  const ctx = await needLogin();
+  return savedDetails(ctx.family.id, recipeId, false);
+}
+
+/** Zutaten auf eine Liste setzen; Namen, die schon offen auf der Liste stehen, werden übersprungen. */
+function pushIngredients(listId: number, items: Ingredient[]) {
+  const db = getDb();
+  const have = new Set(
+    db.select().from(listItems).where(and(eq(listItems.listId, listId), eq(listItems.deleted, false), eq(listItems.checked, false))).all().map((e) => e.text.trim().toLowerCase()),
+  );
+  let added = 0, skipped = 0;
+  for (const it of items) {
+    const name = it.name.trim().slice(0, 80);
+    if (!name) continue;
+    if (have.has(name.toLowerCase())) { skipped++; continue; }
+    have.add(name.toLowerCase());
+    db.insert(listItems).values({ listId, text: name, spec: it.spec.trim().slice(0, 40) }).run();
+    added++;
+  }
+  syncListSoon(listId);
+  return { added, skipped };
+}
+
+function pick(items: Ingredient[], indexes: number[]) {
+  const set = new Set(indexes);
+  return items.filter((_, i) => set.has(i));
+}
+
+export async function addIngredientsToList(recipeId: number, listId: number, indexes: number[]): Promise<{ ok: true; added: number; skipped: number } | { error: string }> {
+  const ctx = await needLogin();
+  const db = getDb();
+  if (!db.select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get()) return fail("Liste nicht gefunden.");
+  const r = db.select().from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.familyId, ctx.family.id))).get();
+  if (!r) return fail("Rezept nicht gefunden.");
+  const res = pushIngredients(listId, pick(parse(r.ingredientsJson), indexes));
+  refresh();
+  return { ok: true, ...res };
+}
+
+export async function saveMeal(input: {
+  date: string; slot: string; recipeId: number | null; leftover: boolean; addToList: boolean; listId: number | null; indexes: number[];
+}): Promise<{ ok: true; added: number; skipped: number } | { error: string }> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  if (!isDate(input.date) || !["breakfast", "lunch", "dinner"].includes(input.slot)) return fail("Ungültiger Tag oder Mahlzeit.");
+  const slot = input.slot as "breakfast" | "lunch" | "dinner";
+  const r = input.recipeId ? db.select().from(recipes).where(and(eq(recipes.id, input.recipeId), eq(recipes.familyId, ctx.family.id))).get() : undefined;
+  if (!r && !input.leftover) return fail("Bitte ein Gericht wählen.");
+  db.transaction((tx) => {
+    tx.delete(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), eq(mealPlan.date, input.date), eq(mealPlan.slot, slot))).run();
+    tx.insert(mealPlan).values({
+      familyId: ctx.family.id, date: input.date, slot, recipeId: r?.id ?? null, title: r?.title ?? "Reste", emoji: r ? r.emoji : "♻️", leftover: !r,
+    }).run();
+  });
+  let res = { added: 0, skipped: 0 };
+  if (input.addToList && r && input.listId) {
+    if (!db.select().from(lists).where(and(eq(lists.id, input.listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get()) return fail("Liste nicht gefunden.");
+    res = pushIngredients(input.listId, pick(parse(r.ingredientsJson), input.indexes));
+  }
+  refresh();
+  return { ok: true, ...res };
+}
+
+export async function deleteMeal(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().delete(mealPlan).where(and(eq(mealPlan.id, id), eq(mealPlan.familyId, ctx.family.id))).run();
+  refresh();
+  return ok;
+}
+
+export async function deleteRecipe(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  db.transaction((tx) => {
+    tx.update(mealPlan).set({ recipeId: null }).where(and(eq(mealPlan.recipeId, id), eq(mealPlan.familyId, ctx.family.id))).run();
+    tx.delete(recipes).where(and(eq(recipes.id, id), eq(recipes.familyId, ctx.family.id))).run();
+  });
+  refresh();
+  return ok;
+}
+
+export async function uploadRecipeImage(id: number, fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const file = fd.get("image");
+  if (!(file instanceof File) || file.size === 0) return fail("Bitte ein Bild auswählen.");
+  if (file.size > 8_000_000) return fail("Das Bild ist größer als 8 MB.");
+  try {
+    const name = await storeImage(Buffer.from(await file.arrayBuffer()));
+    getDb().update(recipes).set({ imageName: name, emoji: null }).where(and(eq(recipes.id, id), eq(recipes.familyId, ctx.family.id))).run();
+  } catch {
+    return fail("Das Bild konnte nicht gelesen werden.");
+  }
+  refresh();
+  return ok;
+}
+
+export async function reloadRecipeImage(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const r = db.select().from(recipes).where(and(eq(recipes.id, id), eq(recipes.familyId, ctx.family.id))).get();
+  if (!r) return fail("Rezept nicht gefunden.");
+  try {
+    let buf: Buffer | null = null;
+    if (r.source === "mealie" && r.mealieId) {
+      const cfg = mealieConfig();
+      if (!cfg) return fail("Mealie ist nicht verbunden.");
+      buf = await mealieImage(cfg, r.mealieId);
+    } else if (r.source === "web" && r.sourceUrl) {
+      const page = await safeFetch(r.sourceUrl, { maxBytes: 3_000_000, accept: "text/html" });
+      const w = extractRecipe(page.body.toString("utf8"), page.finalUrl);
+      if (w.imageUrl) buf = (await safeFetch(w.imageUrl, { maxBytes: 12_000_000, accept: "image/*" })).body;
+    } else return fail("Eigene Rezepte haben keine Quelle. Bitte ein Bild hochladen.");
+    if (!buf) return fail("An der Quelle wurde kein Bild gefunden.");
+    const name = await storeImage(buf);
+    db.update(recipes).set({ imageName: name, emoji: null }).where(eq(recipes.id, id)).run();
+  } catch (e) {
+    return fail(msg(e, "Das Bild konnte nicht geladen werden."));
+  }
+  refresh();
+  return ok;
+}
+
+// ---------- Mealie einrichten ----------
+export async function saveMealieSettings(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (ctx.user.role !== "admin") return fail("Das darf nur der Admin.");
+  const url = normalizeUrl(String(fd.get("url") ?? ""));
+  const old = mealieConfig();
+  const token = String(fd.get("token") ?? "").trim() || old?.token || "";
+  const group = String(fd.get("group") ?? "").trim() || "home";
+  if (!url) return fail("Bitte die Adresse von Mealie eintragen, zum Beispiel 192.168.1.20:9925.");
+  if (!token) return fail("Bitte den API-Token aus Mealie eintragen.");
+  if (!/^[a-z0-9_-]+$/i.test(group)) return fail("Der Gruppenname darf nur Buchstaben, Zahlen und Bindestriche enthalten.");
+  try {
+    await mealieTest({ url, token, group });
+  } catch (e) {
+    return fail(msg(e, "Mealie ist nicht erreichbar."));
+  }
+  saveMealieConfig({ url, token, group });
+  refresh();
+  return ok;
+}
+
+export async function disconnectMealie(): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  clearMealieConfig();
+  refresh();
+  return ok;
+}
+

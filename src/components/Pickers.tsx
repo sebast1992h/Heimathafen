@@ -1,0 +1,93 @@
+"use client";
+import { useState } from "react";
+import { Avatar } from "./Avatar";
+import { COLOR_KEYS, PALETTE, colorVars } from "@/lib/colors";
+import type { Person } from "@/lib/types";
+
+const EMOJIS = [
+  "📅", "🎂", "🦷", "⚽", "🎹", "🏊", "📚", "✏️", "🧹", "🍽️", "🧺", "🛏️", "🪥", "👕", "🎒", "🍳", "🛒", "🐱", "🐶", "🌱",
+  "🚗", "🏠", "💊", "🎮", "🎨", "🎵", "🏃", "🧘", "☕", "🍕", "🛁", "🗑️", "📞", "✈️", "🎁", "🏥", "🥐", "🍎", "🧸", "📝",
+  "🍦", "🎬", "📱", "🚲", "⭐", "🏆", "💎", "🎢",
+];
+
+export function EmojiPicker({ name, defaultValue = "", allowNone = false }: { name: string; defaultValue?: string; allowNone?: boolean }) {
+  const [v, setV] = useState(defaultValue);
+  return (
+    <div className="emojis">
+      <input type="hidden" name={name} value={v} />
+      {allowNone && (
+        <button type="button" className={!v ? "sel" : ""} onClick={() => setV("")} title="Initiale">Aa</button>
+      )}
+      {EMOJIS.map((e) => (
+        <button type="button" key={e} className={v === e ? "sel" : ""} onClick={() => setV(e)}>{e}</button>
+      ))}
+    </div>
+  );
+}
+
+export function PersonPicker({
+  name, people, defaultValue = "", noneLabel,
+}: { name: string; people: Person[]; defaultValue?: string; noneLabel?: string }) {
+  return (
+    <div className="chips">
+      {noneLabel !== undefined && (
+        <label className="opt" style={colorVars("grey")}>
+          <input type="radio" name={name} value="" defaultChecked={defaultValue === ""} />
+          <Avatar p={{ name: "F", colorKey: "grey", emoji: "👪" }} size="sm" />
+          {noneLabel}
+        </label>
+      )}
+      {people.map((p) => (
+        <label className="opt" key={p.id} style={colorVars(p.colorKey)}>
+          <input type="radio" name={name} value={p.id} defaultChecked={defaultValue === String(p.id)} required={noneLabel === undefined} />
+          <Avatar p={p} size="sm" />
+          {p.name}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** Mehrere Personen wählbar. Nichts gewählt bedeutet: ganze Familie. */
+export function PersonMulti({ name, people, defaultValue = "" }: { name: string; people: Person[]; defaultValue?: string }) {
+  const selected = defaultValue.split(",").filter(Boolean);
+  return (
+    <div className="chips">
+      {people.map((p) => (
+        <label className="opt" key={p.id} style={colorVars(p.colorKey)}>
+          <input type="checkbox" name={name} value={p.id} defaultChecked={selected.includes(String(p.id))} />
+          <Avatar p={p} size="sm" />
+          {p.name}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** Punkte: schnelle Auswahl plus freie Eingabe. */
+export function PointsInput({ name, defaultValue = 1 }: { name: string; defaultValue?: number }) {
+  const [v, setV] = useState(String(defaultValue));
+  return (
+    <div className="pts">
+      <div className="chips">
+        {[1, 2, 3, 5, 10, 20].map((n) => (
+          <button type="button" key={n} className={`opt${v === String(n) ? " on" : ""}`} onClick={() => setV(String(n))}>{n}</button>
+        ))}
+      </div>
+      <input type="number" name={name} min={0} max={100} value={v} onChange={(e) => setV(e.target.value)} aria-label="Punkte" />
+    </div>
+  );
+}
+
+export function ColorPicker({ name, defaultValue = "teal" }: { name: string; defaultValue?: string }) {
+  return (
+    <div className="chips">
+      {COLOR_KEYS.map((k) => (
+        <label className="swatch" key={k} title={PALETTE[k].label} style={colorVars(k)}>
+          <input type="radio" name={name} value={k} defaultChecked={defaultValue === k} />
+          <span />
+        </label>
+      ))}
+    </div>
+  );
+}

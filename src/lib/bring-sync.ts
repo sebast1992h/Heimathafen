@@ -1,0 +1,61 @@
+import crypto from "node:crypto";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { bringAccounts, bringLinks, listItems } from "@/db/schema";
+import { BringAuthError, getBringList, pushBringChanges, type Change } from "./bring";
+import { planSync } from "./bring-plan";
+
+const OP = { add: "TO_PURCHASE", complete: "TO_RECENTLY", remove: "REMOVE" } as const;
+const gs = globalThis as unknown as { __hhBringBusy?: Set<number> };
+const busy = (gs.__hhBringBusy ??= new Set());
+
+/** Gleicht eine verknüpfte Liste in beide Richtungen ab. Gibt eine Fehlermeldung oder null zurück. */
+export async function syncLink(linkId: number): Promise<string | null> {
+  if (busy.has(linkId)) return null; // läuft schon
+  busy.add(linkId);
+  const db = getDb();
+  const link = db.select().from(bringLinks).where(eq(bringLinks.id, linkId)).get();
+  const acc = link && db.select().from(bringAccounts).where(eq(bringAccounts.id, link.accountId)).get();
+  if (!link || !acc) {
+    busy.delete(linkId);
+    return null;
+  }
+  try {
+    const remote = await getBringList(acc, link.bringListUuid);
+    const local = db.select().from(listItems).where(eq(listItems.listId, link.listId)).all();
+    const plan = planSync(local, remote.purchase, remote.recently, () => crypto.randomUUID());
+
+    await pushBringChanges(acc, link.bringListUuid, plan.push.map((p): Change => ({ itemId: p.name, spec: p.spec, uuid: p.uuid, operation: OP[p.kind] })));
+
+    db.transaction((tx) => {
+      for (const p of plan.push) {
+        if (p.after.deleteLocal) tx.delete(listItems).where(eq(listItems.id, p.localId)).run();
+        else tx.update(listItems).set({ bringUuid: p.uuid, bringState: p.after.bringState }).where(eq(listItems.id, p.localId)).run();
+      }
+      for (const p of plan.patch) tx.update(listItems).set(p.set).where(eq(listItems.id, p.localId)).run();
+      for (const id of plan.removeLocal) tx.delete(listItems).where(eq(listItems.id, id)).run();
+      for (const i of plan.insert)
+        tx.insert(listItems).values({ listId: link.listId, text: i.text, spec: i.spec, bringUuid: i.bringUuid, bringState: "purchase" }).run();
+      tx.update(bringLinks).set({ lastSyncedAt: Date.now(), lastError: null }).where(eq(bringLinks.id, linkId)).run();
+      tx.update(bringAccounts).set({ status: "ok", lastError: null }).where(eq(bringAccounts.id, acc.id)).run();
+    });
+    return null;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Unbekannter Fehler";
+    db.update(bringLinks).set({ lastError: msg }).where(eq(bringLinks.id, linkId)).run();
+    if (e instanceof BringAuthError) db.update(bringAccounts).set({ status: "error", lastError: msg }).where(eq(bringAccounts.id, acc.id)).run();
+    return msg;
+  } finally {
+    busy.delete(linkId);
+  }
+}
+
+/** Nach einer Änderung in Heimathafen: im Hintergrund an Bring! senden. */
+export function syncListSoon(listId: number) {
+  const link = getDb().select().from(bringLinks).where(eq(bringLinks.listId, listId)).get();
+  if (link) void syncLink(link.id);
+}
+
+export async function syncAllBring() {
+  for (const l of getDb().select().from(bringLinks).all()) await syncLink(l.id);
+}

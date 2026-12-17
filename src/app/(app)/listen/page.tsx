@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { getDb } from "@/db";
+import { bringLinks, listItems, lists } from "@/db/schema";
+import { ActionButton } from "@/components/ActionForm";
+import { ListForm } from "@/components/Forms";
+import { AddItem, ItemRow } from "@/components/ListParts";
+import { ModalButton } from "@/components/Modal";
+import { clearCheckedItems, syncBringNow } from "@/app/actions";
+import { requireCtx } from "@/lib/auth";
+
+export default async function ListenPage({ searchParams }: { searchParams: Promise<{ l?: string }> }) {
+  const ctx = await requireCtx();
+  const q = await searchParams;
+  const db = getDb();
+  const all = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).orderBy(lists.id).all();
+  const sel = all.find((l) => l.id === Number(q.l)) ?? all[0];
+  const rows = all.length ? db.select().from(listItems).where(and(inArray(listItems.listId, all.map((l) => l.id)), eq(listItems.deleted, false))).orderBy(desc(listItems.id)).all() : [];
+  const open = (id: number) => rows.filter((r) => r.listId === id && !r.checked);
+  const items = sel ? rows.filter((r) => r.listId === sel.id) : [];
+  const link = sel ? db.select().from(bringLinks).where(eq(bringLinks.listId, sel.id)).get() : undefined;
+  const stamp = link?.lastSyncedAt
+    ? new Intl.DateTimeFormat("de-DE", { timeZone: ctx.tz, hour: "2-digit", minute: "2-digit" }).format(link.lastSyncedAt)
+    : null;
+  const done = items.filter((i) => i.checked);
+
+  return (
+    <>
+      <div className="toolbar">
+        {all.map((l) => (
+          <Link key={l.id} href={`?l=${l.id}`} className={`pill${sel?.id === l.id ? " on" : ""}`}>
+            {l.emoji} {l.title}{open(l.id).length > 0 && <span className="cnt">{open(l.id).length}</span>}
+          </Link>
+        ))}
+        {ctx.canEdit && <ModalButton label="+ Neue Liste" title="Neue Liste" className="pill round"><ListForm /></ModalButton>}
+      </div>
+      {!sel ? (
+        <p className="empty">Noch keine Liste. {ctx.canEdit ? "Mit „+ Neue Liste“ legst du eine an." : "Ein Elternteil kann eine Liste anlegen."}</p>
+      ) : (
+        <div className="scroll listpane">
+          <div className="listhead">
+            <h2>{sel.emoji} {sel.title}</h2>
+            {link && (
+              <span className={`bringchip${link.lastError ? " err" : ""}`} title={link.lastError ?? undefined}>
+                {link.lastError ? "Bring! Fehler" : `Bring! · Stand ${stamp ?? "–"} Uhr`}
+              </span>
+            )}
+            <div className="grow" />
+            {link && <ActionButton action={syncBringNow.bind(null, link.id)} className="btn small" keepOpen>Abgleichen</ActionButton>}
+            {ctx.canEdit && <ModalButton label="✎" title="Liste bearbeiten" className="iconbtn"><ListForm list={sel} /></ModalButton>}
+          </div>
+          {link?.lastError && <p className="form-error">{link.lastError}</p>}
+          <AddItem listId={sel.id} />
+          {items.length === 0 && <p className="hint" style={{ padding: "1rem 0" }}>Die Liste ist leer.</p>}
+          <div className="items">
+            {items.filter((i) => !i.checked).map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked={false} />)}
+          </div>
+          {done.length > 0 && (
+            <>
+              <div className="sect" style={{ margin: "1rem 0 .4rem" }}>Erledigt ({done.length})</div>
+              <div className="items">{done.map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked />)}</div>
+              <div style={{ margin: ".8rem 0 5rem" }}>
+                <ActionButton action={clearCheckedItems.bind(null, sel.id)} className="btn small" keepOpen>Erledigte entfernen</ActionButton>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

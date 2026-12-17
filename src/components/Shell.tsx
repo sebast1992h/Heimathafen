@@ -1,0 +1,126 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { Avatar } from "./Avatar";
+import { ModalButton, ModalShell } from "./Modal";
+import { ActionButton } from "./ActionForm";
+import { ChoreForm, EventForm, RewardForm, UnlockForm } from "./Forms";
+import { lock, setFilter } from "@/app/actions";
+import type { Person } from "@/lib/types";
+
+const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" aria-hidden>{d}</svg>;
+const ICONS = {
+  kalender: svg(<><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></>),
+  aufgaben: svg(<><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16 9.5" /></>),
+  schaetze: svg(<><path d="M6 4h12l4 6-10 11L2 10z" /><path d="M2 10h20M9 4l-2 6 5 11 5-11-2-6" /></>),
+  essen: svg(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /></>),
+  listen: svg(<><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>),
+  verwaltung: svg(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>),
+};
+const ITEMS = [
+  { href: "/kalender", label: "Kalender", icon: ICONS.kalender },
+  { href: "/aufgaben", label: "Aufgaben", icon: ICONS.aufgaben },
+  { href: "/schaetze", label: "Schätze", icon: ICONS.schaetze },
+  { href: "/essen", label: "Essen", icon: ICONS.essen },
+  { href: "/listen", label: "Listen", icon: ICONS.listen },
+  { href: "/verwaltung", label: "Verwaltung", icon: ICONS.verwaltung },
+];
+
+export function Nav() {
+  const path = usePathname();
+  return (
+    <nav className="side" aria-label="Bereiche">
+      {ITEMS.map((i) => (
+        <Link key={i.href} href={i.href} className="nav" aria-current={path.startsWith(i.href) ? "page" : undefined}>
+          {i.icon}
+          <span>{i.label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function Clock({ tz, initial }: { tz: string; initial: string }) {
+  const [t, setT] = useState(initial);
+  useEffect(() => {
+    const tick = () =>
+      setT(new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()));
+    tick();
+    const id = setInterval(tick, 10_000);
+    return () => clearInterval(id);
+  }, [tz]);
+  return <span>{t}</span>;
+}
+
+export function PersonFilter({ people, filterId }: { people: Person[]; filterId: number | null }) {
+  const [, start] = useTransition();
+  const set = (id: number | null) => start(async () => { await setFilter(id); });
+  return (
+    <div className="avatars">
+      <button type="button" className={`allbtn${filterId === null ? " on" : ""}`} onClick={() => set(null)} aria-label="Alle anzeigen">
+        <svg viewBox="0 0 24 24" aria-hidden><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14c3 0 6 1.4 6 4.5" /></svg>
+      </button>
+      {people.map((p) => (
+        <button
+          key={p.id} type="button"
+          className={`avbtn${filterId === p.id ? " on" : ""}${filterId !== null && filterId !== p.id ? " dim" : ""}`}
+          onClick={() => set(filterId === p.id ? null : p.id)}
+          aria-label={p.name} aria-pressed={filterId === p.id}
+        >
+          <Avatar p={p} size="lg" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function LockButton({ canEdit }: { canEdit: boolean }) {
+  return canEdit ? (
+    <ActionButton action={lock} className="iconbtn">🔓</ActionButton>
+  ) : (
+    <ModalButton label="🔒" title="Bearbeiten entsperren" className="iconbtn"><UnlockForm /></ModalButton>
+  );
+}
+
+export function Fab({ mode, people, today }: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string }) {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"event" | "chore" | "reward">("event");
+  const title = mode === "edit" ? "Neu anlegen" : mode === "unlock" ? "Bearbeiten entsperren" : "Nur für Eltern";
+  return (
+    <>
+      <button type="button" className="fab" onClick={() => setOpen(true)} aria-label="Neu anlegen">+</button>
+      {open && (
+        <ModalShell title={title} onClose={() => setOpen(false)}>
+          {mode === "edit" && (
+            <>
+              <div className="tabs" role="tablist">
+                {([["event", "Termin"], ["chore", "Aufgabe"], ["reward", "Schatz"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
+                ))}
+              </div>
+              {tab === "event" && <EventForm people={people} today={today} />}
+              {tab === "chore" && <ChoreForm people={people} today={today} />}
+              {tab === "reward" && <RewardForm />}
+            </>
+          )}
+          {mode === "unlock" && <UnlockForm />}
+          {mode === "denied" && <p className="lead">Neue Einträge legt ein Elternteil an. Frag kurz nach.</p>}
+        </ModalShell>
+      )}
+    </>
+  );
+}
+
+export function AutoRefresh({ seconds = 8 }: { seconds?: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const go = () => {
+      if (!document.hidden && !document.querySelector("[data-modal]")) router.refresh();
+    };
+    const id = setInterval(go, seconds * 1000);
+    window.addEventListener("focus", go);
+    return () => { clearInterval(id); window.removeEventListener("focus", go); };
+  }, [router, seconds]);
+  return null;
+}

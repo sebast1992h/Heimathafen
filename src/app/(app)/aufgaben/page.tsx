@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { and, eq, inArray } from "drizzle-orm";
+import { getDb } from "@/db";
+import { choreCompletions, chores } from "@/db/schema";
+import { ActionButton } from "@/components/ActionForm";
+import { Avatar } from "@/components/Avatar";
+import { ChoreCard } from "@/components/ChoreCard";
+import { ModalButton } from "@/components/Modal";
+import { approveCompletion, rejectCompletion } from "@/app/actions";
+import { requireCtx } from "@/lib/auth";
+import { colorVars } from "@/lib/colors";
+import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
+import { balances } from "@/lib/queries";
+import { choreActiveOn, repeatLabel } from "@/lib/rules";
+
+const SECTIONS = [
+  { key: "morning", label: "☀️ Morgens" },
+  { key: "day", label: "📋 Tagsüber" },
+  { key: "evening", label: "🌙 Abends" },
+] as const;
+
+export default async function AufgabenPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
+  const ctx = await requireCtx();
+  const { d } = await searchParams;
+  const today = nowIn(ctx.tz).date;
+  const date = isDate(d) ? d : today;
+  const db = getDb();
+  const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
+  const list = all.filter((c) => c.active && choreActiveOn(c, date));
+  const comps = list.length
+    ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, date), inArray(choreCompletions.choreId, list.map((c) => c.id)))).all()
+    : [];
+  const choreIds = all.map((c) => c.id);
+  const pending = choreIds.length
+    ? db.select().from(choreCompletions).where(and(eq(choreCompletions.status, "pending"), inArray(choreCompletions.choreId, choreIds))).all()
+    : [];
+  const bal = balances();
+  const nameOf = (id: number | null) => ctx.people.find((p) => p.id === id)?.name;
+
+  const columns = [
+    { id: null as number | null, name: "Allgemein", colorKey: "grey", emoji: null as string | null },
+    ...ctx.people.map((p) => ({ id: p.id as number | null, name: p.name, colorKey: p.colorKey, emoji: p.emoji })),
+  ].filter((c) => ctx.filterId === null || c.id === null || c.id === ctx.filterId);
+
+  const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
+  const link = (n: number) => `?d=${addDays(date, n)}`;
+
+  return (
+    <>
+      <div className="toolbar">
+        <Link className="pill round" href={link(-1)} aria-label="Vorheriger Tag">‹</Link>
+        <span className="pill on">{label}</span>
+        <Link className="pill round" href={link(1)} aria-label="Nächster Tag">›</Link>
+        {date !== today && <Link className="pill round" href="?">Heute</Link>}
+        <div className="grow" />
+        <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
+          {pending.length === 0 && <p className="lead">Nichts offen.</p>}
+          {!ctx.canEdit && pending.length > 0 && <p className="lead">Zum Freigeben bitte erst entsperren (Schloss oben rechts).</p>}
+          <div className="list" style={{ padding: 0 }}>
+            {pending.map((p) => {
+              const c = all.find((x) => x.id === p.choreId)!;
+              return (
+                <div className="row-item" key={p.id}>
+                  <span>{c.emoji} {c.title}</span>
+                  <small className="hint">{nameOf(p.pointsUserId ?? p.doneBy) ?? "Allgemein"}, {fmtDM(p.date)}{p.points ? `, +${p.points}` : ""}</small>
+                  {ctx.canEdit && (
+                    <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
+                      <ActionButton action={approveCompletion.bind(null, p.id)} className="btn primary small" keepOpen>Freigeben</ActionButton>
+                      <ActionButton action={rejectCompletion.bind(null, p.id)} className="btn small" keepOpen>Ablehnen</ActionButton>
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </ModalButton>
+      </div>
+      {list.length === 0 ? (
+        <p className="empty">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
+      ) : (
+        <div className="cols">
+          {columns.map((col) => {
+            const mine = list.filter((c) => (c.assigneeId ?? null) === col.id);
+            const done = mine.filter((c) => comps.some((x) => x.choreId === c.id)).length;
+            return (
+              <section className="col" key={col.id ?? "all"} style={colorVars(col.colorKey)}>
+                <div className="colhead">
+                  {col.id !== null && <Avatar p={col} size="md" />}
+                  <span>{col.name}</span>
+                  {mine.length > 0 && <small>{done}/{mine.length}</small>}
+                  {col.id !== null && <span className="coins"><i className="coin" />{bal[col.id] ?? 0}</span>}
+                </div>
+                {SECTIONS.map((s) => {
+                  const items = mine.filter((c) => c.timeOfDay === s.key);
+                  if (!items.length) return null;
+                  return (
+                    <div key={s.key} style={{ display: "grid", gap: ".5rem" }}>
+                      <div className="sect">{s.label}</div>
+                      {items.map((c) => {
+                        const comp = comps.find((x) => x.choreId === c.id);
+                        return (
+                          <ChoreCard
+                            key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={date}
+                            sub={`${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}`}
+                            state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
+                            disabled={date !== today && !ctx.canEdit}
+                          />
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+                {mine.length === 0 && <p className="hint">Keine Aufgaben</p>}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

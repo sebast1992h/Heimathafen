@@ -1,0 +1,651 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { and, eq, sql } from "drizzle-orm";
+import { getDb } from "@/db";
+import {
+  bringAccounts, bringLinks, calendarSources, chores, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, users,
+} from "@/db/schema";
+import {
+  allowAttempt, clearAttempts, cookieOpts, createSession, destroySession, failAttempt, getContext,
+  hashSecret, setUnlock, verifySecret,
+} from "@/lib/auth";
+import { isColorKey } from "@/lib/colors";
+import { isDate, isTime, nowIn, toMin } from "@/lib/dates";
+import { disconnectAccount, refreshCalendarList, saveCredentials, syncAccount, syncSource } from "@/lib/google";
+import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
+import { syncLink, syncListSoon } from "@/lib/bring-sync";
+import { encrypt } from "@/lib/secret";
+import type { Result } from "@/lib/types";
+
+const ok = { ok: true } as const;
+const fail = (error: string) => ({ error });
+const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const refresh = () => revalidatePath("/", "layout");
+
+async function needLogin() {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  return ctx;
+}
+async function needEdit() {
+  const ctx = await needLogin();
+  return ctx.canEdit ? ctx : null;
+}
+
+// ============ Einrichtung und Anmeldung ============
+export async function setup(fd: FormData): Promise<Result> {
+  const db = getDb();
+  if (db.select().from(families).get()) return fail("Die Einrichtung ist schon abgeschlossen.");
+  const family = str(fd, "family"), name = str(fd, "name"), email = str(fd, "email").toLowerCase();
+  const password = String(fd.get("password") ?? ""), pin = str(fd, "pin");
+  if (!family || !name) return fail("Bitte Familienname und deinen Namen eingeben.");
+  if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Die E-Mail-Adresse sieht nicht richtig aus.");
+  if (password.length < 8) return fail("Das Passwort braucht mindestens 8 Zeichen.");
+  if (!/^\d{4,8}$/.test(pin)) return fail("Die PIN besteht aus 4 bis 8 Ziffern.");
+  let tz = process.env.TZ || "Europe/Berlin";
+  try { new Intl.DateTimeFormat("de", { timeZone: tz }); } catch { tz = "Europe/Berlin"; }
+  const f = db.insert(families).values({ name: family, timezone: tz }).returning().get();
+  const u = db.insert(users).values({
+    familyId: f.id, name, role: "admin", colorKey: "teal", email,
+    passwordHash: hashSecret(password), pinHash: hashSecret(pin),
+  }).returning().get();
+  db.insert(lists).values({ familyId: f.id, title: "Einkauf", emoji: "🛒" }).run();
+  await createSession(u.id, false);
+  redirect("/kalender");
+}
+
+export async function login(fd: FormData): Promise<Result> {
+  const email = str(fd, "email").toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  const key = `login:${email}`;
+  if (!allowAttempt(key)) return fail("Zu viele Versuche. Bitte in ein paar Minuten noch einmal probieren.");
+  const user = getDb().select().from(users).where(and(eq(users.email, email), eq(users.active, true))).get();
+  if (!user || !verifySecret(password, user.passwordHash)) {
+    failAttempt(key);
+    return fail("E-Mail oder Passwort stimmt nicht.");
+  }
+  clearAttempts(key);
+  await createSession(user.id, fd.get("display") === "on");
+  redirect("/kalender");
+}
+
+export async function logout(): Promise<Result> {
+  await destroySession();
+  redirect("/login");
+}
+
+export async function setDisplayMode(on: boolean): Promise<Result> {
+  const ctx = await needLogin();
+  if (ctx.user.role === "child") return fail("Das darf nur ein Elternteil.");
+  if (!on && !ctx.canEdit) return LOCKED;
+  getDb().update(sessions).set({ isDisplay: on, expiresAt: Date.now() + (on ? 365 : 30) * 86_400_000 })
+    .where(eq(sessions.id, ctx.sessionId)).run();
+  refresh();
+  return ok;
+}
+
+export async function unlock(fd: FormData): Promise<Result> {
+  const ctx = await needLogin();
+  const pin = str(fd, "pin");
+  const key = `pin:${ctx.family.id}`;
+  if (!allowAttempt(key)) return fail("Zu viele Versuche. Bitte in ein paar Minuten noch einmal probieren.");
+  const match = ctx.people.some((p) => p.role !== "child" && verifySecret(pin, p.pinHash));
+  if (!match) {
+    failAttempt(key);
+    return fail("Diese PIN stimmt nicht.");
+  }
+  clearAttempts(key);
+  await setUnlock(ctx.sessionId);
+  refresh();
+  return ok;
+}
+
+export async function lock(): Promise<Result> {
+  await needLogin();
+  (await cookies()).delete("hh_unlock");
+  refresh();
+  return ok;
+}
+
+export async function setFilter(userId: number | null): Promise<Result> {
+  const ctx = await needLogin();
+  const jar = await cookies();
+  if (userId && ctx.people.some((p) => p.id === userId)) jar.set("hh_filter", String(userId), cookieOpts(31_536_000));
+  else jar.delete("hh_filter");
+  refresh();
+  return ok;
+}
+
+// ============ Profile ============
+export async function saveUser(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const id = Number(fd.get("id")) || 0;
+  const name = str(fd, "name"), colorKey = str(fd, "colorKey");
+  const emoji = str(fd, "emoji") || null;
+  const email = str(fd, "email").toLowerCase() || null;
+  const password = String(fd.get("password") ?? ""), pin = str(fd, "pin");
+  const aliases = str(fd, "aliases").split(/[,;]/).map((a) => a.trim()).filter(Boolean).join(", ") || null;
+  if (!name) return fail("Bitte einen Namen eingeben.");
+  if (!isColorKey(colorKey)) return fail("Bitte eine Farbe wählen.");
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) return fail("Die E-Mail-Adresse sieht nicht richtig aus.");
+  if (password && password.length < 8) return fail("Das Passwort braucht mindestens 8 Zeichen.");
+  if (pin && !/^\d{4,8}$/.test(pin)) return fail("Die PIN besteht aus 4 bis 8 Ziffern.");
+  if (email) {
+    const clash = db.select().from(users).where(eq(users.email, email)).get();
+    if (clash && clash.id !== id) return fail("Diese E-Mail-Adresse wird schon verwendet.");
+  }
+  const role = str(fd, "role") === "parent" ? "parent" : "child";
+  if (id) {
+    const u = db.select().from(users).where(and(eq(users.id, id), eq(users.familyId, ctx.family.id))).get();
+    if (!u) return fail("Profil nicht gefunden.");
+    if (email && !password && !u.passwordHash) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
+    db.update(users).set({
+      name, colorKey, emoji, aliases, email, role: u.role === "admin" ? "admin" : role,
+      ...(password ? { passwordHash: hashSecret(password) } : {}),
+      ...(!email ? { passwordHash: null } : {}),
+      ...(pin ? { pinHash: hashSecret(pin) } : {}),
+    }).where(eq(users.id, id)).run();
+  } else {
+    if (email && !password) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
+    db.insert(users).values({
+      familyId: ctx.family.id, name, role, colorKey, emoji, aliases, email,
+      passwordHash: password ? hashSecret(password) : null, pinHash: pin ? hashSecret(pin) : null,
+    }).run();
+  }
+  refresh();
+  return ok;
+}
+
+export async function deleteUser(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (id === ctx.user.id) return fail("Du kannst dein eigenes Profil nicht löschen.");
+  const db = getDb();
+  const u = db.select().from(users).where(and(eq(users.id, id), eq(users.familyId, ctx.family.id))).get();
+  if (!u || u.role === "admin") return fail("Dieses Profil kann nicht gelöscht werden.");
+  db.transaction((tx) => {
+    tx.update(users).set({ active: false, email: null }).where(eq(users.id, id)).run();
+    tx.delete(sessions).where(eq(sessions.userId, id)).run();
+    tx.update(chores).set({ active: false }).where(eq(chores.assigneeId, id)).run();
+  });
+  refresh();
+  return ok;
+}
+
+// ============ Termine ============
+export async function saveEvent(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const id = Number(fd.get("id")) || 0;
+  const title = str(fd, "title"), date = str(fd, "date");
+  const allDay = fd.get("allDay") === "on";
+  if (!title) return fail("Bitte einen Titel eingeben.");
+  if (!isDate(date)) return fail("Bitte ein Datum wählen.");
+  let endDate: string | null = null, startTime: string | null = null, endTime: string | null = null;
+  if (allDay) {
+    const e = str(fd, "endDate");
+    if (e) {
+      if (!isDate(e) || e < date) return fail("Das Enddatum liegt vor dem Start.");
+      endDate = e > date ? e : null;
+    }
+  } else {
+    startTime = str(fd, "startTime");
+    endTime = str(fd, "endTime");
+    if (!isTime(startTime) || !isTime(endTime)) return fail("Bitte Start- und Endzeit angeben.");
+    if (toMin(endTime) <= toMin(startTime)) return fail("Das Ende muss nach dem Start liegen.");
+  }
+  const ids = [...new Set(fd.getAll("personId").map(Number).filter((id) => ctx.people.some((p) => p.id === id)))].sort((a, b) => a - b);
+  const repeatRaw = str(fd, "repeat");
+  const repeat: "none" | "daily" | "weekly" | "monthly" | "yearly" =
+    (["daily", "weekly", "monthly", "yearly"] as const).find((r) => r === repeatRaw) ?? "none";
+  const values = {
+    title, emoji: str(fd, "emoji") || null, personId: ids[0] ?? null, personIds: ids.join(","), date, endDate, startTime, endTime, allDay, repeat,
+    location: str(fd, "location") || null,
+  };
+  if (id) db.update(events).set(values).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
+  else db.insert(events).values({ ...values, familyId: ctx.family.id, createdBy: ctx.user.id }).run();
+  refresh();
+  return ok;
+}
+
+export async function deleteEvent(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().delete(events).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
+  refresh();
+  return ok;
+}
+
+// ============ Aufgaben und Punkte ============
+export async function saveChore(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const id = Number(fd.get("id")) || 0;
+  const title = str(fd, "title");
+  if (!title) return fail("Bitte einen Titel eingeben.");
+  const assignee = Number(fd.get("assigneeId")) || null;
+  const assigneeId = assignee && ctx.people.some((p) => p.id === assignee) ? assignee : null;
+  const once = str(fd, "recurrence") === "once";
+  const onceDate = once ? str(fd, "onceDate") : "";
+  if (once && !isDate(onceDate)) return fail("Bitte ein Datum für die einmalige Aufgabe wählen.");
+  const days = once ? "" : [...new Set(fd.getAll("day").map(Number).filter((d) => d >= 1 && d <= 7))].sort().join(",");
+  const tod = str(fd, "timeOfDay");
+  const timeOfDay: "morning" | "day" | "evening" = tod === "morning" || tod === "evening" ? tod : "day";
+  const points = Math.max(0, Math.min(100, Math.round(Number(fd.get("points")) || 0)));
+  const values = {
+    title, emoji: str(fd, "emoji") || null, assigneeId, days, timeOfDay, points, onceDate: once ? onceDate : null,
+    needsApproval: fd.get("needsApproval") === "on",
+  };
+  if (id) db.update(chores).set(values).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
+  else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: once ? onceDate : nowIn(ctx.tz).date }).run();
+  refresh();
+  return ok;
+}
+
+export async function deleteChore(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().update(chores).set({ active: false }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
+  refresh();
+  return ok;
+}
+
+/** Aufgabe abhaken oder wieder öffnen. Kinder dürfen nur heute und nur Offenes ändern. */
+export async function toggleChore(choreId: number, date: string): Promise<Result> {
+  const ctx = await needLogin();
+  if (!isDate(date)) return fail("Ungültiges Datum.");
+  if (date !== nowIn(ctx.tz).date && !ctx.canEdit) return fail("Andere Tage kann nur ein Elternteil ändern.");
+  const db = getDb();
+  const chore = db.select().from(chores)
+    .where(and(eq(chores.id, choreId), eq(chores.familyId, ctx.family.id), eq(chores.active, true))).get();
+  if (!chore) return fail("Aufgabe nicht gefunden.");
+  const existing = db.select().from(choreCompletions)
+    .where(and(eq(choreCompletions.choreId, choreId), eq(choreCompletions.date, date))).get();
+
+  if (existing) {
+    if (existing.status === "approved" && !ctx.canEdit) return fail("Schon freigegeben. Zum Ändern bitte entsperren.");
+    db.transaction((tx) => {
+      if (existing.status === "approved" && existing.pointsUserId && existing.points > 0)
+        tx.insert(pointLedger).values({
+          userId: existing.pointsUserId, delta: -existing.points, reason: `Zurückgenommen: ${chore.title}`,
+          refType: "completion", refId: existing.id,
+        }).run();
+      tx.delete(choreCompletions).where(eq(choreCompletions.id, existing.id)).run();
+    });
+  } else {
+    const pointsUserId = chore.assigneeId ?? ctx.filterId ?? null;
+    // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
+    const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
+    db.transaction((tx) => {
+      const c = tx.insert(choreCompletions).values({
+        choreId, date, doneBy: ctx.filterId ?? chore.assigneeId ?? null, pointsUserId, points: chore.points,
+        status: approved ? "approved" : "pending", approvedBy: approved ? ctx.user.id : null,
+      }).returning().get();
+      if (approved && pointsUserId && chore.points > 0)
+        tx.insert(pointLedger).values({
+          userId: pointsUserId, delta: chore.points, reason: `${chore.emoji ?? ""} ${chore.title}`.trim(),
+          refType: "completion", refId: c.id,
+        }).run();
+    });
+  }
+  refresh();
+  return ok;
+}
+
+export async function approveCompletion(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const c = db.select().from(choreCompletions).where(eq(choreCompletions.id, id)).get();
+  if (!c || c.status !== "pending") return fail("Diese Freigabe gibt es nicht mehr.");
+  const chore = db.select().from(chores).where(eq(chores.id, c.choreId)).get();
+  if (!chore || chore.familyId !== ctx.family.id) return fail("Aufgabe nicht gefunden.");
+  db.transaction((tx) => {
+    tx.update(choreCompletions).set({ status: "approved", approvedBy: ctx.user.id }).where(eq(choreCompletions.id, id)).run();
+    if (c.pointsUserId && c.points > 0)
+      tx.insert(pointLedger).values({
+        userId: c.pointsUserId, delta: c.points, reason: `${chore.emoji ?? ""} ${chore.title}`.trim(),
+        refType: "completion", refId: id,
+      }).run();
+  });
+  refresh();
+  return ok;
+}
+
+export async function rejectCompletion(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().delete(choreCompletions).where(and(eq(choreCompletions.id, id), eq(choreCompletions.status, "pending"))).run();
+  refresh();
+  return ok;
+}
+
+// ============ Schätze (Belohnungen) ============
+export async function saveReward(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const id = Number(fd.get("id")) || 0;
+  const title = str(fd, "title");
+  const cost = Math.round(Number(fd.get("cost")));
+  if (!title) return fail("Bitte einen Titel eingeben.");
+  if (!(cost >= 1 && cost <= 100000)) return fail("Bitte einen Preis in Punkten angeben.");
+  const values = { title, emoji: str(fd, "emoji") || null, cost };
+  const db = getDb();
+  if (id) db.update(rewards).set(values).where(and(eq(rewards.id, id), eq(rewards.familyId, ctx.family.id))).run();
+  else db.insert(rewards).values({ ...values, familyId: ctx.family.id }).run();
+  refresh();
+  return ok;
+}
+
+export async function deleteReward(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().update(rewards).set({ active: false }).where(and(eq(rewards.id, id), eq(rewards.familyId, ctx.family.id))).run();
+  refresh();
+  return ok;
+}
+
+export async function requestRedemption(rewardId: number, fd: FormData): Promise<Result> {
+  const ctx = await needLogin();
+  const userId = Number(fd.get("personId"));
+  if (!ctx.people.some((p) => p.id === userId)) return fail("Bitte wählen, wer einlöst.");
+  const db = getDb();
+  const reward = db.select().from(rewards)
+    .where(and(eq(rewards.id, rewardId), eq(rewards.familyId, ctx.family.id), eq(rewards.active, true))).get();
+  if (!reward) return fail("Diesen Schatz gibt es nicht mehr.");
+  db.insert(redemptions).values({ rewardId, userId, cost: reward.cost }).run();
+  refresh();
+  return ok;
+}
+
+export async function resolveRedemption(id: number, approve: boolean): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const r = db.select().from(redemptions).where(and(eq(redemptions.id, id), eq(redemptions.status, "requested"))).get();
+  if (!r) return fail("Diese Anfrage gibt es nicht mehr.");
+  if (!approve) {
+    db.update(redemptions).set({ status: "rejected" }).where(eq(redemptions.id, id)).run();
+  } else {
+    const reward = db.select().from(rewards).where(eq(rewards.id, r.rewardId)).get();
+    const balance = Number(
+      db.select({ t: sql<number>`coalesce(sum(${pointLedger.delta}), 0)` }).from(pointLedger)
+        .where(eq(pointLedger.userId, r.userId)).get()?.t ?? 0,
+    );
+    if (balance < r.cost) return fail(`Dafür fehlen Punkte: ${balance} von ${r.cost} vorhanden.`);
+    db.transaction((tx) => {
+      tx.update(redemptions).set({ status: "approved" }).where(eq(redemptions.id, id)).run();
+      tx.insert(pointLedger).values({
+        userId: r.userId, delta: -r.cost, reason: `Eingelöst: ${reward?.emoji ?? ""} ${reward?.title ?? "Schatz"}`.trim(),
+        refType: "redemption", refId: id,
+      }).run();
+    });
+  }
+  refresh();
+  return ok;
+}
+
+// ============ Google-Kalender ============
+export async function saveGoogleCredentials(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (ctx.user.role !== "admin") return fail("Das darf nur der Admin.");
+  const id = str(fd, "clientId"), secret = str(fd, "clientSecret");
+  if (!id.endsWith(".apps.googleusercontent.com")) return fail("Die Client-ID endet normalerweise auf .apps.googleusercontent.com.");
+  if (secret.length < 8) return fail("Bitte das Client-Secret eintragen.");
+  saveCredentials(id, secret);
+  refresh();
+  return ok;
+}
+
+export async function saveGoogleSources(accountId: number, fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const acc = db.select().from(googleAccounts).where(and(eq(googleAccounts.id, accountId), eq(googleAccounts.familyId, ctx.family.id))).get();
+  if (!acc) return fail("Konto nicht gefunden.");
+  const enabledIds = new Set(fd.getAll("enabled").map(Number));
+  const fresh: number[] = [];
+  for (const s of db.select().from(calendarSources).where(eq(calendarSources.accountId, accountId)).all()) {
+    const mode = str(fd, `mode_${s.id}`) === "person" ? "person" : "family";
+    const owner = Number(fd.get(`owner_${s.id}`)) || null;
+    const ownerUserId = owner && ctx.people.some((p) => p.id === owner) ? owner : acc.ownerUserId;
+    const enabled = enabledIds.has(s.id);
+    db.update(calendarSources).set({ enabled, mode, ownerUserId }).where(eq(calendarSources.id, s.id)).run();
+    if (enabled && !s.enabled) fresh.push(s.id);
+  }
+  for (const id of fresh) await syncSource(id); // Fehler landen am Kalender, nicht hier
+  refresh();
+  return ok;
+}
+
+export async function syncGoogleNow(accountId: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const acc = getDb().select().from(googleAccounts).where(and(eq(googleAccounts.id, accountId), eq(googleAccounts.familyId, ctx.family.id))).get();
+  if (!acc) return fail("Konto nicht gefunden.");
+  const err = await syncAccount(accountId);
+  refresh();
+  return err ? fail(err) : ok;
+}
+
+export async function refreshGoogleCalendars(accountId: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  try {
+    await refreshCalendarList(accountId);
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "Die Kalenderliste konnte nicht geladen werden.");
+  }
+  refresh();
+  return ok;
+}
+
+export async function disconnectGoogle(accountId: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const acc = getDb().select().from(googleAccounts).where(and(eq(googleAccounts.id, accountId), eq(googleAccounts.familyId, ctx.family.id))).get();
+  if (!acc) return fail("Konto nicht gefunden.");
+  await disconnectAccount(accountId);
+  refresh();
+  return ok;
+}
+
+// ============ Listen und Einkauf ============
+const ITEM_MAX = 80;
+
+async function listOf(ctx: Awaited<ReturnType<typeof needLogin>>, listId: number) {
+  return getDb().select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get();
+}
+async function itemOf(ctx: Awaited<ReturnType<typeof needLogin>>, itemId: number) {
+  const it = getDb().select().from(listItems).where(and(eq(listItems.id, itemId), eq(listItems.deleted, false))).get();
+  return it && (await listOf(ctx, it.listId)) ? it : null;
+}
+
+export async function addListItem(listId: number, fd: FormData): Promise<Result> {
+  const ctx = await needLogin();
+  if (!(await listOf(ctx, listId))) return fail("Liste nicht gefunden.");
+  const text = str(fd, "text").slice(0, ITEM_MAX), spec = str(fd, "spec").slice(0, 40);
+  if (!text) return fail("Bitte etwas eingeben.");
+  getDb().insert(listItems).values({ listId, text, spec }).run();
+  syncListSoon(listId);
+  refresh();
+  return ok;
+}
+
+export async function toggleListItem(itemId: number): Promise<Result> {
+  const ctx = await needLogin();
+  const it = await itemOf(ctx, itemId);
+  if (!it) return fail("Eintrag nicht gefunden.");
+  getDb().update(listItems).set({ checked: !it.checked }).where(eq(listItems.id, itemId)).run();
+  syncListSoon(it.listId);
+  refresh();
+  return ok;
+}
+
+function dropItems(ids: number[]) {
+  const db = getDb();
+  for (const id of ids) {
+    const it = db.select().from(listItems).where(eq(listItems.id, id)).get();
+    if (!it) continue;
+    // Mit Bring!-Verknüpfung erst beim nächsten Abgleich endgültig löschen
+    if (it.bringUuid) db.update(listItems).set({ deleted: true }).where(eq(listItems.id, id)).run();
+    else db.delete(listItems).where(eq(listItems.id, id)).run();
+  }
+}
+
+export async function deleteListItem(itemId: number): Promise<Result> {
+  const ctx = await needLogin();
+  const it = await itemOf(ctx, itemId);
+  if (!it) return fail("Eintrag nicht gefunden.");
+  dropItems([itemId]);
+  syncListSoon(it.listId);
+  refresh();
+  return ok;
+}
+
+export async function clearCheckedItems(listId: number): Promise<Result> {
+  const ctx = await needLogin();
+  if (!(await listOf(ctx, listId))) return fail("Liste nicht gefunden.");
+  const rows = getDb().select().from(listItems).where(and(eq(listItems.listId, listId), eq(listItems.checked, true), eq(listItems.deleted, false))).all();
+  dropItems(rows.map((r) => r.id));
+  syncListSoon(listId);
+  refresh();
+  return ok;
+}
+
+export async function saveList(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const id = Number(fd.get("id")) || 0, title = str(fd, "title");
+  if (!title) return fail("Bitte einen Namen eingeben.");
+  const values = { title, emoji: str(fd, "emoji") || null };
+  const db = getDb();
+  if (id) db.update(lists).set(values).where(and(eq(lists.id, id), eq(lists.familyId, ctx.family.id))).run();
+  else db.insert(lists).values({ ...values, familyId: ctx.family.id }).run();
+  refresh();
+  return ok;
+}
+
+export async function deleteList(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  db.transaction((tx) => {
+    tx.update(lists).set({ active: false }).where(and(eq(lists.id, id), eq(lists.familyId, ctx.family.id))).run();
+    tx.delete(bringLinks).where(eq(bringLinks.listId, id)).run(); // Bring!-Liste bleibt unverändert
+  });
+  refresh();
+  return ok;
+}
+
+// ============ Bring! ============
+export async function connectBring(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const email = str(fd, "email").toLowerCase(), password = String(fd.get("password") ?? "");
+  if (!email || !password) return fail("Bitte E-Mail und Passwort von Bring! eingeben.");
+  try {
+    const s = await bringLogin(email, password);
+    const db = getDb();
+    const values = { email, passwordEnc: encrypt(password), userUuid: s.uuid, name: s.name, status: "ok" as const, lastError: null };
+    const existing = db.select().from(bringAccounts).where(eq(bringAccounts.familyId, ctx.family.id)).get();
+    const acc = existing
+      ? db.update(bringAccounts).set(values).where(eq(bringAccounts.id, existing.id)).returning().get()
+      : db.insert(bringAccounts).values({ ...values, familyId: ctx.family.id }).returning().get();
+    db.update(bringAccounts).set({ listsJson: JSON.stringify(await loadBringLists(acc)) }).where(eq(bringAccounts.id, acc.id)).run();
+  } catch (e) {
+    return fail(e instanceof BringAuthError ? e.message : `Bring! ist gerade nicht erreichbar (${e instanceof Error ? e.message : "Fehler"}).`);
+  }
+  refresh();
+  return ok;
+}
+
+export async function refreshBringLists(): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const acc = db.select().from(bringAccounts).where(eq(bringAccounts.familyId, ctx.family.id)).get();
+  if (!acc) return fail("Kein Bring!-Konto verbunden.");
+  try {
+    db.update(bringAccounts).set({ listsJson: JSON.stringify(await loadBringLists(acc)) }).where(eq(bringAccounts.id, acc.id)).run();
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "Die Listen konnten nicht geladen werden.");
+  }
+  refresh();
+  return ok;
+}
+
+export async function disconnectBring(): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const acc = db.select().from(bringAccounts).where(eq(bringAccounts.familyId, ctx.family.id)).get();
+  if (acc) {
+    db.transaction((tx) => {
+      tx.delete(bringLinks).where(eq(bringLinks.accountId, acc.id)).run();
+      tx.delete(bringAccounts).where(eq(bringAccounts.id, acc.id)).run();
+    });
+  }
+  refresh();
+  return ok;
+}
+
+export async function linkBringList(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const acc = db.select().from(bringAccounts).where(eq(bringAccounts.familyId, ctx.family.id)).get();
+  if (!acc) return fail("Kein Bring!-Konto verbunden.");
+  const uuid = str(fd, "bringList");
+  const bl = (JSON.parse(acc.listsJson) as { uuid: string; name: string }[]).find((l) => l.uuid === uuid);
+  if (!bl) return fail("Bitte eine Bring!-Liste wählen.");
+  if (db.select().from(bringLinks).where(eq(bringLinks.bringListUuid, uuid)).get()) return fail("Diese Bring!-Liste ist schon verknüpft.");
+  const target = str(fd, "target");
+  let listId: number;
+  if (target === "new") {
+    listId = db.insert(lists).values({ familyId: ctx.family.id, title: bl.name, emoji: "🛒" }).returning().get().id;
+  } else {
+    listId = Number(target);
+    if (!(await listOf(ctx, listId))) return fail("Liste nicht gefunden.");
+    if (db.select().from(bringLinks).where(eq(bringLinks.listId, listId)).get()) return fail("Diese Liste ist schon mit Bring! verknüpft.");
+  }
+  const link = db.insert(bringLinks).values({ listId, accountId: acc.id, bringListUuid: uuid, bringListName: bl.name }).returning().get();
+  const err = await syncLink(link.id); // erster Abgleich gleich jetzt
+  refresh();
+  return err ? fail(`Verknüpft, aber der erste Abgleich ist fehlgeschlagen: ${err}`) : ok;
+}
+
+export async function unlinkBringList(linkId: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const link = db.select().from(bringLinks).where(eq(bringLinks.id, linkId)).get();
+  if (link) {
+    db.transaction((tx) => {
+      tx.delete(bringLinks).where(eq(bringLinks.id, linkId)).run();
+      // Die Einträge bleiben, verlieren aber die Verbindung zu Bring!
+      tx.delete(listItems).where(and(eq(listItems.listId, link.listId), eq(listItems.deleted, true))).run();
+      tx.update(listItems).set({ bringUuid: null, bringState: null }).where(eq(listItems.listId, link.listId)).run();
+    });
+  }
+  refresh();
+  return ok;
+}
+
+export async function syncBringNow(linkId: number): Promise<Result> {
+  const ctx = await needLogin();
+  const link = getDb().select().from(bringLinks).where(eq(bringLinks.id, linkId)).get();
+  if (!link || !(await listOf(ctx, link.listId))) return fail("Verknüpfung nicht gefunden.");
+  const err = await syncLink(linkId);
+  refresh();
+  return err ? fail(err) : ok;
+}

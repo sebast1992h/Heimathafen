@@ -1,0 +1,126 @@
+# Heimathafen
+
+Familienplaner nach dem Vorbild von Dæly: Wochenkalender, Aufgaben mit Punkten und Freigabe, Schätze zum Einlösen.
+Läuft als ein einzelner Docker-Container (Next.js + SQLite).
+
+## Starten
+
+```bash
+docker compose up -d --build
+```
+
+Dann `http://<server>:3000` öffnen. Ist der Port belegt, in einer `.env`-Datei neben der Compose-Datei `HOST_PORT=3010` setzen und neu starten. Beim ersten Aufruf führt dich die Einrichtung durch
+(Familienname, dein Konto, PIN). Alle Daten liegen im Docker-Volume `heimathafen-data`.
+
+Hinweis Raspberry Pi: Das Bauen des Images ist dort langsam und braucht viel Arbeitsspeicher. Besser auf dem PC bauen:
+`docker buildx build --platform linux/arm64 -t heimathafen:latest --load .` und das Image auf den Pi übertragen.
+
+## Wanddisplay
+
+1. Auf dem Display-Gerät mit einem Elternkonto anmelden und **„Dieses Gerät ist das Wanddisplay“** ankreuzen
+   (oder später unter Verwaltung → Dieses Gerät).
+2. Das Gerät bleibt ein Jahr angemeldet. Ansehen und Abhaken ist frei, Bearbeiten und Freigeben braucht die PIN
+   eines Elternteils (Schloss oben rechts, 2 Minuten gültig).
+3. Kiosk-Start auf dem Pi, zum Beispiel:
+   `chromium-browser --kiosk --noerrdialogs --disable-infobars http://<server>:3000`
+4. Tippen auf ein Profilbild filtert die Ansicht. Punkte für „Allgemein“-Aufgaben gehen an das gewählte Profil.
+
+## Ablauf Aufgaben und Punkte
+
+Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entsperrt und gibt unter „Freigaben“ frei,
+erst dann werden Punkte gebucht. Einlösen von Schätzen funktioniert genauso (Anfrage, Bestätigung, Abzug).
+Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre eigenen Aufgaben keine Freigabe.
+
+## Google-Kalender anbinden
+
+Heimathafen liest Google-Kalender über die Google Calendar API (nur lesend) und gleicht alle 5 Minuten ab.
+Einmalige Einrichtung (steht auch in der App unter Verwaltung → Google-Kalender):
+
+1. Auf console.cloud.google.com ein Projekt anlegen und die **Google Calendar API** aktivieren.
+2. In der Google Auth Platform die App anlegen (Zielgruppe: Extern) und unter „Zielgruppe“ **App veröffentlichen**.
+   Bleibt sie im Status „Testing“, laufen die Verbindungen nach 7 Tagen ab.
+3. Einen Client vom Typ **Webanwendung** erstellen, als Weiterleitungs-URI `http://localhost:3010/api/google/callback`
+   eintragen (Port wie in `HOST_PORT`).
+4. Client-ID und Secret in Heimathafen eintragen, dann **am Docker-Rechner** über `http://localhost:3010` anmelden und
+   „Google-Konto verbinden“ wählen. Google erlaubt als Rücksprung-Adresse nur `localhost` oder HTTPS. Die Verbindung
+   ist einmalig, danach läuft der Abgleich im Hintergrund und braucht keinen Browser.
+5. Kalender auswählen und festlegen, ob es ein **Familienkalender** (Name vor dem Titel) oder ein **persönlicher Kalender** ist.
+
+**Namen im Titel:** In einem Familienkalender wird „Papa: Einkaufen gehen“ zu „Einkaufen gehen“ für Papa. Mehrere Namen
+(„Mama und Papa: …“, „Mama/Papa: …“) und „Alle:“ werden erkannt. Weitere Schreibweisen pro Person (zum Beispiel „Mami“)
+trägst du im Profil unter „Weitere Namen im Google-Kalender“ ein. Steht vor dem Doppelpunkt kein bekannter Name
+(„Termin: Zahnarzt“), bleibt der Titel unverändert und der Termin gilt für alle.
+
+## Listen und Bring!
+
+Unter „Listen“ gibt es beliebig viele Listen (Einkauf und alles andere). Jeder kann Einträge hinzufügen, abhaken und
+entfernen, Listen anlegen und löschen darf nur ein Elternteil.
+
+**Bring! verbinden** (Verwaltung → Bring!): Mit E-Mail und Passwort anmelden (nicht über Apple oder Google), dann eine
+Bring!-Liste mit einer Heimathafen-Liste verknüpfen (neu anlegen oder bestehende wählen). Der Abgleich läuft in beide Richtungen:
+
+- Neue Einträge in Heimathafen landen sofort in Bring! (mit Menge), neue Einträge aus Bring! erscheinen hier.
+- Abhaken und Entfernen wirkt auf beiden Seiten. „Abgehakt“ entspricht in Bring! dem Verlauf („zuletzt gekauft“).
+  Der Bring!-Verlauf selbst wird nicht übernommen.
+- Abgeglichen wird jede Minute und sofort nach Änderungen. Ändern beide Seiten gleichzeitig, gilt der Stand von Bring!.
+- Einträge lassen sich in Heimathafen nicht umbenennen (löschen und neu anlegen), weil Bring! Namen nicht nachträglich ändert.
+
+Bring! hat keine offizielle Schnittstelle für eigene Apps. Heimathafen nutzt dieselbe wie die Bring!-App
+(Adresse und Kopfzeilen aus den quelloffenen Bibliotheken `node-bring-api` und `bring-api`). Sie kann sich ändern; dann erscheint
+ein Fehler in der Verwaltung und an der Liste, die Listen in Heimathafen funktionieren weiter. Das Passwort wird verschlüsselt
+im Datenordner gespeichert (mit dem Schlüssel aus `APP_SECRET` oder `/data/.secret`).
+
+## Essensplan, Rezepte und Mealie
+
+Unter „Essen“ planst du pro Tag Frühstück, Mittag und Abend (Reiter „Plan“) und sammelst Rezepte (Reiter „Rezepte“).
+Jede Kachel kann sein:
+
+- **Rezept aus Mealie:** Im Auswahlfenster tippst du den Namen, Heimathafen sucht live in Mealie. Titel, Bild und Zutaten kommen von dort,
+  „In Mealie öffnen“ springt zum Rezept. Geplant wird nur in Heimathafen, Mealies Wochenplaner und Einkaufslisten werden nicht benutzt.
+- **Rezept von einer Webseite:** Adresse in das Suchfeld einfügen. Titel, Bild und Zutaten werden aus den Rezeptdaten der Seite gelesen
+  (schema.org), sonst aus dem Vorschaubild der Seite. Hat eine Seite nichts Brauchbares, bleibt ein Emoji. Ein eigenes Bild lädst du im Reiter „Rezepte“ hoch.
+- **Freier Eintrag** („Spaghetti“) und **Reste**.
+
+Beim Eintragen fragt Heimathafen: **„Zutaten auf die Einkaufsliste setzen?“** Bei „Ja“ wählst du die Liste (eine mit Bring! verbundene ist
+vorausgewählt) und kannst einzelne Zutaten abwählen. Was schon offen auf der Liste steht, wird nicht doppelt eingetragen. Über Bring! landen die
+Zutaten danach in der App. Dasselbe geht später noch einmal über die Kachel („Zutaten auf eine Liste setzen“).
+
+**Mealie verbinden** (Verwaltung → Mealie, nur Admin): Adresse mit IP und Port eintragen, zum Beispiel `192.168.1.20:9925`, und einen API-Token
+(in Mealie: Profilbild → Einstellungen → API-Tokens). Läuft Mealie auf demselben Rechner wie Heimathafen, nimm die Netzwerk-Adresse des Rechners,
+nicht `localhost` (das wäre innerhalb des Containers Heimathafen selbst). Die Verbindung wird beim Speichern geprüft.
+
+Bilder werden verkleinert im Datenordner (`/data/images`) gespeichert, damit das Display schnell bleibt und auch ohne Mealie oder Internet Bilder zeigt.
+Webadressen für Rezepte werden nur aus dem Internet geladen, nie aus dem Heimnetz (Schutz vor Missbrauch). Mealie ist davon ausgenommen.
+
+## Datensicherung
+
+```bash
+docker compose cp heimathafen:/data ./backup-$(date +%F)
+```
+
+(Am besten bei laufendem Container. Die Datei `heimathafen.db` enthält alles.)
+
+## Entwicklung
+
+```bash
+npm install
+npm run dev      # http://localhost:3000, Daten in ./data
+npm test         # Logik-Tests (Datum, Wiederholung, Layout)
+npm run db:generate   # nach Änderungen an src/db/schema.ts neue Migration erzeugen
+```
+
+## Stand des MVP
+
+Enthalten: Einrichtung, Anmeldung, Profile (Farbe, Symbol, Rolle), Wochenkalender mit Terminen und Wiederholungen,
+Aufgaben (Tageszeiten, Wochentage, Punkte, Freigabe), Punkte-Ledger, Schätze, Bearbeitungsschutz per PIN,
+automatische Aktualisierung alle 8 Sekunden, Handy-Layout.
+
+Google-Kalender (lesend, mit Namenserkennung) ist enthalten.
+
+Essensplan mit Mealie, Webrezepten und Bring!-Weitergabe ist enthalten.
+
+Noch nicht enthalten (nächste Phasen):
+Bilderrahmen, PWA und Erinnerungen (brauchen HTTPS), Stundenplan, Geschenklisten.
+
+Hinweis HTTPS: Über reines HTTP im Heimnetz funktioniert die Web-App, aber „Zum Home-Bildschirm“ als echte PWA und
+Push-Nachrichten auf dem iPhone brauchen HTTPS. Das richten wir in Phase 9 ein.

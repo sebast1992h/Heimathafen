@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797355678143,
+      "tag": "0000_abnormal_warhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797400224280,
+      "tag": "0001_cute_devos",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797415552592,
+      "tag": "0002_careless_makkari",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797417923300,
+      "tag": "0003_light_nicolaos",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797451928468,
+      "tag": "0004_red_next_avengers",
+      "breakpoints": true
+    }
+  ]
+}

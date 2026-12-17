@@ -1,0 +1,53 @@
+"use client";
+import { useState } from "react";
+import { ActionForm } from "./ActionForm";
+import { saveGoogleCredentials, saveGoogleSources } from "@/app/actions";
+import type { Person } from "@/lib/types";
+
+export function GoogleCredsForm() {
+  return (
+    <ActionForm action={saveGoogleCredentials} submitLabel="Speichern">
+      <label className="field"><span className="lbl">Client-ID</span><input name="clientId" required autoComplete="off" placeholder="1234-abc.apps.googleusercontent.com" /></label>
+      <label className="field"><span className="lbl">Client-Secret</span><input type="password" name="clientSecret" required autoComplete="off" /></label>
+    </ActionForm>
+  );
+}
+
+export type SourceView = { id: number; name: string; enabled: boolean; mode: "family" | "person"; ownerUserId: number | null; lastError: string | null };
+
+function SourceRow({ s, people }: { s: SourceView; people: Person[] }) {
+  const [on, setOn] = useState(s.enabled);
+  const [mode, setMode] = useState(s.mode);
+  return (
+    <div className="srcrow">
+      <label className="check"><input type="checkbox" name="enabled" value={s.id} checked={on} onChange={(e) => setOn(e.target.checked)} /> {s.name}</label>
+      {on && (
+        <div className="srcopts">
+          <select name={`mode_${s.id}`} value={mode} onChange={(e) => setMode(e.target.value as "family" | "person")} aria-label="Art des Kalenders">
+            <option value="family">Familienkalender: Name steht vor dem Titel</option>
+            <option value="person">Persönlicher Kalender von …</option>
+          </select>
+          {mode === "person" && (
+            <select name={`owner_${s.id}`} defaultValue={s.ownerUserId ?? ""} aria-label="Wem gehört der Kalender?">
+              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+      {s.lastError && <small className="form-error">{s.lastError}</small>}
+    </div>
+  );
+}
+
+export function GoogleSourcesForm({ accountId, sources, people }: { accountId: number; sources: SourceView[]; people: Person[] }) {
+  return (
+    <ActionForm action={(fd) => saveGoogleSources(accountId, fd)} submitLabel="Speichern und abgleichen">
+      <p className="lead">
+        Bei einem <b>Familienkalender</b> erkennt Heimathafen Namen vor dem Titel, zum Beispiel „Papa: Einkaufen gehen“. Termine ohne Namen gelten für alle.
+        Bei einem <b>persönlichen Kalender</b> gehören alle Termine einer Person.
+      </p>
+      {sources.length === 0 && <p className="hint">Keine Kalender gefunden.</p>}
+      {sources.map((s) => <SourceRow key={s.id} s={s} people={people} />)}
+    </ActionForm>
+  );
+}
