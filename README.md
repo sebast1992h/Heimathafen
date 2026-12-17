@@ -90,6 +90,13 @@ Zutaten danach in der App. Dasselbe geht später noch einmal über die Kachel (�
 nicht `localhost` (das wäre innerhalb des Containers Heimathafen selbst). Die Verbindung wird beim Speichern geprüft.
 
 Bilder werden verkleinert im Datenordner (`/data/images`) gespeichert, damit das Display schnell bleibt und auch ohne Mealie oder Internet Bilder zeigt.
+**Fehler 500 beim Hinzufügen eines Mealie-Rezepts:** Das kommt von Mealie selbst. Heimathafen zeigt dazu Mealies Fehlertext an, die
+Server-Logs von Heimathafen enthalten die Zeile `[mealie] GET /api/recipes/… -> 500 (…)`. Steht im Mealie-Log
+`no such column: ingredient_units_1.standard_quantity`, fehlt in Mealies Datenbank eine Spalte: Die Datenbank-Migration von Mealie ist nach einem
+Update nicht (vollständig) durchgelaufen. Dann lässt sich das Rezept auch in Mealie selbst nicht öffnen. Abhilfe liegt in Mealie (Datenordner
+sichern, Mealie neu starten und im Start-Log nach Migrationsfehlern suchen). Heimathafen speichert solche Rezepte trotzdem mit Titel und Bild und
+holt die Zutaten nach, sobald Mealie sie wieder liefert.
+
 Webadressen für Rezepte werden nur aus dem Internet geladen, nie aus dem Heimnetz (Schutz vor Missbrauch). Mealie ist davon ausgenommen.
 
 ## Datensicherung

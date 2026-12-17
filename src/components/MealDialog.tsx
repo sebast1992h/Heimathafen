@@ -10,7 +10,7 @@ import type { ListOpt, RecipeInfo } from "@/lib/types";
 
 type Stage = "view" | "pick" | "confirm" | "done";
 type MealView = { id: number; title: string; emoji: string | null; leftover: boolean };
-type Choice = { kind: string; recipeId?: number; slug?: string; url?: string; title?: string };
+type Choice = { kind: string; recipeId?: number; slug?: string; url?: string; title?: string; mealieId?: string; hasImage?: boolean };
 
 export function Thumb({ imageName, emoji, size = "md" }: { imageName: string | null; emoji: string | null; size?: "sm" | "md" | "lg" }) {
   return (
@@ -60,7 +60,7 @@ export function MealDialog(props: {
     setListOnly(onlyList);
     setYes(true);
     if (mode === "add" && !onlyList) {
-      setNote(`„${p.title}“ ist gespeichert.`);
+      setNote(`„${p.title}“ ist gespeichert.${p.warning ? ` ${p.warning}` : ""}`);
       setStage("done");
     } else setStage("confirm");
   }
@@ -191,7 +191,7 @@ export function MealDialog(props: {
           {res && res.saved.length > 0 && <div className="sect">Meine Rezepte</div>}
           {res?.saved.map((x) => row(x.key, x.imageName, x.emoji, x.title, x.badge, { kind: "saved", recipeId: x.recipeId }))}
           {res && res.mealie.length > 0 && <div className="sect">Aus Mealie</div>}
-          {res?.mealie.map((x) => row(x.key, null, x.emoji, x.title, x.badge, { kind: "mealie", slug: x.slug }))}
+          {res?.mealie.map((x) => row(x.key, null, x.emoji, x.title, x.badge, { kind: "mealie", slug: x.slug, mealieId: x.mealieId, hasImage: x.hasImage, title: x.title }))}
           {res?.mealieState === "error" && <p className="form-error">Mealie: {res.mealieError}</p>}
           {res?.mealieState === "off" && <p className="hint">Mealie ist nicht verbunden. Das richtest du in der Verwaltung ein.</p>}
           {res && !res.saved.length && !res.mealie.length && !res.extra.length && res.mealieState !== "error" && <p className="hint">Nichts gefunden. Tippe einen Namen ein oder füge eine Webadresse ein.</p>}
@@ -206,6 +206,7 @@ export function MealDialog(props: {
     return (
       <div>
         <div className="mv-head"><Thumb imageName={prep.imageName} emoji={prep.emoji} size="md" /><h3>{prep.title}</h3></div>
+        {prep.warning && <p className="flash err" role="status">{prep.warning}</p>}
         {!listOnly && askable && (
           <fieldset className="ask">
             <legend>Zutaten auf die Einkaufsliste setzen?</legend>

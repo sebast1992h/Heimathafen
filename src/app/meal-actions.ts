@@ -36,11 +36,11 @@ async function needEdit() {
 
 export type PickItem = {
   kind: "saved" | "mealie" | "web" | "free"; key: string; title: string; emoji: string | null; imageName: string | null; badge: string;
-  recipeId?: number; slug?: string; url?: string;
+  recipeId?: number; slug?: string; url?: string; mealieId?: string; hasImage?: boolean;
 };
 export type SearchResult = { saved: PickItem[]; mealie: PickItem[]; mealieState: "off" | "ok" | "error"; mealieError?: string; extra: PickItem[] };
 export type Prepared = {
-  recipeId: number | null; title: string; emoji: string | null; imageName: string | null; leftover: boolean; sourceUrl: string | null; ingredients: Ingredient[];
+  recipeId: number | null; title: string; emoji: string | null; imageName: string | null; leftover: boolean; sourceUrl: string | null; ingredients: Ingredient[]; warning?: string;
 };
 
 const BADGE = { mealie: "Mealie", web: "Webseite", free: "Eigenes" } as const;
@@ -69,7 +69,7 @@ export async function pickerSearch(query: string): Promise<SearchResult | { erro
     try {
       const known = new Set(rows.map((r) => r.mealieId));
       out.mealie = (await mealieSearch(cfg, q)).filter((h) => !known.has(h.id)).map((h) => ({
-        kind: "mealie", key: `m${h.id}`, title: h.name, emoji: "🍽️", imageName: null, badge: "Mealie", slug: h.slug,
+        kind: "mealie", key: `m${h.id}`, title: h.name, emoji: "🍽️", imageName: null, badge: "Mealie", slug: h.slug, mealieId: h.id, hasImage: h.hasImage,
       }));
     } catch (e) {
       out.mealieState = "error";
@@ -86,15 +86,21 @@ async function savedDetails(familyId: number, id: number, live: boolean): Promis
   const cfg = mealieConfig();
   if (live && r.source === "mealie" && r.mealieSlug && cfg) {
     try { // Zutaten frisch aus Mealie holen, falls sie dort geändert wurden
-      const m = await mealieRecipe(cfg, r.mealieSlug);
+      const m = await mealieRecipe(cfg, r.mealieSlug, r.mealieId ?? undefined);
       db.update(recipes).set({ ingredientsJson: JSON.stringify(m.ingredients) }).where(eq(recipes.id, id)).run();
       return toPrepared({ ...r, ingredientsJson: JSON.stringify(m.ingredients) });
-    } catch { /* Zwischenspeicher verwenden */ }
+    } catch (e) { // Zwischenspeicher verwenden
+      const cached = toPrepared(r);
+      if (cached.ingredients.length === 0) cached.warning = `Die Zutaten konnten gerade nicht aus Mealie geladen werden: ${msg(e, "Fehler")}`;
+      return cached;
+    }
   }
   return toPrepared(r);
 }
 
-export async function pickerPrepare(input: { kind: string; recipeId?: number; slug?: string; url?: string; title?: string }): Promise<Prepared | { error: string }> {
+type PrepareInput = { kind: string; recipeId?: number; slug?: string; url?: string; title?: string; mealieId?: string; hasImage?: boolean };
+
+async function prepareInner(input: PrepareInput): Promise<Prepared | { error: string }> {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -106,7 +112,21 @@ export async function pickerPrepare(input: { kind: string; recipeId?: number; sl
     if (input.kind === "mealie" && input.slug) {
       const cfg = mealieConfig();
       if (!cfg) return fail("Mealie ist nicht verbunden.");
-      const m = await mealieRecipe(cfg, input.slug);
+      if (input.mealieId) {
+        const known = db.select().from(recipes).where(and(eq(recipes.familyId, fam), eq(recipes.mealieId, input.mealieId))).get();
+        if (known) return await savedDetails(fam, known.id, true);
+      }
+      let warning: string | undefined;
+      let m: Awaited<ReturnType<typeof mealieRecipe>>;
+      try {
+        m = await mealieRecipe(cfg, input.slug, input.mealieId);
+      } catch (e) {
+        // Antwortet Mealie bei den Details mit einem Serverfehler, wird das Rezept mit Titel und Bild aus der Suche übernommen.
+        const serverSide = e instanceof MealieError && (e.status === 404 || (e.status ?? 0) >= 500);
+        if (!serverSide || !input.mealieId || !input.title) throw e;
+        warning = `Mealie konnte die Zutaten dieses Rezepts nicht liefern (${msg(e, "Fehler").replace(/\.$/, "")}). Es wurde mit Titel und Bild gespeichert. Beim nächsten Auswählen wird es erneut versucht.`;
+        m = { id: input.mealieId, slug: input.slug, name: input.title, hasImage: !!input.hasImage, ingredients: [] };
+      }
       const have = db.select().from(recipes).where(and(eq(recipes.familyId, fam), eq(recipes.mealieId, m.id))).get();
       if (have) return await savedDetails(fam, have.id, true);
       let imageName: string | null = null;
@@ -116,7 +136,7 @@ export async function pickerPrepare(input: { kind: string; recipeId?: number; sl
         familyId: fam, source: "mealie", title: m.name, emoji: imageName ? null : "🍽️", imageName, sourceUrl: mealieRecipeUrl(cfg, m.slug),
         mealieId: m.id, mealieSlug: m.slug, ingredientsJson: JSON.stringify(m.ingredients),
       }).returning().get();
-      return toPrepared(row);
+      return { ...toPrepared(row), warning };
     }
 
     if (input.kind === "web" && input.url) {
@@ -147,6 +167,12 @@ export async function pickerPrepare(input: { kind: string; recipeId?: number; sl
     return fail(e instanceof MealieError ? e.message : msg(e, "Das hat nicht geklappt."));
   }
   return fail("Unbekannte Auswahl.");
+}
+
+export async function pickerPrepare(input: PrepareInput): Promise<Prepared | { error: string }> {
+  const r = await prepareInner(input);
+  if (!("error" in r) && input.kind !== "leftover") refresh(); // neu angelegte Rezepte sofort in der Rezeptliste zeigen
+  return r;
 }
 
 export async function recipeDetails(recipeId: number): Promise<Prepared | { error: string }> {
@@ -289,12 +315,13 @@ export async function saveMealieSettings(fd: FormData): Promise<Result> {
   if (!url) return fail("Bitte die Adresse von Mealie eintragen, zum Beispiel 192.168.1.20:9925.");
   if (!token) return fail("Bitte den API-Token aus Mealie eintragen.");
   if (!/^[a-z0-9_-]+$/i.test(group)) return fail("Der Gruppenname darf nur Buchstaben, Zahlen und Bindestriche enthalten.");
+  let version: string | null = null;
   try {
-    await mealieTest({ url, token, group });
+    version = (await mealieTest({ url, token, group })).version;
   } catch (e) {
     return fail(msg(e, "Mealie ist nicht erreichbar."));
   }
-  saveMealieConfig({ url, token, group });
+  saveMealieConfig({ url, token, group }, version);
   refresh();
   return ok;
 }
