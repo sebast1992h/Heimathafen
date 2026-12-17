@@ -9,7 +9,7 @@ Läuft als ein einzelner Docker-Container (Next.js + SQLite).
 docker compose up -d --build
 ```
 
-Dann `http://<server>:3000` öffnen. Ist der Port belegt, in einer `.env`-Datei neben der Compose-Datei `HOST_PORT=3010` setzen und neu starten. Beim ersten Aufruf führt dich die Einrichtung durch
+Dann `http://<server>:3010` öffnen. In einer `.env`-Datei neben der Compose-Datei kannst du mit `HOST_PORT=3020` einen anderen Port wählen und anschließend neu starten. Beim ersten Aufruf führt dich die Einrichtung durch
 (Familienname, dein Konto, PIN). Alle Daten liegen im Docker-Volume `heimathafen-data`.
 
 Hinweis Raspberry Pi: Das Bauen des Images ist dort langsam und braucht viel Arbeitsspeicher. Besser auf dem PC bauen:
@@ -22,7 +22,7 @@ Hinweis Raspberry Pi: Das Bauen des Images ist dort langsam und braucht viel Arb
 2. Das Gerät bleibt ein Jahr angemeldet. Ansehen und Abhaken ist frei, Bearbeiten und Freigeben braucht die PIN
    eines Elternteils (Schloss oben rechts, 2 Minuten gültig).
 3. Kiosk-Start auf dem Pi, zum Beispiel:
-   `chromium-browser --kiosk --noerrdialogs --disable-infobars http://<server>:3000`
+   `chromium-browser --kiosk --noerrdialogs --disable-infobars http://<server>:3010`
 4. Tippen auf ein Profilbild filtert die Ansicht. Punkte für „Allgemein“-Aufgaben gehen an das gewählte Profil.
 
 ## Ablauf Aufgaben und Punkte
@@ -104,7 +104,7 @@ docker compose cp heimathafen:/data ./backup-$(date +%F)
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000, Daten in ./data
+npm run dev      # http://localhost:3010, Daten in ./data
 npm test         # Logik-Tests (Datum, Wiederholung, Layout)
 npm run db:generate   # nach Änderungen an src/db/schema.ts neue Migration erzeugen
 ```

@@ -13,7 +13,7 @@ const API_URL = () => process.env.GOOGLE_API_URL ?? "https://www.googleapis.com/
 
 export const SCOPES = "openid email https://www.googleapis.com/auth/calendar.readonly";
 export const CAL_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
-export const baseUrl = () => (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+export const baseUrl = () => (process.env.BASE_URL ?? "http://localhost:3010").replace(/\/$/, "");
 export const redirectUri = () => `${baseUrl()}/api/google/callback`;
 
 type Account = typeof googleAccounts.$inferSelect;
@@ -155,7 +155,14 @@ export async function syncSource(sourceId: number): Promise<string | null> {
         if (it.status === "cancelled" || it.eventType === "workingLocation" || it.eventType === "focusTime") continue;
         if ((it.attendees ?? []).some((a: any) => a.self && a.responseStatus === "declined")) continue;
         for (const seg of toSegments(tz, it.start ?? {}, it.end ?? {}))
-          rows.push({ sourceId, googleId: String(it.id), rawTitle: String(it.summary ?? "").trim() || "(Ohne Titel)", ...seg, location: it.location ?? null });
+          rows.push({
+            sourceId,
+            googleId: String(it.id),
+            rawTitle: String(it.summary ?? "").trim() || "(Ohne Titel)",
+            ...seg,
+            eventType: typeof it.eventType === "string" ? it.eventType : null,
+            location: it.location ?? null,
+          });
       }
       pageToken = j.nextPageToken;
     } while (pageToken);

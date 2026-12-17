@@ -53,7 +53,7 @@ export function GoogleSection({ ctx, flash }: { ctx: Ctx; flash: { ok?: boolean;
                   <ModalButton label="Kalender auswählen" title={`Kalender von ${a.email}`} className="btn small">
                     <GoogleSourcesForm
                       accountId={a.id} people={people}
-                      sources={sources.map((s) => ({ id: s.id, name: s.name, enabled: s.enabled, mode: s.mode, ownerUserId: s.ownerUserId, lastError: s.lastError }))}
+                      sources={sources.map((s) => ({ id: s.id, name: s.name, enabled: s.enabled, mode: s.mode, kind: s.kind, ownerUserId: s.ownerUserId, lastError: s.lastError }))}
                     />
                     <div className="actions" style={{ justifyContent: "flex-start" }}>
                       <ActionButton action={refreshGoogleCalendars.bind(null, a.id)} className="btn small" keepOpen>Kalenderliste neu laden</ActionButton>

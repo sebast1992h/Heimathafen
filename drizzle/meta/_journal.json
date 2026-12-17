@@ -36,6 +36,13 @@
       "when": 1797451928468,
       "tag": "0004_red_next_avengers",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797492300761,
+      "tag": "0005_lively_green_goblin",
+      "breakpoints": true
     }
   ]
 }

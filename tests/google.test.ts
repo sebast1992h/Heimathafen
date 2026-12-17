@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseTitle } from "../src/lib/prefix";
 import { toSegments, toWall } from "../src/lib/gtime";
+import { isBirthdayInWindow } from "../src/lib/birthdays";
 
 const people = [
   { id: 1, name: "Mama" },
@@ -53,5 +54,17 @@ describe("Google-Zeiten", () => {
     expect(s.map((x) => [x.date, x.startTime, x.endTime])).toEqual([["2026-12-16", "22:00", "23:59"], ["2026-12-17", "00:00", "02:00"]]);
     const t = toSegments("Europe/Berlin", { dateTime: "2026-12-16T20:00:00+01:00" }, { dateTime: "2026-12-17T00:00:00+01:00" });
     expect(t.map((x) => [x.date, x.endTime])).toEqual([["2026-12-16", "23:59"]]);
+  });
+});
+
+describe("Geburtstagsfenster", () => {
+  it("begrenzt den Zeitraum auf heute und die folgenden 29 Tage", () => {
+    expect(isBirthdayInWindow("2026-12-17", "2026-12-17")).toBe(true);
+    expect(isBirthdayInWindow("2027-01-15", "2026-12-17")).toBe(true);
+    expect(isBirthdayInWindow("2027-01-16", "2026-12-17")).toBe(false);
+  });
+  it("unterstützt Jahreswechsel und vergangene Daten", () => {
+    expect(isBirthdayInWindow("2027-01-01", "2026-12-20")).toBe(true);
+    expect(isBirthdayInWindow("2026-12-19", "2026-12-20")).toBe(false);
   });
 });

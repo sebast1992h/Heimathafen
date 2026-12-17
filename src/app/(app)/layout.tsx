@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { AutoRefresh, Clock, Fab, LockButton, Nav, PersonFilter } from "@/components/Shell";
+import { BirthdayStrip } from "@/components/BirthdayStrip";
 import { requireCtx } from "@/lib/auth";
 import { nowIn } from "@/lib/dates";
+import { getUpcomingBirthdays } from "@/lib/birthdays";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const ctx = await requireCtx();
   const now = nowIn(ctx.tz);
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, role: p.role }));
+  const birthdays = getUpcomingBirthdays(ctx.family.id, now.date);
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
     <div className="app">
@@ -16,10 +19,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="top">
         <div className="title">
           <Clock tz={ctx.tz} initial={now.time} />
-          <span className="sep">|</span>
-          {ctx.family.name}
         </div>
-        <div className="grow" />
+        <BirthdayStrip birthdays={birthdays} />
         <PersonFilter people={people} filterId={ctx.filterId} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
         <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>

@@ -416,10 +416,11 @@ export async function saveGoogleSources(accountId: number, fd: FormData): Promis
   const fresh: number[] = [];
   for (const s of db.select().from(calendarSources).where(eq(calendarSources.accountId, accountId)).all()) {
     const mode = str(fd, `mode_${s.id}`) === "person" ? "person" : "family";
+    const kind = str(fd, `kind_${s.id}`) === "birthday" ? "birthday" : "regular";
     const owner = Number(fd.get(`owner_${s.id}`)) || null;
     const ownerUserId = owner && ctx.people.some((p) => p.id === owner) ? owner : acc.ownerUserId;
     const enabled = enabledIds.has(s.id);
-    db.update(calendarSources).set({ enabled, mode, ownerUserId }).where(eq(calendarSources.id, s.id)).run();
+    db.update(calendarSources).set({ enabled, mode, kind, ownerUserId }).where(eq(calendarSources.id, s.id)).run();
     if (enabled && !s.enabled) fresh.push(s.id);
   }
   for (const id of fresh) await syncSource(id); // Fehler landen am Kalender, nicht hier
