@@ -5,6 +5,7 @@ import { choreCompletions, chores } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { ChoreCard } from "@/components/ChoreCard";
+import { MobileChores } from "@/components/MobileChores";
 import { ModalButton } from "@/components/Modal";
 import { approveCompletion, rejectCompletion } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
@@ -42,6 +43,18 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
     ...ctx.people.map((p) => ({ id: p.id as number | null, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })),
   ].filter((c) => ctx.filterId === null || c.id === null || c.id === ctx.filterId);
 
+  // Handy: eine Person (gewählt oder die angemeldete) mit ihren und den allgemeinen Aufgaben
+  const mp = ctx.people.find((p) => p.id === (ctx.filterId ?? ctx.user.id)) ?? ctx.people[0];
+  const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
+  const mobileItems = mp
+    ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
+        .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
+        .map((c) => ({
+          id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id,
+          sub: `${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}`, state: stateOf(c.id) as "open" | "pending" | "done",
+        }))
+    : [];
+
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
 
@@ -75,10 +88,17 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           </div>
         </ModalButton>
       </div>
+      {mp && (
+        <MobileChores
+          key={`${mp.id}-${date}`} person={{ id: mp.id, name: mp.name, colorKey: mp.colorKey, emoji: mp.emoji, photoName: mp.photoName }}
+          balance={bal[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
+          hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
+        />
+      )}
       {list.length === 0 ? (
-        <p className="empty">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
+        <p className="empty desk">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
       ) : (
-        <div className="cols">
+        <div className="cols desk">
           {columns.map((col) => {
             const mine = list.filter((c) => (c.assigneeId ?? null) === col.id);
             const done = mine.filter((c) => comps.some((x) => x.choreId === c.id)).length;

@@ -125,6 +125,11 @@ ihn wieder richtig zuordnet. Termine aus beschreibbaren Google-Kalendern lassen 
 einzelnen Termin. Kalender mit nur Leserechten (z. B. Feiertage) und Geburtstagskalender bleiben schreibgeschützt, ebenso Termine über Mitternacht.
 Neue Termine mit Wiederholung werden als Google-Serie angelegt.
 
+**Aufgaben am Handy:** Auf dem Handy (schmale Bildschirme) zeigt „Aufgaben“ eine Person: Foto, Name, Punktestand, Fortschrittsbalken („2/5“),
+darunter der Umschalter Morgens / Tagsüber / Abends mit der Zahl offener Aufgaben und große Karten zum Abhaken. Angezeigt wird die Person, die oben
+in der Kopfzeile angetippt ist, sonst die angemeldete. Das Auge blendet Erledigtes aus. Aufgaben „für alle“ stehen mit in der Liste, die Punkte
+gehen an die angezeigte Person. Tablets und Displays behalten die Spalten pro Person.
+
 ## Datensicherung
 
 ```bash

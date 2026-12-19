@@ -321,8 +321,9 @@ export async function deleteChore(id: number): Promise<Result> {
 }
 
 /** Aufgabe abhaken oder wieder öffnen. Kinder dürfen nur heute und nur Offenes ändern. */
-export async function toggleChore(choreId: number, date: string): Promise<Result> {
+export async function toggleChore(choreId: number, date: string, asUserId?: number): Promise<Result> {
   const ctx = await needLogin();
+  const as = asUserId && ctx.people.some((p) => p.id === asUserId) ? asUserId : null;
   if (!isDate(date)) return fail("Ungültiges Datum.");
   if (date !== nowIn(ctx.tz).date && !ctx.canEdit) return fail("Andere Tage kann nur ein Elternteil ändern.");
   const db = getDb();
@@ -343,12 +344,12 @@ export async function toggleChore(choreId: number, date: string): Promise<Result
       tx.delete(choreCompletions).where(eq(choreCompletions.id, existing.id)).run();
     });
   } else {
-    const pointsUserId = chore.assigneeId ?? ctx.filterId ?? null;
+    const pointsUserId = chore.assigneeId ?? as ?? ctx.filterId ?? null;
     // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
     const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
     db.transaction((tx) => {
       const c = tx.insert(choreCompletions).values({
-        choreId, date, doneBy: ctx.filterId ?? chore.assigneeId ?? null, pointsUserId, points: chore.points,
+        choreId, date, doneBy: as ?? ctx.filterId ?? chore.assigneeId ?? null, pointsUserId, points: chore.points,
         status: approved ? "approved" : "pending", approvedBy: approved ? ctx.user.id : null,
       }).returning().get();
       if (approved && pointsUserId && chore.points > 0)
