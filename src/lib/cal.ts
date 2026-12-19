@@ -17,7 +17,8 @@ export type CalItem = {
   repeat: string;
   location: string | null;
   source: string | null;
-  row?: EventRow; // nur bei selbst angelegten Terminen, zum Bearbeiten
+  row?: EventRow; // zum Bearbeiten (selbst angelegt oder ein beschreibbarer Google-Termin)
+  gcal?: { sourceId: number; extId: number }; // gesetzt, wenn der Termin in Google geändert werden darf
 };
 
 import type { Person } from "./types";

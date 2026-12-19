@@ -31,7 +31,7 @@ export function EventItem({
       {open && (
         <ModalShell title={label} onClose={() => setOpen(false)}>
           {canEdit && item.row ? (
-            <EventForm people={people} ev={item.row} today={today} />
+            <EventForm people={people} ev={item.row} today={today} google={item.gcal} />
           ) : (
             <div className="details">
               <p>{when}</p>

@@ -43,6 +43,13 @@
       "when": 1797492300761,
       "tag": "0005_lively_green_goblin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797594216967,
+      "tag": "0006_sticky_expediter",
+      "breakpoints": true
     }
   ]
 }

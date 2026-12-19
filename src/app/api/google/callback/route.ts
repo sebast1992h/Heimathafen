@@ -31,10 +31,10 @@ export async function GET(req: NextRequest) {
     const existing = db.select().from(googleAccounts).where(and(eq(googleAccounts.familyId, ctx.family.id), eq(googleAccounts.email, email))).get();
     let id: number;
     if (existing) {
-      db.update(googleAccounts).set({ refreshTokenEnc: encrypt(t.refresh_token), status: "ok", lastError: null }).where(eq(googleAccounts.id, existing.id)).run();
+      db.update(googleAccounts).set({ refreshTokenEnc: encrypt(t.refresh_token), scope: t.scope ?? null, status: "ok", lastError: null }).where(eq(googleAccounts.id, existing.id)).run();
       id = existing.id;
     } else {
-      id = db.insert(googleAccounts).values({ familyId: ctx.family.id, ownerUserId: ctx.user.id, email, refreshTokenEnc: encrypt(t.refresh_token) }).returning().get().id;
+      id = db.insert(googleAccounts).values({ familyId: ctx.family.id, ownerUserId: ctx.user.id, email, refreshTokenEnc: encrypt(t.refresh_token), scope: t.scope ?? null }).returning().get().id;
     }
     await refreshCalendarList(id);
     return go("google=ok");

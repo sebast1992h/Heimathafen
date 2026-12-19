@@ -33,7 +33,7 @@ Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre 
 
 ## Google-Kalender anbinden
 
-Heimathafen liest Google-Kalender über die Google Calendar API (nur lesend) und gleicht alle 5 Minuten ab.
+Heimathafen liest Google-Kalender über die Google Calendar API (lesend und schreibend) und gleicht alle 5 Minuten ab.
 Einmalige Einrichtung (steht auch in der App unter Verwaltung → Google-Kalender):
 
 1. Auf console.cloud.google.com ein Projekt anlegen und die **Google Calendar API** aktivieren.
@@ -98,6 +98,32 @@ sichern, Mealie neu starten und im Start-Log nach Migrationsfehlern suchen). Hei
 holt die Zutaten nach, sobald Mealie sie wieder liefert.
 
 Webadressen für Rezepte werden nur aus dem Internet geladen, nie aus dem Heimnetz (Schutz vor Missbrauch). Mealie ist davon ausgenommen.
+
+## Neu: Fotos, Kategorien, Verlauf, Kopieren, Google schreiben
+
+**Profilfotos:** Beim Bearbeiten eines Profils (Verwaltung) ein Foto hochladen. Es wird quadratisch auf 256 px zugeschnitten und überall statt
+der Initiale angezeigt. „Foto entfernen“ im selben Formular.
+
+**Listen:** Einträge lassen sich durch Antippen bearbeiten (Name, Menge, Kategorie) oder entfernen. Listen können nach Kategorien gruppiert werden
+(Obst & Gemüse, Milch, Vorrat …, einstellbar pro Liste). Die Kategorie wird aus dem Namen erkannt, auch bei Zutaten aus dem Essensplan und
+Einträgen aus Bring!. Änderst du sie von Hand, merkt sich Heimathafen das für diesen Artikel. Bei Bring!-Listen werden Mengenänderungen
+übertragen. Eine Umbenennung läuft als „alten Eintrag entfernen, neuen anlegen“, weil Bring! Namen nicht ändern kann. Die Kategorien selbst
+bleiben in Heimathafen (Bring! sortiert in der App nach eigenen Kategorien).
+
+**Punkte-Verlauf:** Unter „Schätze“ der Reiter „Verlauf“: alle Buchungen nach Tagen, filterbar nach Person, mit Stand nach jeder Buchung,
+Gesamtstand und Wochensumme (+ / −).
+
+**Essensplan kopieren:** Tippe auf eine Mahlzeit → „Kopieren …“ (anderer Tag und andere Mahlzeit möglich), auf einen Tageskopf → ganzen Tag
+kopieren, oder oben „Woche kopieren …“ (die Zielwoche ergibt sich aus dem gewählten Datum). Schon geplante Mahlzeiten im Ziel werden
+übersprungen, außer „überschreiben“ ist angekreuzt. Zutaten werden beim Kopieren nicht auf die Einkaufsliste gesetzt.
+
+**Termine nach Google schreiben:** Heimathafen fragt beim Verbinden jetzt Lese- **und** Schreibzugriff auf Termine an. Bereits verbundene Konten
+sind „nur lesend“: Unter Verwaltung → Google-Kalender „Schreibzugriff aktivieren“ wählen und dabei alle Häkchen gesetzt lassen. Neue Termine
+speicherst du im Terminformular wahlweise nur in Heimathafen oder in einem Google-Kalender (Standard einstellbar in der Verwaltung). In einem
+Familienkalender wird der Titel wie bei dir üblich geschrieben („Papa: Einkaufen gehen“, „Mama und Papa: Elternabend“), sodass die Namenserkennung
+ihn wieder richtig zuordnet. Termine aus beschreibbaren Google-Kalendern lassen sich auch in Heimathafen ändern und löschen, bei Serien gilt das für den
+einzelnen Termin. Kalender mit nur Leserechten (z. B. Feiertage) und Geburtstagskalender bleiben schreibgeschützt, ebenso Termine über Mitternacht.
+Neue Termine mit Wiederholung werden als Google-Serie angelegt.
 
 ## Datensicherung
 

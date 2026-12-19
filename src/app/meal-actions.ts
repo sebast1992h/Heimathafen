@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { listItems, lists, mealPlan, recipes } from "@/db/schema";
 import { getContext } from "@/lib/auth";
-import { isDate } from "@/lib/dates";
+import { addDays, isDate, weekStart } from "@/lib/dates";
+import { planCopy, weekShift, type MealRow, type Target } from "@/lib/meal-copy";
+import { categoryFor } from "@/lib/category-db";
 import { splitIngredient, type Ingredient } from "@/lib/ingredients";
 import { storeImage } from "@/lib/images";
 import { syncListSoon } from "@/lib/bring-sync";
@@ -181,7 +183,7 @@ export async function recipeDetails(recipeId: number): Promise<Prepared | { erro
 }
 
 /** Zutaten auf eine Liste setzen; Namen, die schon offen auf der Liste stehen, werden übersprungen. */
-function pushIngredients(listId: number, items: Ingredient[]) {
+function pushIngredients(familyId: number, listId: number, items: Ingredient[]) {
   const db = getDb();
   const have = new Set(
     db.select().from(listItems).where(and(eq(listItems.listId, listId), eq(listItems.deleted, false), eq(listItems.checked, false))).all().map((e) => e.text.trim().toLowerCase()),
@@ -192,7 +194,7 @@ function pushIngredients(listId: number, items: Ingredient[]) {
     if (!name) continue;
     if (have.has(name.toLowerCase())) { skipped++; continue; }
     have.add(name.toLowerCase());
-    db.insert(listItems).values({ listId, text: name, spec: it.spec.trim().slice(0, 40) }).run();
+    db.insert(listItems).values({ listId, text: name, spec: it.spec.trim().slice(0, 40), category: categoryFor(familyId, name) }).run();
     added++;
   }
   syncListSoon(listId);
@@ -210,7 +212,7 @@ export async function addIngredientsToList(recipeId: number, listId: number, ind
   if (!db.select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get()) return fail("Liste nicht gefunden.");
   const r = db.select().from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.familyId, ctx.family.id))).get();
   if (!r) return fail("Rezept nicht gefunden.");
-  const res = pushIngredients(listId, pick(parse(r.ingredientsJson), indexes));
+  const res = pushIngredients(ctx.family.id, listId, pick(parse(r.ingredientsJson), indexes));
   refresh();
   return { ok: true, ...res };
 }
@@ -234,10 +236,58 @@ export async function saveMeal(input: {
   let res = { added: 0, skipped: 0 };
   if (input.addToList && r && input.listId) {
     if (!db.select().from(lists).where(and(eq(lists.id, input.listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get()) return fail("Liste nicht gefunden.");
-    res = pushIngredients(input.listId, pick(parse(r.ingredientsJson), input.indexes));
+    res = pushIngredients(ctx.family.id, input.listId, pick(parse(r.ingredientsJson), input.indexes));
   }
   refresh();
   return { ok: true, ...res };
+}
+
+const SLOT_KEYS = ["breakfast", "lunch", "dinner"] as const;
+type SlotKey = (typeof SLOT_KEYS)[number];
+const isSlot = (s: unknown): s is SlotKey => SLOT_KEYS.includes(s as SlotKey);
+
+/** Einzelne Mahlzeit, ganzen Tag oder ganze Woche kopieren. Belegte Ziele werden übersprungen, außer overwrite ist gesetzt. */
+export async function copyMeals(input: {
+  mode: "meal" | "day" | "week"; fromDate: string; fromSlot?: string; toDate: string; toSlot?: string; overwrite: boolean;
+}): Promise<{ ok: true; copied: number; skipped: number; replaced: number } | { error: string }> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb(), fam = ctx.family.id;
+  const { fromDate, toDate } = input;
+  if (!isDate(fromDate) || !isDate(toDate)) return fail("Bitte ein gültiges Datum wählen.");
+  const range = (a: string, b: string) => db.select().from(mealPlan).where(and(eq(mealPlan.familyId, fam), gte(mealPlan.date, a), lte(mealPlan.date, b))).all();
+
+  let sources: MealRow[], map: (m: MealRow) => Target | null, target: [string, string];
+  if (input.mode === "meal") {
+    const from = input.fromSlot, to = input.toSlot ?? input.fromSlot;
+    if (!isSlot(from) || !isSlot(to)) return fail("Bitte eine Mahlzeit wählen.");
+    if (fromDate === toDate && from === to) return fail("Quelle und Ziel sind dasselbe Essen.");
+    sources = range(fromDate, fromDate).filter((m) => m.slot === from);
+    map = () => ({ date: toDate, slot: to });
+    target = [toDate, toDate];
+  } else if (input.mode === "day") {
+    if (fromDate === toDate) return fail("Quelle und Ziel sind derselbe Tag.");
+    sources = range(fromDate, fromDate);
+    map = (m) => ({ date: toDate, slot: m.slot });
+    target = [toDate, toDate];
+  } else {
+    const a = weekStart(fromDate), b = weekStart(toDate);
+    if (a === b) return fail("Quelle und Ziel sind dieselbe Woche.");
+    sources = range(a, addDays(a, 6));
+    const shift = weekShift(fromDate, toDate);
+    map = (m) => ({ date: shift(m.date), slot: m.slot });
+    target = [b, addDays(b, 6)];
+  }
+  if (!sources.length) return fail("Hier ist nichts zum Kopieren.");
+  const plan = planCopy(sources, map, range(...target), input.overwrite);
+  db.transaction((tx) => {
+    for (const m of plan.insert) {
+      tx.delete(mealPlan).where(and(eq(mealPlan.familyId, fam), eq(mealPlan.date, m.date), eq(mealPlan.slot, m.slot as SlotKey))).run();
+      tx.insert(mealPlan).values({ familyId: fam, date: m.date, slot: m.slot as SlotKey, recipeId: m.recipeId, title: m.title, emoji: m.emoji, leftover: m.leftover }).run();
+    }
+  });
+  refresh();
+  return { ok: true, copied: plan.insert.length, skipped: plan.skipped, replaced: plan.replaced };
 }
 
 export async function deleteMeal(id: number): Promise<Result> {

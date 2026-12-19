@@ -6,15 +6,20 @@ import { redirect } from "next/navigation";
 import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
-  bringAccounts, bringLinks, calendarSources, chores, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, users,
+  bringAccounts, bringLinks, calendarSources, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, users,
 } from "@/db/schema";
 import {
   allowAttempt, clearAttempts, cookieOpts, createSession, destroySession, failAttempt, getContext,
   hashSecret, setUnlock, verifySecret,
 } from "@/lib/auth";
 import { isColorKey } from "@/lib/colors";
+import { categoryFor, rememberCategory } from "@/lib/category-db";
+import { isCategory } from "@/lib/categories";
+import { buildGoogleEvent, composeTitle } from "@/lib/gcal-write";
+import { storeAvatar } from "@/lib/images";
 import { isDate, isTime, nowIn, toMin } from "@/lib/dates";
-import { disconnectAccount, refreshCalendarList, saveCredentials, syncAccount, syncSource } from "@/lib/google";
+import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
+import { setSetting } from "@/lib/settings";
 import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
@@ -141,12 +146,19 @@ export async function saveUser(fd: FormData): Promise<Result> {
     if (clash && clash.id !== id) return fail("Diese E-Mail-Adresse wird schon verwendet.");
   }
   const role = str(fd, "role") === "parent" ? "parent" : "child";
+  let photoName: string | null | undefined;
+  const photo = fd.get("photo");
+  if (photo instanceof File && photo.size > 0) {
+    if (photo.size > 8_000_000) return fail("Das Foto ist größer als 8 MB.");
+    try { photoName = await storeAvatar(Buffer.from(await photo.arrayBuffer())); } catch { return fail("Das Foto konnte nicht gelesen werden. Bitte JPG oder PNG nehmen."); }
+  } else if (fd.get("removePhoto") === "on") photoName = null;
   if (id) {
     const u = db.select().from(users).where(and(eq(users.id, id), eq(users.familyId, ctx.family.id))).get();
     if (!u) return fail("Profil nicht gefunden.");
     if (email && !password && !u.passwordHash) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
     db.update(users).set({
       name, colorKey, emoji, aliases, email, role: u.role === "admin" ? "admin" : role,
+      ...(photoName !== undefined ? { photoName } : {}),
       ...(password ? { passwordHash: hashSecret(password) } : {}),
       ...(!email ? { passwordHash: null } : {}),
       ...(pin ? { pinHash: hashSecret(pin) } : {}),
@@ -154,7 +166,7 @@ export async function saveUser(fd: FormData): Promise<Result> {
   } else {
     if (email && !password) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
     db.insert(users).values({
-      familyId: ctx.family.id, name, role, colorKey, emoji, aliases, email,
+      familyId: ctx.family.id, name, role, colorKey, emoji, aliases, email, photoName: photoName ?? null,
       passwordHash: password ? hashSecret(password) : null, pinHash: pin ? hashSecret(pin) : null,
     }).run();
   }
@@ -205,12 +217,62 @@ export async function saveEvent(fd: FormData): Promise<Result> {
   const repeatRaw = str(fd, "repeat");
   const repeat: "none" | "daily" | "weekly" | "monthly" | "yearly" =
     (["daily", "weekly", "monthly", "yearly"] as const).find((r) => r === repeatRaw) ?? "none";
+  const target = str(fd, "target") || "local";
+  if (target.startsWith("g:")) {
+    const sourceId = Number(target.slice(2));
+    const src = db.select({ s: calendarSources }).from(calendarSources).innerJoin(googleAccounts, eq(calendarSources.accountId, googleAccounts.id))
+      .where(and(eq(calendarSources.id, sourceId), eq(googleAccounts.familyId, ctx.family.id))).get()?.s;
+    if (!src) return fail("Der Google-Kalender wurde nicht gefunden.");
+    const emoji = str(fd, "emoji");
+    const names = ids.map((i) => ctx.people.find((p) => p.id === i)?.name).filter((n): n is string => !!n);
+    const summary = composeTitle(emoji && emoji !== "📅" ? `${title} ${emoji}` : title, names, src.mode);
+    const input = { title: summary, date, endDate, startTime, endTime, allDay, repeat, location: str(fd, "location") || null };
+    try {
+      const extId = Number(fd.get("extId")) || 0;
+      if (extId) {
+        const ext = db.select().from(extEvents).where(and(eq(extEvents.id, extId), eq(extEvents.sourceId, sourceId))).get();
+        if (!ext) return fail("Der Termin wurde nicht gefunden. Bitte abgleichen.");
+        await updateGoogleEvent(sourceId, ext.googleId, buildGoogleEvent(input, ctx.tz, { patch: true }));
+      } else await createGoogleEvent(sourceId, buildGoogleEvent(input, ctx.tz));
+    } catch (e) {
+      return fail(e instanceof WriteError ? e.message : "Der Termin konnte nicht nach Google geschrieben werden.");
+    }
+    refresh();
+    return ok;
+  }
   const values = {
     title, emoji: str(fd, "emoji") || null, personId: ids[0] ?? null, personIds: ids.join(","), date, endDate, startTime, endTime, allDay, repeat,
     location: str(fd, "location") || null,
   };
   if (id) db.update(events).set(values).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
   else db.insert(events).values({ ...values, familyId: ctx.family.id, createdBy: ctx.user.id }).run();
+  refresh();
+  return ok;
+}
+
+export async function deleteGoogleEvent(extId: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const row = db.select({ e: extEvents }).from(extEvents).innerJoin(calendarSources, eq(extEvents.sourceId, calendarSources.id))
+    .innerJoin(googleAccounts, eq(calendarSources.accountId, googleAccounts.id))
+    .where(and(eq(extEvents.id, extId), eq(googleAccounts.familyId, ctx.family.id))).get()?.e;
+  if (!row) return fail("Der Termin wurde nicht gefunden.");
+  try {
+    await removeGoogleEvent(row.sourceId, row.googleId);
+  } catch (e) {
+    return fail(e instanceof WriteError ? e.message : "Der Termin konnte in Google nicht gelöscht werden.");
+  }
+  refresh();
+  return ok;
+}
+
+export async function setWriteTarget(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const value = str(fd, "target");
+  if (!getWriteTargets(ctx.family.id).targets.some((t) => t.value === value)) return fail("Bitte ein Ziel wählen.");
+  setSetting("calendar_write_target", value);
   refresh();
   return ok;
 }
@@ -476,8 +538,30 @@ export async function addListItem(listId: number, fd: FormData): Promise<Result>
   if (!(await listOf(ctx, listId))) return fail("Liste nicht gefunden.");
   const text = str(fd, "text").slice(0, ITEM_MAX), spec = str(fd, "spec").slice(0, 40);
   if (!text) return fail("Bitte etwas eingeben.");
-  getDb().insert(listItems).values({ listId, text, spec }).run();
+  getDb().insert(listItems).values({ listId, text, spec, category: categoryFor(ctx.family.id, text) }).run();
   syncListSoon(listId);
+  refresh();
+  return ok;
+}
+
+/** Eintrag bearbeiten. Bei Bring!-Einträgen wird eine Umbenennung als "alten entfernen, neuen anlegen" übertragen. */
+export async function updateListItem(itemId: number, fd: FormData): Promise<Result> {
+  const ctx = await needLogin();
+  const it = await itemOf(ctx, itemId);
+  if (!it) return fail("Eintrag nicht gefunden.");
+  const text = str(fd, "text").slice(0, ITEM_MAX), spec = str(fd, "spec").slice(0, 40), catRaw = str(fd, "category");
+  if (!text) return fail("Bitte einen Namen eingeben.");
+  if (catRaw && !isCategory(catRaw)) return fail("Unbekannte Kategorie.");
+  const category = catRaw || categoryFor(ctx.family.id, text);
+  if (catRaw && catRaw !== it.category) rememberCategory(ctx.family.id, text, catRaw);
+  const db = getDb();
+  db.transaction((tx) => {
+    if (text !== it.text && it.bringUuid) {
+      tx.update(listItems).set({ deleted: true }).where(eq(listItems.id, itemId)).run();
+      tx.insert(listItems).values({ listId: it.listId, text, spec, checked: it.checked, category }).run();
+    } else tx.update(listItems).set({ text, spec, category }).where(eq(listItems.id, itemId)).run();
+  });
+  syncListSoon(it.listId);
   refresh();
   return ok;
 }
@@ -528,7 +612,7 @@ export async function saveList(fd: FormData): Promise<Result> {
   if (!ctx) return LOCKED;
   const id = Number(fd.get("id")) || 0, title = str(fd, "title");
   if (!title) return fail("Bitte einen Namen eingeben.");
-  const values = { title, emoji: str(fd, "emoji") || null };
+  const values = { title, emoji: str(fd, "emoji") || null, grouped: fd.get("grouped") === "on" };
   const db = getDb();
   if (id) db.update(lists).set(values).where(and(eq(lists.id, id), eq(lists.familyId, ctx.family.id))).run();
   else db.insert(lists).values({ ...values, familyId: ctx.family.id }).run();

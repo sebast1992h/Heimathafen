@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
-import { useModalClose } from "./Modal";
+import { CopyDialog } from "./CopyDialog";
+import { ModalButton, useModalClose } from "./Modal";
 import {
   addIngredientsToList, deleteMeal, deleteRecipe, pickerPrepare, pickerSearch, reloadRecipeImage, saveMeal, uploadRecipeImage,
   type Prepared, type SearchResult,
@@ -154,6 +155,7 @@ export function MealDialog(props: {
             {mode === "meal" && meal && (
               <>
                 <button type="button" className="btn" onClick={() => setStage("pick")}>Anderes Gericht wählen</button>
+                <ModalButton label="Kopieren …" title="Essen kopieren" className="btn"><CopyDialog mode="meal" fromDate={props.date!} fromSlot={props.slot} /></ModalButton>
                 <ActionButton action={() => deleteMeal(meal.id)} className="btn danger">Aus dem Plan entfernen</ActionButton>
               </>
             )}

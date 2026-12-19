@@ -39,7 +39,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
 
   const columns = [
     { id: null as number | null, name: "Allgemein", colorKey: "grey", emoji: null as string | null },
-    ...ctx.people.map((p) => ({ id: p.id as number | null, name: p.name, colorKey: p.colorKey, emoji: p.emoji })),
+    ...ctx.people.map((p) => ({ id: p.id as number | null, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })),
   ].filter((c) => ctx.filterId === null || c.id === null || c.id === ctx.filterId);
 
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;

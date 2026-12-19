@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { CopyDialog } from "./CopyDialog";
 import { MealDialog, Thumb } from "./MealDialog";
 import { ModalShell } from "./Modal";
 import { colorVars } from "@/lib/colors";
@@ -28,6 +29,23 @@ export function MealCell({
       {open && (
         <ModalShell title={heading} onClose={() => setOpen(false)}>
           <MealDialog mode="meal" date={date} slot={slot} meal={meal} recipe={recipe} {...c} />
+        </ModalShell>
+      )}
+    </>
+  );
+}
+
+/** Tageskopf im Essensplan: Tippen öffnet "Tag kopieren". */
+export function DayHead({ date, label, num, today, canEdit }: { date: string; label: string; num: number; today: boolean; canEdit: boolean }) {
+  const [open, setOpen] = useState(false);
+  const inner = <>{label},<span className="dn">{num}</span></>;
+  if (!canEdit) return <div className={`dh${today ? " today" : ""}`}>{inner}</div>;
+  return (
+    <>
+      <button type="button" className={`dh pick${today ? " today" : ""}`} onClick={() => setOpen(true)} aria-label={`${label} ${num}: Tag kopieren`}>{inner}</button>
+      {open && (
+        <ModalShell title="Tag kopieren" onClose={() => setOpen(false)}>
+          <CopyDialog mode="day" fromDate={date} />
         </ModalShell>
       )}
     </>

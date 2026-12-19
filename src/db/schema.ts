@@ -23,6 +23,7 @@ export const users = sqliteTable("users", {
   email: text("email").unique(),
   passwordHash: text("password_hash"),
   pinHash: text("pin_hash"),
+  photoName: text("photo_name"), // Profilfoto (Dateiname im Bilderordner)
   aliases: text("aliases"), // weitere Namen, unter denen die Person im Google-Kalender vorkommt
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
@@ -128,6 +129,7 @@ export const googleAccounts = sqliteTable(
     ownerUserId: integer("owner_user_id").notNull(),
     email: text("email").notNull(),
     refreshTokenEnc: text("refresh_token_enc").notNull(),
+    scope: text("scope"), // gewährte Berechtigungen; mit "calendar.events" darf Heimathafen schreiben
     status: text("status", { enum: ["ok", "reconnect"] }).notNull().default("ok"),
     lastError: text("last_error"),
     createdAt: createdAt(),
@@ -143,6 +145,7 @@ export const calendarSources = sqliteTable(
     accountId: integer("account_id").notNull(),
     googleCalendarId: text("google_calendar_id").notNull(),
     name: text("name").notNull(),
+    accessRole: text("access_role"), // owner, writer, reader …
     color: text("color"),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
     mode: text("mode", { enum: ["family", "person"] }).notNull().default("family"),
@@ -178,6 +181,7 @@ export const lists = sqliteTable("lists", {
   familyId: integer("family_id").notNull(),
   title: text("title").notNull(),
   emoji: text("emoji"),
+  grouped: integer("grouped", { mode: "boolean" }).notNull().default(true), // nach Kategorien gruppieren
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
 });
@@ -193,6 +197,8 @@ export const listItems = sqliteTable(
     deleted: integer("deleted", { mode: "boolean" }).notNull().default(false), // gelöscht, wartet auf Abgleich mit Bring!
     bringUuid: text("bring_uuid"),
     bringState: text("bring_state", { enum: ["purchase", "recently"] }), // Stand beim letzten Abgleich
+    bringSpec: text("bring_spec"), // Menge beim letzten Abgleich
+    category: text("category"),
     createdAt: createdAt(),
   },
   (t) => [index("list_items_list").on(t.listId)],
@@ -254,6 +260,18 @@ export const mealPlan = sqliteTable(
     leftover: integer("leftover", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [uniqueIndex("meal_slot").on(t.familyId, t.date, t.slot)],
+);
+
+// Gemerkte Kategorie je Artikelname (wenn jemand sie von Hand ändert), gilt künftig auch für Zutaten und Bring!-Einträge.
+export const itemCategories = sqliteTable(
+  "item_categories",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    name: text("name").notNull(), // kleingeschrieben
+    category: text("category").notNull(),
+  },
+  (t) => [uniqueIndex("item_category_name").on(t.familyId, t.name)],
 );
 
 export type User = typeof users.$inferSelect;

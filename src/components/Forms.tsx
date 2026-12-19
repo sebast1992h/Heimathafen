@@ -1,9 +1,10 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
+import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, deleteEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT } from "@/lib/dates";
 import type { Chore, EventRow, Reward, User } from "@/db/schema";
@@ -21,15 +22,34 @@ function Field({ label, hint, as = "label", children }: { label: string; hint?: 
   );
 }
 
-export function EventForm({ people, ev, today }: { people: Person[]; ev?: EventRow; today: string }) {
+export function EventForm({ people, ev, today, google }: { people: Person[]; ev?: EventRow; today: string; google?: { sourceId: number; extId: number } }) {
   const [allDay, setAllDay] = useState(ev?.allDay ?? false);
+  const { targets, defaultTarget } = useWriteTargets();
+  const [target, setTarget] = useState(defaultTarget);
   return (
     <ActionForm
       action={saveEvent}
       submitLabel={ev ? "Speichern" : "Termin anlegen"}
-      extra={ev && <ActionButton action={() => deleteEvent(ev.id)} className="btn danger" confirm="Diesen Termin löschen?">Löschen</ActionButton>}
+      extra={ev && <ActionButton action={() => (google ? deleteGoogleEvent(google.extId) : deleteEvent(ev.id))} className="btn danger" confirm={google ? "Diesen Termin auch in Google löschen? Bei Serien nur diesen einen." : "Diesen Termin löschen?"}>Löschen</ActionButton>}
     >
-      {ev && <input type="hidden" name="id" value={ev.id} />}
+      {ev && !google && <input type="hidden" name="id" value={ev.id} />}
+      {google ? (
+        <>
+          <input type="hidden" name="target" value={`g:${google.sourceId}`} />
+          <input type="hidden" name="extId" value={google.extId} />
+          <p className="hint" style={{ marginTop: 0 }}>Dieser Termin liegt in Google. Änderungen werden dorthin geschrieben, bei Serien gelten sie nur für diesen Termin.</p>
+        </>
+      ) : ev ? (
+        <input type="hidden" name="target" value="local" />
+      ) : (
+        targets.length > 1 && (
+          <Field label="Speichern in">
+            <select name="target" value={target} onChange={(e) => setTarget(e.target.value)}>
+              {targets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+          </Field>
+        )
+      )}
       <Field label="Titel"><input name="title" required defaultValue={ev?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={ev?.emoji ?? "📅"} /></Field>
       <Field label="Wer" as="div" hint="Mehrere möglich. Nichts gewählt bedeutet ganze Familie."><PersonMulti name="personId" people={people} defaultValue={ev?.personIds ?? ""} /></Field>
@@ -44,7 +64,7 @@ export function EventForm({ people, ev, today }: { people: Person[]; ev?: EventR
           <Field label="Ende"><input type="time" name="endTime" required defaultValue={ev?.endTime ?? "10:00"} /></Field>
         </div>
       )}
-      <Field label="Wiederholung">
+      {!google && <Field label="Wiederholung">
         <select name="repeat" defaultValue={ev?.repeat ?? "none"}>
           <option value="none">Einmalig</option>
           <option value="daily">Täglich</option>
@@ -52,7 +72,7 @@ export function EventForm({ people, ev, today }: { people: Person[]; ev?: EventR
           <option value="monthly">Monatlich</option>
           <option value="yearly">Jährlich</option>
         </select>
-      </Field>
+      </Field>}
       <Field label="Ort (optional)"><input name="location" defaultValue={ev?.location ?? ""} /></Field>
     </ActionForm>
   );
@@ -127,6 +147,10 @@ export function UserForm({ user, canDelete }: { user?: User; canDelete?: boolean
       <Field label="Name"><input name="name" required defaultValue={user?.name} /></Field>
       <Field label="Farbe" as="div"><ColorPicker name="colorKey" defaultValue={user?.colorKey ?? "teal"} /></Field>
       <Field label="Symbol statt Initiale" as="div"><EmojiPicker name="emoji" defaultValue={user?.emoji ?? ""} allowNone /></Field>
+      <Field label="Foto (optional)" hint="Ersetzt Symbol und Initiale. Am besten JPG oder PNG, es wird quadratisch zugeschnitten.">
+        <input type="file" name="photo" accept="image/*" />
+      </Field>
+      {user?.photoName && <label className="check"><input type="checkbox" name="removePhoto" /> Foto entfernen</label>}
       {user?.role !== "admin" && (
         <Field label="Rolle">
           <select name="role" defaultValue={user?.role === "parent" ? "parent" : "child"}>
@@ -161,6 +185,7 @@ export function ListForm({ list }: { list?: typeof lists.$inferSelect }) {
       {list && <input type="hidden" name="id" value={list.id} />}
       <Field label="Name"><input name="title" required defaultValue={list?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={list?.emoji ?? "🛒"} /></Field>
+      <label className="check"><input type="checkbox" name="grouped" defaultChecked={list?.grouped ?? true} /> Nach Kategorien gruppieren (Obst, Milch, Vorrat …)</label>
     </ActionForm>
   );
 }

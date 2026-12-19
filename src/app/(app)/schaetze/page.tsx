@@ -7,20 +7,24 @@ import { RedeemForm, RewardForm } from "@/components/Forms";
 import { ModalButton } from "@/components/Modal";
 import { resolveRedemption } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
+import { PointsHistory, PointsTabs } from "@/components/PointsHistory";
 import { COLOR_KEYS, colorVars } from "@/lib/colors";
 import { balances } from "@/lib/queries";
 
-export default async function SchaetzePage() {
+export default async function SchaetzePage({ searchParams }: { searchParams: Promise<{ v?: string; p?: string; n?: string }> }) {
   const ctx = await requireCtx();
+  const q = await searchParams;
+  if (q.v === "verlauf") return <PointsHistory ctx={ctx} personId={Number(q.p) || null} count={Number(q.n) || 0} />;
   const db = getDb();
   const list = db.select().from(rewards).where(eq(rewards.familyId, ctx.family.id)).all().filter((r) => r.active);
   const open = db.select().from(redemptions).where(eq(redemptions.status, "requested")).orderBy(desc(redemptions.id)).all();
   const bal = balances();
-  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji }));
+  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const name = (id: number) => people.find((p) => p.id === id)?.name ?? "?";
 
   return (
     <div className="scroll">
+      <PointsTabs active="schaetze" />
       <div className="balances" style={{ paddingTop: "1rem" }}>
         {people.map((p) => (
           <div className="bal" key={p.id} style={colorVars(p.colorKey)}>

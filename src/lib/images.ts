@@ -21,6 +21,19 @@ export async function storeImage(input: Buffer): Promise<string> {
   return name;
 }
 
+/** Profilfoto: quadratisch zugeschnitten (256 px). */
+export async function storeAvatar(input: Buffer): Promise<string> {
+  const out = await sharp(input, { failOn: "none", limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize({ width: 256, height: 256, fit: "cover", position: "attention" })
+    .webp({ quality: 82 })
+    .toBuffer();
+  const name = `${crypto.createHash("sha256").update(out).digest("hex").slice(0, 24)}.webp`;
+  fs.mkdirSync(dir(), { recursive: true });
+  fs.writeFileSync(path.join(dir(), name), out);
+  return name;
+}
+
 export function readImage(name: string): Buffer | null {
   if (!NAME.test(name)) return null;
   try {

@@ -8,6 +8,7 @@ import { AddItem, ItemRow } from "@/components/ListParts";
 import { ModalButton } from "@/components/Modal";
 import { clearCheckedItems, syncBringNow } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
+import { CATEGORIES, isCategory } from "@/lib/categories";
 
 export default async function ListenPage({ searchParams }: { searchParams: Promise<{ l?: string }> }) {
   const ctx = await requireCtx();
@@ -52,13 +53,26 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
           {link?.lastError && <p className="form-error">{link.lastError}</p>}
           <AddItem listId={sel.id} />
           {items.length === 0 && <p className="hint" style={{ padding: "1rem 0" }}>Die Liste ist leer.</p>}
-          <div className="items">
-            {items.filter((i) => !i.checked).map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked={false} />)}
-          </div>
+          {sel.grouped ? (
+            CATEGORIES.map((c) => {
+              const rows = items.filter((i) => !i.checked && (isCategory(i.category) ? i.category : "sonstiges") === c.key);
+              if (!rows.length) return null;
+              return (
+                <div key={c.key}>
+                  <div className="catname">{c.emoji} {c.label} <span className="hint">{rows.length}</span></div>
+                  <div className="items">{rows.map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked={false} category={i.category} grouped />)}</div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="items">
+              {items.filter((i) => !i.checked).map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked={false} category={i.category} grouped={false} />)}
+            </div>
+          )}
           {done.length > 0 && (
             <>
               <div className="sect" style={{ margin: "1rem 0 .4rem" }}>Erledigt ({done.length})</div>
-              <div className="items">{done.map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked />)}</div>
+              <div className="items">{done.map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked category={i.category} grouped={sel.grouped} />)}</div>
               <div style={{ margin: ".8rem 0 5rem" }}>
                 <ActionButton action={clearCheckedItems.bind(null, sel.id)} className="btn small" keepOpen>Erledigte entfernen</ActionButton>
               </div>

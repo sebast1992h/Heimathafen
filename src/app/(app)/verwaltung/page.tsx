@@ -21,7 +21,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active);
   const today = nowIn(ctx.tz).date;
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
-  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji }));
+  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const who = (id: number | null) => ctx.people.find((p) => p.id === id)?.name ?? "Allgemein";
 
   return (

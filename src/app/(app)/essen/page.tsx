@@ -2,7 +2,8 @@ import Link from "next/link";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bringLinks, lists, mealPlan, recipes } from "@/db/schema";
-import { MealCell, RecipeCard } from "@/components/MealCell";
+import { CopyDialog } from "@/components/CopyDialog";
+import { DayHead, MealCell, RecipeCard } from "@/components/MealCell";
 import { MealDialog } from "@/components/MealDialog";
 import { ModalButton } from "@/components/Modal";
 import { requireCtx } from "@/lib/auth";
@@ -55,6 +56,9 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
             <Link className="pill round" href={href("plan", addDays(anchor, 7))} aria-label="Nächste Woche">›</Link>
             {!days.includes(today) && <Link className="pill round" href={href("plan", today)}>Heute</Link>}
             <span className="kw">KW {isoWeek(start)}</span>
+            {ctx.canEdit && (
+              <ModalButton label="Woche kopieren …" title="Woche kopieren" className="btn small"><CopyDialog mode="week" fromDate={days[0]} /></ModalButton>
+            )}
           </>
         )}
         {tab === "rezepte" && ctx.canEdit && (
@@ -74,7 +78,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
           <div className="meals">
             <div />
             {days.map((d) => (
-              <div key={d} className={`dh${d === today ? " today" : ""}`}>{dowLabel(d)},<span className="dn">{dayNum(d)}</span></div>
+              <DayHead key={d} date={d} label={dowLabel(d)} num={dayNum(d)} today={d === today} canEdit={ctx.canEdit} />
             ))}
             {SLOTS.map((s) => (
               <div key={s.key} style={{ display: "contents" }}>
