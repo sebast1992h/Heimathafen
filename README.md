@@ -15,6 +15,42 @@ Dann `http://<server>:3010` öffnen. In einer `.env`-Datei neben der Compose-Dat
 Hinweis Raspberry Pi: Das Bauen des Images ist dort langsam und braucht viel Arbeitsspeicher. Besser auf dem PC bauen:
 `docker buildx build --platform linux/arm64 -t heimathafen:latest --load .` und das Image auf den Pi übertragen.
 
+## HTTPS und Deployment auf einem Docker-Server
+
+Push-Mitteilungen und die App-Installation auf dem iPhone brauchen HTTPS. Dafür ist ein Caddy-Container als Proxy dabei
+(Zertifikate holt und erneuert er selbstständig). Voraussetzung: Docker mit Compose-Plugin.
+
+**Schnellweg (geführt):**
+
+```bash
+unzip heimathafen.zip -d heimathafen && cd heimathafen
+./scripts/install.sh
+```
+
+Das Skript fragt nach der Betriebsart, schreibt die `.env` (mit zufälligem `APP_SECRET`), baut und startet alles.
+
+| Betriebsart | Wann | Was du brauchst |
+|---|---|---|
+| 1 Öffentlicher Name | V-Server | DNS-Eintrag (A/AAAA) auf den Server, Ports 80 und 443 offen. Zertifikat von Let's Encrypt, automatisch. |
+| 2 Heimnetz | Heimserver, Pi | Ein Name im Heimnetz (z. B. `heimathafen.fritz.box`) oder die IP. Einmal `https://<name>/ca.crt` auf jedem Gerät öffnen und das Zertifikat installieren (iPhone: danach unter Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen aktivieren). |
+| 3 Eigene Zertifikate | z. B. Tailscale (`tailscale cert <name>`) | `.crt` und `.key` in den Ordner `certs/` legen. |
+| 4 Ohne HTTPS | Ausprobieren | Nichts. Push geht dann nicht. |
+
+Von Hand geht es genauso: `.env.example` nach `.env` kopieren, `COMPOSE_PROFILES=https`, `SITE_ADDRESS`, `TLS_ARG` und `BASE_URL=https://…` setzen,
+`HOST_BIND=127.0.0.1` (dann ist die App nur über den Proxy erreichbar), danach `docker compose up -d --build`.
+
+**Wichtig:** `BASE_URL` muss mit `https://` beginnen und genau der Adresse im Browser entsprechen (Cookies werden dann als „secure“ gesetzt,
+und der Google-Rückkehrlink passt). Bei Google Cloud muss die Weiterleitungs-URI `https://<name>/api/google/callback` lauten, falls du den Namen änderst.
+Für ein Wanddisplay den Kiosk-Start mit der https-Adresse aufrufen.
+
+**Betrieb:**
+- Update: neuen Stand entpacken (`.env`, `certs/` behalten), dann `./scripts/update.sh` (sichert vorher automatisch).
+- Sicherung: `./scripts/backup.sh` → `backups/heimathafen-<Datum>.tar.gz` (Datenbank, Bilder, Schlüssel; die letzten 14 bleiben). Tipp: per Cron täglich, z. B. `0 3 * * * cd /pfad/heimathafen && ./scripts/backup.sh`.
+- Zurückspielen: `docker compose down && ./scripts/restore.sh backups/<datei>.tar.gz && docker compose up -d`.
+- Logs: `docker compose logs -f`; Zustand: `docker compose ps`.
+- Firewall auf dem V-Server: nur 22, 80, 443 (und UDP 443) öffnen. Port 3010 ist bei Betriebsart 1–3 nur lokal gebunden.
+- Den Ordner `backups/` und die `.env` (enthält den Schlüssel) nicht weitergeben. Ohne `APP_SECRET`/`.secret` sind gespeicherte Zugangsdaten (Google, Bring!, Mealie) nicht lesbar.
+
 ## Wanddisplay
 
 1. Auf dem Display-Gerät mit einem Elternkonto anmelden und **„Dieses Gerät ist das Wanddisplay“** ankreuzen
