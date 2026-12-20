@@ -396,3 +396,21 @@ a.btn { text-decoration: none; }
 
 .colhead { flex-wrap: wrap; row-gap: .2rem; }
 .colhead .tchip { margin-left: 0; }
+
+/* Backlog: Ziehen */
+.grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font-size: 1.3rem; line-height: 1; padding: .3rem .2rem; color: var(--muted); flex: none; }
+.grip:active { cursor: grabbing; }
+.bl-row.drop-before { box-shadow: 0 -3px 0 0 var(--blue); }
+.bl-row.drop-after { box-shadow: 0 3px 0 0 var(--blue); }
+.bl-ghost { position: fixed; z-index: 100; pointer-events: none; background: #fff; border-radius: 1rem; padding: .5rem .9rem; font-weight: 800; box-shadow: 0 6px 22px rgba(0, 0, 0, .25); max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl-week { display: flex; gap: .4rem; align-items: stretch; padding: 0 1.5rem .8rem; overflow-x: auto; }
+.bl-week .pill.round { align-self: center; flex: none; }
+.bl-week .pill:disabled { opacity: .35; }
+.bl-day { flex: 1; min-width: 4.2rem; display: grid; justify-items: center; gap: .05rem; padding: .45rem .3rem; border-radius: 1rem; background: var(--side); border: 2px dashed transparent; font-weight: 700; }
+.bl-day b { font-size: .95rem; }
+.bl-day span { font-size: .8rem; opacity: .7; }
+.bl-day small { font-size: .72rem; font-weight: 800; opacity: .75; white-space: nowrap; }
+.bl-day.today { background: var(--pill); }
+.bl-day.past { opacity: .4; }
+.bl-day.hot { border-color: var(--blue); background: #eef3ff; transform: scale(1.04); }
+@media (max-width: 767px) { .bl-week { padding-left: 1rem; padding-right: 1rem; } }

@@ -71,6 +71,7 @@ export const chores = sqliteTable("chores", {
   onceDate: text("once_date"), // gesetzt = einmalige Aufgabe an genau diesem Tag
   estimateMinutes: integer("estimate_minutes"), // geschätzte Dauer, optional
   backlog: integer("backlog", { mode: "boolean" }).notNull().default(false), // true = ohne Tag im Backlog (nur Eltern)
+  sortOrder: integer("sort_order").notNull().default(0), // Reihenfolge im Backlog (per Ziehen)
   candidateIds: text("candidate_ids").notNull().default(""), // Backlog: mögliche Personen "1,3", entschieden wird beim Zuweisen
 });
 

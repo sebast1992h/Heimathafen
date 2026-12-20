@@ -142,6 +142,7 @@ eigenen Tagesaufgaben erledigt sind (heute, nach der Zeitzone der Familie). Als 
 - **Backlog** (nur Eltern): Auf der Aufgabenseite oben „Backlog“. Dort sammelst du einmalige Aufgaben ohne Tag. Schnell anlegen mit Titel und Enter, Details über „Bearbeiten“ (Symbol, mögliche Personen, Zeit, Tageszeit, Punkte, Freigabe).
 - **Mehrere Personen** sind im Backlog möglich. Beim **Auf Tag legen** muss genau eine gewählt werden. Der Dialog zeigt je Person, wie viel an dem Tag schon geplant ist.
 - Mit „Auf Tag legen“ (auch für mehrere markierte Aufgaben) wird die Aufgabe zu einer normalen einmaligen Aufgabe und verschwindet aus dem Backlog. „Rückgängig“ direkt danach oder später im Aufgabenformular „Zurück ins Backlog“ (nur solange sie nicht erledigt wurde).
+- **Ziehen:** Am Griff ⠿ lässt sich eine Aufgabe (oder alle markierten) umsortieren (Sortierung „Meine Reihenfolge“, ohne Personenfilter) oder auf einen Tag im Streifen über der Liste fallen lassen. Bei genau einer möglichen Person wird sofort zugewiesen, sonst fragt ein Dialog nach der Person. Funktioniert mit Maus und Touch.
 - **Geschätzte Zeit** ist bei jeder Aufgabe optional. Sie steht auf der Karte, und pro Person und Tag wird die Summe angezeigt (Desktop-Spalte und Handy-Kopf).
 - Kinder sehen den Backlog nicht und können ihn auch nicht per Direktaufruf erreichen. Am Wanddisplay nur nach PIN-Entsperrung.
 

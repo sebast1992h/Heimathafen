@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   bringAccounts, bringLinks, calendarSources, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, users,
@@ -339,7 +339,28 @@ export async function saveBacklogItem(fd: FormData): Promise<Result> {
     const own = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id), eq(chores.backlog, true))).get();
     if (!own) return fail("Aufgabe nicht im Backlog gefunden.");
     db.update(chores).set(values).where(eq(chores.id, id)).run();
-  } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: nowIn(ctx.tz).date }).run();
+  } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: nowIn(ctx.tz).date, sortOrder: nextBacklogOrder(ctx.family.id) }).run();
+  refresh();
+  return ok;
+}
+
+function nextBacklogOrder(familyId: number): number {
+  const m = getDb().select({ m: max(chores.sortOrder) }).from(chores).where(and(eq(chores.familyId, familyId), eq(chores.backlog, true))).get();
+  return (m?.m ?? 0) + 1;
+}
+
+/** Neue Reihenfolge im Backlog (per Ziehen). Die Liste enthält alle Backlog-Aufgaben in der gewünschten Reihenfolge. */
+export async function reorderBacklog(ids: number[]): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const wanted = [...new Set(ids)].filter((n) => Number.isInteger(n));
+  const db = getDb();
+  const rows = db.select({ id: chores.id }).from(chores)
+    .where(and(inArray(chores.id, wanted), eq(chores.familyId, ctx.family.id), eq(chores.backlog, true), eq(chores.active, true))).all();
+  if (rows.length !== wanted.length) return fail("Eine Aufgabe ist nicht mehr im Backlog.");
+  db.transaction((tx) => {
+    wanted.forEach((id, i) => tx.update(chores).set({ sortOrder: i + 1 }).where(eq(chores.id, id)).run());
+  });
   refresh();
   return ok;
 }
@@ -374,7 +395,7 @@ export async function returnToBacklog(id: number): Promise<Result> {
   const c = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id), eq(chores.active, true))).get();
   if (!c || !c.onceDate || c.backlog) return fail("Nur einmalige Aufgaben mit Tag können zurück ins Backlog.");
   if (db.select().from(choreCompletions).where(eq(choreCompletions.choreId, id)).get()) return fail("Die Aufgabe wurde schon erledigt.");
-  db.update(chores).set({ backlog: true, onceDate: null, assigneeId: null, candidateIds: c.assigneeId ? String(c.assigneeId) : "" }).where(eq(chores.id, id)).run();
+  db.update(chores).set({ backlog: true, onceDate: null, assigneeId: null, candidateIds: c.assigneeId ? String(c.assigneeId) : "", sortOrder: nextBacklogOrder(ctx.family.id) }).where(eq(chores.id, id)).run();
   refresh();
   return ok;
 }

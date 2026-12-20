@@ -34,11 +34,22 @@ export function dayLoad(chores: LoadChore[], date: string): Record<number, numbe
   return out;
 }
 
-export type BacklogSort = "new" | "short" | "long" | "title";
-export function sortBacklog<T extends { id: number; title: string; estimateMinutes: number | null }>(items: T[], by: BacklogSort): T[] {
+export type BacklogSort = "manual" | "new" | "short" | "long" | "title";
+export function sortBacklog<T extends { id: number; title: string; estimateMinutes: number | null; sortOrder?: number }>(items: T[], by: BacklogSort): T[] {
   const a = [...items];
+  if (by === "manual") return a.sort((x, y) => (x.sortOrder ?? 0) - (y.sortOrder ?? 0) || x.id - y.id);
   if (by === "title") return a.sort((x, y) => x.title.localeCompare(y.title, "de"));
   if (by === "short") return a.sort((x, y) => (x.estimateMinutes ?? 1e9) - (y.estimateMinutes ?? 1e9) || y.id - x.id);
   if (by === "long") return a.sort((x, y) => (y.estimateMinutes ?? -1) - (x.estimateMinutes ?? -1) || y.id - x.id);
   return a.sort((x, y) => y.id - x.id);
+}
+
+/** Neue Reihenfolge nach dem Ziehen: `id` wird vor oder hinter `target` eingefügt. */
+export function moveBefore(order: number[], id: number, target: number, after: boolean): number[] {
+  if (id === target) return order;
+  const rest = order.filter((x) => x !== id);
+  const at = rest.indexOf(target);
+  if (at < 0) return order;
+  rest.splice(after ? at + 1 : at, 0, id);
+  return rest;
 }

@@ -1,37 +1,106 @@
 "use client";
-import { useState, useTransition } from "react";
-import { assignBacklog, returnToBacklog, saveBacklogItem } from "@/app/actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { assignBacklog, reorderBacklog, returnToBacklog, saveBacklogItem } from "@/app/actions";
 import { Avatar } from "./Avatar";
 import { BacklogForm } from "./Forms";
 import { ModalButton, ModalShell } from "./Modal";
 import { colorVars } from "@/lib/colors";
 import { addDays, dowLabel, fmtDM, isoWeekday } from "@/lib/dates";
-import { fmtMinutes, sortBacklog, type BacklogSort } from "@/lib/backlog";
+import { fmtMinutes, moveBefore, sortBacklog, type BacklogSort } from "@/lib/backlog";
 import type { Chore } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
 export type BacklogLoad = Record<string, Record<number, number>>; // Tag → Person (0 = Allgemein) → Minuten
 
-const SORTS: [BacklogSort, string][] = [["new", "Neueste"], ["short", "Kürzeste zuerst"], ["long", "Längste zuerst"], ["title", "A–Z"]];
+const SORTS: [BacklogSort, string][] = [["manual", "Meine Reihenfolge"], ["new", "Neueste"], ["short", "Kürzeste zuerst"], ["long", "Längste zuerst"], ["title", "A–Z"]];
 const TODS = [["", "Wie angelegt"], ["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const;
 
 export function BacklogView({ items, people, load, today }: { items: Chore[]; people: Person[]; load: BacklogLoad; today: string }) {
   const [who, setWho] = useState<number | "none" | null>(null);
-  const [sort, setSort] = useState<BacklogSort>("new");
+  const [sort, setSort] = useState<BacklogSort>("manual");
   const [sel, setSel] = useState<number[]>([]);
-  const [dlg, setDlg] = useState<number[] | null>(null);
+  const [dlg, setDlg] = useState<{ ids: number[]; date?: string } | null>(null);
+  const [local, setLocal] = useState<number[] | null>(null); // Reihenfolge direkt nach dem Ziehen, bis der Server nachzieht
+  const [wk, setWk] = useState(0);
+  const [drag, setDrag] = useState<{ x: number; y: number; label: string } | null>(null);
+  const [hover, setHover] = useState<{ day: string | null; row: { id: number; after: boolean } | null }>({ day: null, row: null });
+  const hoverRef = useRef(hover);
+  useEffect(() => setLocal(null), [items]);
   const [undo, setUndo] = useState<{ ids: number[]; text: string } | null>(null);
   const [err, setErr] = useState("");
   const [busy, start] = useTransition();
 
   const cands = (c: Chore) => c.candidateIds.split(",").filter(Boolean).map(Number);
-  const visible = sortBacklog(
-    items.filter((c) => who === null || (who === "none" ? cands(c).length === 0 : cands(c).includes(who))),
-    sort,
+  const manual = sortBacklog(items, "manual");
+  const ordered = local ? [...manual].sort((a, b) => local.indexOf(a.id) - local.indexOf(b.id)) : manual;
+  const canReorder = sort === "manual" && who === null;
+  const visible = (sort === "manual" ? ordered : sortBacklog(items, sort)).filter(
+    (c) => who === null || (who === "none" ? cands(c).length === 0 : cands(c).includes(who)),
   );
   const total = (list: Chore[]) => list.reduce((a, c) => a + (c.estimateMinutes ?? 0), 0);
   const person = (id: number) => people.find((p) => p.id === id);
   const toggle = (id: number) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const assignNow = (ids: number[], date: string, personId: number) =>
+    start(async () => {
+      const r = await assignBacklog(ids, date, personId);
+      if ("error" in r) { setErr(r.error); return; }
+      setErr("");
+      setSel([]);
+      setUndo({ ids, text: `${ids.length === 1 ? "1 Aufgabe" : `${ids.length} Aufgaben`} auf ${dowLabel(date)}, ${fmtDM(date)} gelegt (${person(personId)?.name}).` });
+    });
+
+  /** Auf einen Tag fallen gelassen: bei genau einer möglichen Person sofort, sonst mit Auswahl-Dialog. */
+  const dropOnDay = (ids: number[], date: string) => {
+    const lists = items.filter((c) => ids.includes(c.id)).map(cands);
+    const common = lists.reduce<number[]>((a, b) => a.filter((x) => b.includes(x)), lists[0] ?? []);
+    if (common.length === 1) assignNow(ids, date, common[0]);
+    else setDlg({ ids, date });
+  };
+
+  const dropOnRow = (ids: number[], target: number, after: boolean) => {
+    let order = ordered.map((c) => c.id);
+    for (const id of after ? [...ids].reverse() : ids) order = moveBefore(order, id, target, after);
+    setLocal(order);
+    start(async () => {
+      const r = await reorderBacklog(order);
+      if ("error" in r) { setErr(r.error); setLocal(null); } else setErr("");
+    });
+  };
+
+  const startDrag = (e: React.PointerEvent, c: Chore) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    const ids = sel.includes(c.id) && sel.length > 1 ? sel : [c.id];
+    const label = `${c.emoji ?? ""} ${c.title}${ids.length > 1 ? ` (+${ids.length - 1})` : ""}`;
+    const upd = (h: typeof hover) => { hoverRef.current = h; setHover(h); };
+    const move = (ev: PointerEvent) => {
+      setDrag({ x: ev.clientX, y: ev.clientY, label });
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const day = (el?.closest("[data-day]") as HTMLElement | null)?.dataset.day ?? null;
+      const rowEl = el?.closest("[data-row]") as HTMLElement | null;
+      const r = rowEl?.getBoundingClientRect();
+      upd({ day, row: !day && canReorder && rowEl && r ? { id: Number(rowEl.dataset.row), after: ev.clientY > r.top + r.height / 2 } : null });
+    };
+    const end = (ev: PointerEvent, cancelled: boolean) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      const h = hoverRef.current;
+      upd({ day: null, row: null });
+      setDrag(null);
+      void ev;
+      if (cancelled) return;
+      if (h.day) dropOnDay(ids, h.day);
+      else if (h.row && canReorder && !ids.includes(h.row.id)) dropOnRow(ids, h.row.id, h.row.after);
+    };
+    const up = (ev: PointerEvent) => end(ev, false);
+    const cancel = (ev: PointerEvent) => end(ev, true);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    setDrag({ x: e.clientX, y: e.clientY, label });
+  };
 
   const quickAdd = (fd: FormData, form: HTMLFormElement) => {
     const title = String(fd.get("title") ?? "").trim();
@@ -63,6 +132,22 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
         </div>
       )}
 
+      <div className="bl-week" aria-label="Die nächsten Tage: Aufgaben hierher ziehen">
+        <button type="button" className="pill round" disabled={wk <= 0} onClick={() => setWk(wk - 1)} aria-label="Vorherige Tage">‹</button>
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = addDays(today, wk * 7 + i);
+          const ok = d >= today && !!load[d];
+          const sum = Object.values(load[d] ?? {}).reduce((a, b) => a + b, 0);
+          return (
+            <div key={d} className={`bl-day${d === today ? " today" : ""}${ok ? "" : " past"}${hover.day === d ? " hot" : ""}`} {...(ok ? { "data-day": d } : {})}>
+              <b>{dowLabel(d)}</b><span>{fmtDM(d)}</span>
+              <small>{ok && sum > 0 ? `⏱ ${fmtMinutes(sum)}` : "\u00a0"}</small>
+            </div>
+          );
+        })}
+        <button type="button" className="pill round" disabled={wk >= 7} onClick={() => setWk(wk + 1)} aria-label="Nächste Tage">›</button>
+      </div>
+
       <div className="bl-filter">
         <button type="button" className={`pill${who === null ? " on" : ""}`} onClick={() => setWho(null)}>Alle</button>
         {people.map((p) => (
@@ -82,7 +167,11 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
       <div className="list">
         {visible.length === 0 && <p className="empty">{items.length === 0 ? "Das Backlog ist leer. Oben kannst du Aufgaben sammeln." : "Nichts für diesen Filter."}</p>}
         {visible.map((c) => (
-          <div className="row-item bl-row" key={c.id}>
+          <div
+            className={`row-item bl-row${drag && hover.row?.id === c.id ? (hover.row.after ? " drop-after" : " drop-before") : ""}`}
+            key={c.id} data-row={c.id}
+          >
+            <span className="grip" title="Ziehen: umsortieren oder auf einen Tag legen" aria-label={`${c.title} ziehen`} onPointerDown={(e) => startDrag(e, c)}>⠿</span>
             <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} aria-label={`${c.title} auswählen`} />
             <span className="em">{c.emoji}</span>
             <span className="bl-t">
@@ -92,7 +181,7 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
             {c.estimateMinutes && <span className="tchip">⏱ {fmtMinutes(c.estimateMinutes)}</span>}
             <span className="bl-who">{cands(c).map((id) => person(id)).filter(Boolean).map((p) => <Avatar key={p!.id} p={p!} size="sm" />)}</span>
             <ModalButton label="Bearbeiten" title={c.title} className="btn small"><BacklogForm people={people} chore={c} /></ModalButton>
-            <button type="button" className="btn primary small" onClick={() => setDlg([c.id])}>Auf Tag legen</button>
+            <button type="button" className="btn primary small" onClick={() => setDlg({ ids: [c.id] })}>Auf Tag legen</button>
           </div>
         ))}
       </div>
@@ -101,15 +190,17 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
         <div className="bl-bar">
           <span>{sel.length} ausgewählt{total(items.filter((c) => sel.includes(c.id))) > 0 && ` · ⏱ ${fmtMinutes(total(items.filter((c) => sel.includes(c.id))))}`}</span>
           <button type="button" className="btn small" onClick={() => setSel([])}>Abwählen</button>
-          <button type="button" className="btn primary" onClick={() => setDlg(sel)}>Auf Tag legen</button>
+          <button type="button" className="btn primary" onClick={() => setDlg({ ids: sel })}>Auf Tag legen</button>
         </div>
       )}
 
+      {drag && <div className="bl-ghost" style={{ left: drag.x + 12, top: drag.y + 12 }}>{drag.label}</div>}
+
       {dlg && (
-        <ModalShell title={dlg.length === 1 ? "Auf einen Tag legen" : `${dlg.length} Aufgaben auf einen Tag legen`} onClose={() => setDlg(null)}>
+        <ModalShell title={dlg.ids.length === 1 ? "Auf einen Tag legen" : `${dlg.ids.length} Aufgaben auf einen Tag legen`} onClose={() => setDlg(null)}>
           <AssignDialog
-            chores={items.filter((c) => dlg.includes(c.id))} people={people} load={load} today={today}
-            onDone={(text) => { setUndo({ ids: dlg, text }); setSel([]); setDlg(null); }}
+            chores={items.filter((c) => dlg.ids.includes(c.id))} people={people} load={load} today={today} initialDate={dlg.date}
+            onDone={(text) => { setUndo({ ids: dlg.ids, text }); setSel([]); setDlg(null); }}
           />
         </ModalShell>
       )}
@@ -117,8 +208,8 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
   );
 }
 
-function AssignDialog({ chores, people, load, today, onDone }: {
-  chores: Chore[]; people: Person[]; load: BacklogLoad; today: string; onDone: (text: string) => void;
+function AssignDialog({ chores, people, load, today, initialDate, onDone }: {
+  chores: Chore[]; people: Person[]; load: BacklogLoad; today: string; initialDate?: string; onDone: (text: string) => void;
 }) {
   const sat = addDays(today, (6 - isoWeekday(today) + 7) % 7);
   const quick: [string, string][] = [["Heute", today], ["Morgen", addDays(today, 1)], ["Wochenende", sat]];
@@ -126,7 +217,7 @@ function AssignDialog({ chores, people, load, today, onDone }: {
   const shared = chores.map((c) => c.candidateIds.split(",").filter(Boolean).map(Number));
   const common = shared.reduce<number[]>((a, b) => a.filter((x) => b.includes(x)), shared[0] ?? []);
   const choices = common.length > 0 ? people.filter((p) => common.includes(p.id)) : people;
-  const [date, setDate] = useState(addDays(today, 1));
+  const [date, setDate] = useState(initialDate ?? addDays(today, 1));
   const [pid, setPid] = useState<number | null>(choices.length === 1 ? choices[0].id : null);
   const [tod, setTod] = useState("");
   const [err, setErr] = useState("");

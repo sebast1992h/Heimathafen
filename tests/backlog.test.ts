@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLoad, fmtMinutes, parseIds, parseMinutes, sortBacklog } from "@/lib/backlog";
+import { dayLoad, fmtMinutes, moveBefore, parseIds, parseMinutes, sortBacklog } from "@/lib/backlog";
 import { choreActiveOn } from "@/lib/rules";
 
 const base = { assigneeId: 1, days: "", startsOn: "2026-01-01", onceDate: null as string | null, backlog: false, active: true, estimateMinutes: 30 };
@@ -42,5 +42,13 @@ describe("Backlog", () => {
     expect(sortBacklog(l, "short").map((x) => x.id)).toEqual([3, 1, 2]);
     expect(sortBacklog(l, "long").map((x) => x.id)).toEqual([1, 3, 2]);
     expect(sortBacklog(l, "title").map((x) => x.id)).toEqual([2, 1, 3]);
+  });
+  it("Reihenfolge: manuell sortieren und einfügen", () => {
+    const l = [{ id: 1, title: "a", estimateMinutes: null, sortOrder: 2 }, { id: 2, title: "b", estimateMinutes: null, sortOrder: 1 }, { id: 3, title: "c", estimateMinutes: null, sortOrder: 1 }];
+    expect(sortBacklog(l, "manual").map((x) => x.id)).toEqual([2, 3, 1]);
+    expect(moveBefore([1, 2, 3, 4], 4, 2, false)).toEqual([1, 4, 2, 3]);
+    expect(moveBefore([1, 2, 3, 4], 1, 3, true)).toEqual([2, 3, 1, 4]);
+    expect(moveBefore([1, 2, 3], 2, 2, true)).toEqual([1, 2, 3]);
+    expect(moveBefore([1, 2, 3], 2, 9, true)).toEqual([1, 2, 3]);
   });
 });

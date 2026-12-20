@@ -15,7 +15,7 @@ export default async function BacklogPage() {
   const all = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active);
   const items = all.filter((c) => c.backlog);
   const load: BacklogLoad = {};
-  for (let i = 0; i <= 28; i++) {
+  for (let i = 0; i <= 55; i++) {
     const d = addDays(today, i);
     load[d] = dayLoad(all, d);
   }
