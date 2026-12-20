@@ -206,10 +206,16 @@ function pick(items: Ingredient[], indexes: number[]) {
   return items.filter((_, i) => set.has(i));
 }
 
+/** Liste der Familie; versteckte Listen nur für Eltern. */
+function visibleList(ctx: { family: { id: number }; canEdit: boolean }, listId: number) {
+  const l = getDb().select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get();
+  return l && (!l.hidden || ctx.canEdit) ? l : undefined;
+}
+
 export async function addIngredientsToList(recipeId: number, listId: number, indexes: number[]): Promise<{ ok: true; added: number; skipped: number } | { error: string }> {
   const ctx = await needLogin();
   const db = getDb();
-  if (!db.select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get()) return fail("Liste nicht gefunden.");
+  if (!visibleList(ctx, listId)) return fail("Liste nicht gefunden.");
   const r = db.select().from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.familyId, ctx.family.id))).get();
   if (!r) return fail("Rezept nicht gefunden.");
   const res = pushIngredients(ctx.family.id, listId, pick(parse(r.ingredientsJson), indexes));
@@ -235,7 +241,7 @@ export async function saveMeal(input: {
   });
   let res = { added: 0, skipped: 0 };
   if (input.addToList && r && input.listId) {
-    if (!db.select().from(lists).where(and(eq(lists.id, input.listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get()) return fail("Liste nicht gefunden.");
+    if (!visibleList(ctx, input.listId)) return fail("Liste nicht gefunden.");
     res = pushIngredients(ctx.family.id, input.listId, pick(parse(r.ingredientsJson), input.indexes));
   }
   refresh();

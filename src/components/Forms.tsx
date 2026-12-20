@@ -4,10 +4,12 @@ import { ActionButton, ActionForm } from "./ActionForm";
 import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, MinutesInput, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, returnToBacklog, saveBacklogItem, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveLesson, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT } from "@/lib/dates";
-import type { Chore, EventRow, Reward, User } from "@/db/schema";
+import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
+import { STATES } from "@/lib/holidays";
+import type { ViewSettings } from "@/lib/view-settings";
 import type { lists } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
@@ -22,24 +24,37 @@ function Field({ label, hint, as = "label", children }: { label: string; hint?: 
   );
 }
 
-export function EventForm({ people, ev, today, google }: { people: Person[]; ev?: EventRow; today: string; google?: { sourceId: number; extId: number } }) {
+type EventFormProps = { people: Person[]; ev?: EventRow; today: string; google?: { sourceId: number; extId: number } };
+
+/** Termin anlegen oder bearbeiten. Bei vorhandenem Termin gibt es "Duplizieren": gleiche Angaben als neuer Termin. */
+export function EventForm(props: EventFormProps) {
+  const [copy, setCopy] = useState(false);
+  return <EventFormInner key={copy ? "copy" : "edit"} {...props} asCopy={copy} onCopy={() => setCopy(true)} />;
+}
+
+function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: EventFormProps & { asCopy: boolean; onCopy: () => void }) {
+  const ev = given;
+  const editing = !!ev && !asCopy;
   const [allDay, setAllDay] = useState(ev?.allDay ?? false);
   const { targets, defaultTarget } = useWriteTargets();
   const [target, setTarget] = useState(defaultTarget);
   return (
     <ActionForm
       action={saveEvent}
-      submitLabel={ev ? "Speichern" : "Termin anlegen"}
-      extra={ev && <ActionButton action={() => (google ? deleteGoogleEvent(google.extId) : deleteEvent(ev.id))} className="btn danger" confirm={google ? "Diesen Termin auch in Google löschen? Bei Serien nur diesen einen." : "Diesen Termin löschen?"}>Löschen</ActionButton>}
+      submitLabel={editing ? "Speichern" : asCopy ? "Kopie anlegen" : "Termin anlegen"}
+      extra={editing && <><button type="button" className="btn" onClick={onCopy}>Duplizieren</button><ActionButton action={() => (google ? deleteGoogleEvent(google.extId) : deleteEvent(ev.id))} className="btn danger" confirm={google ? "Diesen Termin auch in Google löschen? Bei Serien nur diesen einen." : "Diesen Termin löschen?"}>Löschen</ActionButton></>}
     >
-      {ev && !google && <input type="hidden" name="id" value={ev.id} />}
-      {google ? (
+      {asCopy && <p className="hint" style={{ marginTop: 0 }}>Kopie von „{ev?.title}“. Ändere bei Bedarf Datum und Uhrzeit, dann „Kopie anlegen“.</p>}
+      {editing && !google && <input type="hidden" name="id" value={ev!.id} />}
+      {google && editing ? (
         <>
           <input type="hidden" name="target" value={`g:${google.sourceId}`} />
           <input type="hidden" name="extId" value={google.extId} />
           <p className="hint" style={{ marginTop: 0 }}>Dieser Termin liegt in Google. Änderungen werden dorthin geschrieben, bei Serien gelten sie nur für diesen Termin.</p>
         </>
-      ) : ev ? (
+      ) : google ? (
+        <input type="hidden" name="target" value={`g:${google.sourceId}`} />
+      ) : editing ? (
         <input type="hidden" name="target" value="local" />
       ) : (
         targets.length > 1 && (
@@ -78,21 +93,33 @@ export function EventForm({ people, ev, today, google }: { people: Person[]; ev?
   );
 }
 
-export function ChoreForm({ people, chore, today, defaultAssignee, defaultTimeOfDay }: { people: Person[]; chore?: Chore; today: string; defaultAssignee?: number; defaultTimeOfDay?: string }) {
+type ChoreFormProps = { people: Person[]; chore?: Chore; today: string; defaultAssignee?: number; defaultTimeOfDay?: string };
+
+/** Aufgabe anlegen oder bearbeiten, mit "Duplizieren" für eine Kopie. */
+export function ChoreForm(props: ChoreFormProps) {
+  const [copy, setCopy] = useState(false);
+  return <ChoreFormInner key={copy ? "copy" : "edit"} {...props} asCopy={copy} onCopy={() => setCopy(true)} />;
+}
+
+function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultTimeOfDay, asCopy, onCopy }: ChoreFormProps & { asCopy: boolean; onCopy: () => void }) {
+  const chore = given;
+  const editing = !!chore && !asCopy;
   const days = (chore?.days ?? "").split(",").filter(Boolean);
   const [once, setOnce] = useState(!!chore?.onceDate);
   return (
     <ActionForm
       action={saveChore}
-      submitLabel={chore ? "Speichern" : "Aufgabe anlegen"}
-      extra={chore && (
+      submitLabel={editing ? "Speichern" : asCopy ? "Kopie anlegen" : "Aufgabe anlegen"}
+      extra={editing && chore && (
         <>
+          <button type="button" className="btn" onClick={onCopy}>Duplizieren</button>
           <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>
           {chore.onceDate && <ActionButton action={() => returnToBacklog(chore.id)} className="btn">Zurück ins Backlog</ActionButton>}
         </>
       )}
     >
-      {chore && <input type="hidden" name="id" value={chore.id} />}
+      {asCopy && <p className="hint" style={{ marginTop: 0 }}>Kopie von „{chore?.title}“. Ändere bei Bedarf Person, Tag oder Zeit.</p>}
+      {editing && chore && <input type="hidden" name="id" value={chore.id} />}
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "🧹"} /></Field>
       <Field label="Wer" as="div"><PersonPicker name="assigneeId" people={people} defaultValue={String(chore ? chore.assigneeId ?? "" : defaultAssignee ?? "")} noneLabel="Allgemein" /></Field>
@@ -220,6 +247,14 @@ export function ListForm({ list }: { list?: typeof lists.$inferSelect }) {
       <Field label="Name"><input name="title" required defaultValue={list?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={list?.emoji ?? "🛒"} /></Field>
       <label className="check"><input type="checkbox" name="grouped" defaultChecked={list?.grouped ?? true} /> Nach Kategorien gruppieren (Obst, Milch, Vorrat …)</label>
+      <Field label="Sortierung" as="div" hint="Bei „Eigene Reihenfolge“ ziehst du die Einträge am Griff ⠿ an die richtige Stelle.">
+        <div className="chips">
+          {([["new", "Neueste zuerst"], ["alpha", "A–Z"], ["manual", "Eigene Reihenfolge"]] as const).map(([v, l]) => (
+            <label className="opt" key={v}><input type="radio" name="sortMode" value={v} defaultChecked={(list?.sortMode ?? "new") === v} />{l}</label>
+          ))}
+        </div>
+      </Field>
+      <label className="check"><input type="checkbox" name="hidden" defaultChecked={list?.hidden ?? false} /> 🎁 Versteckte Liste: nur Eltern sehen sie (z. B. Geschenke)</label>
     </ActionForm>
   );
 }
@@ -238,6 +273,55 @@ export function RedeemForm({ rewardId, people, defaultPerson }: { rewardId: numb
     <ActionForm action={(fd) => requestRedemption(rewardId, fd)} submitLabel="Einlösen anfragen">
       <p className="lead">Ein Elternteil bestätigt die Anfrage. Erst dann werden die Punkte abgezogen.</p>
       <Field label="Wer löst ein?" as="div"><PersonPicker name="personId" people={people} defaultValue={String(defaultPerson ?? "")} /></Field>
+    </ActionForm>
+  );
+}
+
+/** Zentrale Ansicht: Wochenansicht, Feiertage. */
+export function ViewSettingsForm({ settings }: { settings: ViewSettings }) {
+  return (
+    <ActionForm action={saveViewSettings} submitLabel="Speichern">
+      <Field label="Wochenansicht im Kalender" as="div" hint="Rollierend beginnt die Woche immer am gewählten Tag (standardmäßig heute) und zeigt die nächsten 7 Tage.">
+        <div className="chips">
+          <label className="opt"><input type="radio" name="weekMode" value="calendar" defaultChecked={settings.weekMode === "calendar"} />Montag bis Sonntag</label>
+          <label className="opt"><input type="radio" name="weekMode" value="rolling" defaultChecked={settings.weekMode === "rolling"} />Rollierend ab heute</label>
+        </div>
+      </Field>
+      <Field label="Bundesland für Feiertage">
+        <select name="state" defaultValue={settings.state}>
+          {Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </Field>
+      <label className="check"><input type="checkbox" name="showHolidays" defaultChecked={settings.showHolidays} /> Feiertage im Kalender anzeigen</label>
+    </ActionForm>
+  );
+}
+
+/** Eine Stunde im Stundenplan. Mehrere Wochentage auf einmal wählbar. */
+export function LessonForm({ people, lesson, personId, weekday }: { people: Person[]; lesson?: Lesson; personId?: number; weekday?: number }) {
+  return (
+    <ActionForm
+      action={saveLesson}
+      submitLabel={lesson ? "Speichern" : "Stunde anlegen"}
+      extra={lesson && <ActionButton action={() => deleteLesson(lesson.id)} className="btn danger" confirm="Diese Stunde löschen?">Löschen</ActionButton>}
+    >
+      {lesson && <input type="hidden" name="id" value={lesson.id} />}
+      <Field label="Wer" as="div"><PersonPicker name="personId" people={people} defaultValue={String(lesson?.personId ?? personId ?? "")} /></Field>
+      <Field label="Fach oder Titel"><input name="subject" required defaultValue={lesson?.subject} placeholder="z. B. Mathe" /></Field>
+      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={lesson?.emoji ?? "📚"} /></Field>
+      <Field label="Wochentage" as="div" hint="Mehrere möglich, die Stunde wird für jeden Tag angelegt.">
+        <div className="chips">
+          {DAY_SHORT.slice(0, 7).map((d, i) => (
+            <label className="opt" key={d}><input type="checkbox" name="day" value={i + 1} defaultChecked={lesson ? lesson.weekday === i + 1 : weekday === i + 1} />{d}</label>
+          ))}
+        </div>
+      </Field>
+      <div className="row">
+        <Field label="Beginn"><input type="time" name="startTime" required defaultValue={lesson?.startTime ?? "08:00"} /></Field>
+        <Field label="Ende"><input type="time" name="endTime" required defaultValue={lesson?.endTime ?? "08:45"} /></Field>
+      </div>
+      <Field label="Raum (optional)"><input name="room" defaultValue={lesson?.room ?? ""} /></Field>
+      <Field label="Notiz (optional)" hint="z. B. Sportzeug mitbringen"><input name="note" defaultValue={lesson?.note ?? ""} /></Field>
     </ActionForm>
   );
 }

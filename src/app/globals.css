@@ -414,3 +414,32 @@ a.btn { text-decoration: none; }
 .bl-day.past { opacity: .4; }
 .bl-day.hot { border-color: var(--blue); background: #eef3ff; transform: scale(1.04); }
 @media (max-width: 767px) { .bl-week { padding-left: 1rem; padding-right: 1rem; } }
+
+/* Kalender: Feiertage, +N, Suche */
+.ev.holiday { background: #fff3d6; color: #6b4a00; --strong: #c98a00; }
+.ev.holiday .badge { display: none; }
+.plusn { position: absolute; right: 2px; z-index: 6; border: 0; background: var(--ink); color: #fff; font: inherit; font-weight: 800; font-size: .72rem; border-radius: 999px; padding: .05rem .45rem; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.plusn.inline { position: static; align-self: flex-start; }
+.ovlist { display: grid; gap: .5rem; }
+.ovlist .ev { position: static; width: 100%; height: auto; }
+.searchbox { width: 100%; margin-bottom: .8rem; }
+.hits { display: grid; gap: .4rem; max-height: 55vh; overflow: auto; }
+.hit { display: flex; gap: .8rem; align-items: center; text-align: left; border: 0; background: var(--side); border-radius: 1rem; padding: .6rem .9rem; font: inherit; color: var(--ink); cursor: pointer; }
+.hit .hd { display: grid; justify-items: center; min-width: 3.2rem; font-size: .8rem; font-weight: 700; opacity: .8; }
+.hit .hd b { font-size: .95rem; }
+.hit .ht { display: grid; }
+.hit .ht small { opacity: .65; font-weight: 600; }
+
+/* Stundenplan */
+.cols.tt { grid-auto-columns: minmax(10rem, 1fr); }
+.col.ttoday { outline: 3px solid var(--strong); outline-offset: -3px; }
+.card.lesson { cursor: pointer; min-height: 3.6rem; padding: .5rem .8rem; }
+.card.lesson.now { box-shadow: 0 0 0 3px var(--strong); }
+.card.lesson .ct b { font-size: 1.05rem; }
+
+/* Listen: Ziehen, versteckt */
+.irow { display: flex; align-items: center; gap: .2rem; }
+.irow .item { flex: 1; min-width: 0; }
+.irow.drop-before { box-shadow: 0 -3px 0 0 var(--blue); }
+.irow.drop-after { box-shadow: 0 3px 0 0 var(--blue); }
+.hiddenchip { font-size: .8rem; font-weight: 700; opacity: .7; }

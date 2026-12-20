@@ -16,6 +16,11 @@ export function isoWeekday(d: string): number {
   return w === 0 ? 7 : w;
 }
 export const weekStart = (d: string) => addDays(d, 1 - isoWeekday(d));
+/** Die 7 Tage der Wochenansicht: Montag bis Sonntag oder rollierend ab dem Tag selbst. */
+export const weekDays = (d: string, rolling: boolean): string[] => {
+  const first = rolling ? d : weekStart(d);
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+};
 export function isoWeek(d: string): number {
   const t = new Date(toUTC(d));
   t.setUTCDate(t.getUTCDate() + 4 - isoWeekday(d));

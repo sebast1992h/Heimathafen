@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { bringLinks, listItems, lists } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { ListForm } from "@/components/Forms";
-import { AddItem, ItemRow } from "@/components/ListParts";
+import { AddItem, ItemRow, SortableItems } from "@/components/ListParts";
 import { ModalButton } from "@/components/Modal";
 import { clearCheckedItems, syncBringNow } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
@@ -14,11 +14,18 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
   const ctx = await requireCtx();
   const q = await searchParams;
   const db = getDb();
-  const all = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).orderBy(lists.id).all();
+  // Versteckte Listen (Geschenke) sehen nur Eltern, Kinder bekommen sie auch nicht über ?l=
+  const all = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).orderBy(lists.id).all()
+    .filter((l) => !l.hidden || ctx.canEdit);
   const sel = all.find((l) => l.id === Number(q.l)) ?? all[0];
   const rows = all.length ? db.select().from(listItems).where(and(inArray(listItems.listId, all.map((l) => l.id)), eq(listItems.deleted, false))).orderBy(desc(listItems.id)).all() : [];
   const open = (id: number) => rows.filter((r) => r.listId === id && !r.checked);
-  const items = sel ? rows.filter((r) => r.listId === sel.id) : [];
+  const sortRows = <T extends { id: number; text: string; sortOrder: number }>(a: T[]) =>
+    sel?.sortMode === "alpha" ? [...a].sort((x, y) => x.text.localeCompare(y.text, "de", { sensitivity: "base" }))
+    : sel?.sortMode === "manual" ? [...a].sort((x, y) => x.sortOrder - y.sortOrder || y.id - x.id)
+    : a; // neueste zuerst: rows kommt schon so
+  const items = sel ? sortRows(rows.filter((r) => r.listId === sel.id)) : [];
+  const manual = sel?.sortMode === "manual";
   const link = sel ? db.select().from(bringLinks).where(eq(bringLinks.listId, sel.id)).get() : undefined;
   const stamp = link?.lastSyncedAt
     ? new Intl.DateTimeFormat("de-DE", { timeZone: ctx.tz, hour: "2-digit", minute: "2-digit" }).format(link.lastSyncedAt)
@@ -30,7 +37,7 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
       <div className="toolbar">
         {all.map((l) => (
           <Link key={l.id} href={`?l=${l.id}`} className={`pill${sel?.id === l.id ? " on" : ""}`}>
-            {l.emoji} {l.title}{open(l.id).length > 0 && <span className="cnt">{open(l.id).length}</span>}
+            {l.emoji} {l.title}{l.hidden && " 🎁"}{open(l.id).length > 0 && <span className="cnt">{open(l.id).length}</span>}
           </Link>
         ))}
         {ctx.canEdit && <ModalButton label="+ Neue Liste" title="Neue Liste" className="pill round"><ListForm /></ModalButton>}
@@ -40,7 +47,7 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
       ) : (
         <div className="scroll listpane">
           <div className="listhead">
-            <h2>{sel.emoji} {sel.title}</h2>
+            <h2>{sel.emoji} {sel.title}{sel.hidden && <span className="hiddenchip" title="Nur Eltern sehen diese Liste"> 🎁 versteckt</span>}</h2>
             {link && (
               <span className={`bringchip${link.lastError ? " err" : ""}`} title={link.lastError ?? undefined}>
                 {link.lastError ? "Bring! Fehler" : `Bring! · Stand ${stamp ?? "–"} Uhr`}
@@ -60,14 +67,12 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
               return (
                 <div key={c.key}>
                   <div className="catname">{c.emoji} {c.label} <span className="hint">{rows.length}</span></div>
-                  <div className="items">{rows.map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked={false} category={i.category} grouped />)}</div>
+                  <SortableItems listId={sel.id} grouped manual={manual} items={rows.map((i) => ({ id: i.id, text: i.text, spec: i.spec, category: isCategory(i.category) ? i.category : "sonstiges" }))} />
                 </div>
               );
             })
           ) : (
-            <div className="items">
-              {items.filter((i) => !i.checked).map((i) => <ItemRow key={i.id} id={i.id} text={i.text} spec={i.spec} checked={false} category={i.category} grouped={false} />)}
-            </div>
+            <SortableItems listId={sel.id} grouped={false} manual={manual} items={items.filter((i) => !i.checked).map((i) => ({ id: i.id, text: i.text, spec: i.spec, category: null }))} />
           )}
           {done.length > 0 && (
             <>

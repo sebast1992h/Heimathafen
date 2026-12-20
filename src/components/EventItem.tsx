@@ -23,14 +23,18 @@ export function EventItem({
   const label = `${item.title}${item.emoji ? ` ${item.emoji}` : ""}`;
   return (
     <>
-      <button type="button" className={`ev ${variant}`} style={{ ...colorVars(persons[0]?.colorKey), ...style }} onClick={() => setOpen(true)}>
+      <button type="button" className={`ev ${variant}${item.holiday ? " holiday" : ""}`} style={{ ...colorVars(persons[0]?.colorKey), ...style }} onClick={() => setOpen(true)}>
         <b>{label}</b>
         {time && <small>{time}</small>}
         {badge && <i className="badge">{badge}</i>}
       </button>
       {open && (
         <ModalShell title={label} onClose={() => setOpen(false)}>
-          {canEdit && item.row ? (
+          {item.holiday ? (
+            <div className="details">
+              <p>{fmtDM(item.date)} · {item.source}</p>
+            </div>
+          ) : canEdit && item.row ? (
             <EventForm people={people} ev={item.row} today={today} google={item.gcal} />
           ) : (
             <div className="details">

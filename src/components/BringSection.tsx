@@ -10,7 +10,7 @@ import type { Ctx } from "@/lib/auth";
 export function BringSection({ ctx }: { ctx: Ctx }) {
   const db = getDb();
   const acc = db.select().from(bringAccounts).where(eq(bringAccounts.familyId, ctx.family.id)).get();
-  const myLists = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).all();
+  const myLists = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).all().filter((l) => !l.hidden || ctx.canEdit);
   const links = acc ? db.select().from(bringLinks).where(eq(bringLinks.accountId, acc.id)).all() : [];
   const linked = new Set(links.map((l) => l.listId));
   const stamp = (t: number | null) =>

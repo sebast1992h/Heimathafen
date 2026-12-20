@@ -146,6 +146,16 @@ eigenen Tagesaufgaben erledigt sind (heute, nach der Zeitzone der Familie). Als 
 - **Geschätzte Zeit** ist bei jeder Aufgabe optional. Sie steht auf der Karte, und pro Person und Tag wird die Summe angezeigt (Desktop-Spalte und Handy-Kopf).
 - Kinder sehen den Backlog nicht und können ihn auch nicht per Direktaufruf erreichen. Am Wanddisplay nur nach PIN-Entsperrung.
 
+## Ansicht, Feiertage, Suche, Stundenplan, Listen
+
+- **Verwaltung → Ansicht und Feiertage** (zentral, nur Eltern): Wochenansicht „Montag bis Sonntag“ oder „rollierend ab heute“ (die nächsten 7 Tage ab dem gewählten Tag), Bundesland für die Feiertage (Standard Schleswig-Holstein) und Feiertage ein oder aus.
+- **Feiertage** werden ohne Internet berechnet und als ganztägige Einträge angezeigt. Teilfeiertage einzelner Gemeinden fehlen bewusst.
+- **Terminsuche:** Lupe in der Kalenderleiste. Sucht in Titel, Ort, Google-Originaltitel, Personen und Feiertagen (90 Tage zurück, gut ein Jahr voraus). Serien zeigen den nächsten Termin.
+- **Duplizieren:** In Termin und Aufgabe gibt es „Duplizieren“ (auch bei beschreibbaren Google-Terminen, die Kopie wird im selben Google-Kalender angelegt).
+- **„+N“:** Überlappen mehr Termine als nebeneinander passen (Woche 2, Tag 4), zeigt „+N“ eine Liste der übrigen. Das gilt auch für ganztägige Einträge.
+- **Stundenplan** (eigener Bereich, manuell je Person): Fach, Wochentage, Zeit, Raum, Notiz. Eltern legen an und ändern, alle sehen. Mehrere Wochentage lassen sich auf einmal anlegen.
+- **Listen:** Sortierung je Liste „Neueste zuerst“, „A–Z“ oder „Eigene Reihenfolge“ (Ziehen am Griff ⠿). **Versteckte Liste** (🎁): nur Eltern sehen sie, Kinder weder in der Liste noch per Link, und am Wanddisplay nur nach PIN.
+
 ## Datensicherung
 
 ```bash

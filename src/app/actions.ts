@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
-  bringAccounts, bringLinks, calendarSources, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, users,
+  bringAccounts, bringLinks, calendarSources, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, timetable, users,
 } from "@/db/schema";
 import {
   allowAttempt, clearAttempts, cookieOpts, createSession, destroySession, failAttempt, getContext,
@@ -17,8 +17,12 @@ import { categoryFor, rememberCategory } from "@/lib/category-db";
 import { isCategory } from "@/lib/categories";
 import { buildGoogleEvent, composeTitle } from "@/lib/gcal-write";
 import { storeAvatar } from "@/lib/images";
-import { isDate, isTime, nowIn, toMin } from "@/lib/dates";
+import { addDays, isDate, isTime, nowIn, toMin } from "@/lib/dates";
 import { parseMinutes } from "@/lib/backlog";
+import { loadCalItems, holidayItems } from "@/lib/calendar-items";
+import { isState } from "@/lib/holidays";
+import { getViewSettings } from "@/lib/view-settings";
+import { occursOn } from "@/lib/rules";
 import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
 import { setSetting } from "@/lib/settings";
 import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
@@ -186,6 +190,7 @@ export async function deleteUser(id: number): Promise<Result> {
     tx.update(users).set({ active: false, email: null }).where(eq(users.id, id)).run();
     tx.delete(sessions).where(eq(sessions.userId, id)).run();
     tx.update(chores).set({ active: false }).where(eq(chores.assigneeId, id)).run();
+    tx.delete(timetable).where(eq(timetable.personId, id)).run();
   });
   refresh();
   return ok;
@@ -614,8 +619,10 @@ export async function disconnectGoogle(accountId: number): Promise<Result> {
 // ============ Listen und Einkauf ============
 const ITEM_MAX = 80;
 
+/** Liste der Familie. Versteckte Listen (Geschenke) gibt es nur für Eltern, Kinder bekommen sie nie. */
 async function listOf(ctx: Awaited<ReturnType<typeof needLogin>>, listId: number) {
-  return getDb().select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get();
+  const l = getDb().select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get();
+  return l && (!l.hidden || ctx.canEdit) ? l : undefined;
 }
 async function itemOf(ctx: Awaited<ReturnType<typeof needLogin>>, itemId: number) {
   const it = getDb().select().from(listItems).where(and(eq(listItems.id, itemId), eq(listItems.deleted, false))).get();
@@ -701,10 +708,29 @@ export async function saveList(fd: FormData): Promise<Result> {
   if (!ctx) return LOCKED;
   const id = Number(fd.get("id")) || 0, title = str(fd, "title");
   if (!title) return fail("Bitte einen Namen eingeben.");
-  const values = { title, emoji: str(fd, "emoji") || null, grouped: fd.get("grouped") === "on" };
+  const sm = str(fd, "sortMode");
+  const values = {
+    title, emoji: str(fd, "emoji") || null, grouped: fd.get("grouped") === "on",
+    sortMode: (sm === "alpha" || sm === "manual" ? sm : "new") as "new" | "alpha" | "manual", hidden: fd.get("hidden") === "on",
+  };
   const db = getDb();
   if (id) db.update(lists).set(values).where(and(eq(lists.id, id), eq(lists.familyId, ctx.family.id))).run();
   else db.insert(lists).values({ ...values, familyId: ctx.family.id }).run();
+  refresh();
+  return ok;
+}
+
+/** Eigene Reihenfolge der offenen Einträge einer Liste (per Ziehen). */
+export async function reorderListItems(listId: number, ids: number[]): Promise<Result> {
+  const ctx = await needLogin();
+  const list = await listOf(ctx, listId);
+  if (!list) return fail("Liste nicht gefunden.");
+  if (list.sortMode !== "manual") return fail("Die Liste ist nicht auf eigene Reihenfolge gestellt.");
+  const wanted = [...new Set(ids)].filter((n) => Number.isInteger(n));
+  const db = getDb();
+  const rows = db.select({ id: listItems.id }).from(listItems).where(and(inArray(listItems.id, wanted), eq(listItems.listId, listId), eq(listItems.deleted, false))).all();
+  if (rows.length !== wanted.length) return fail("Ein Eintrag ist nicht mehr in der Liste.");
+  db.transaction((tx) => { wanted.forEach((id, i) => tx.update(listItems).set({ sortOrder: i + 1 }).where(eq(listItems.id, id)).run()); });
   refresh();
   return ok;
 }
@@ -822,4 +848,93 @@ export async function syncBringNow(linkId: number): Promise<Result> {
   const err = await syncLink(linkId);
   refresh();
   return err ? fail(err) : ok;
+}
+
+// ============ Ansicht (zentral) ============
+export async function saveViewSettings(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const state = str(fd, "state");
+  if (!isState(state)) return fail("Bitte ein Bundesland wählen.");
+  setSetting("week_mode", str(fd, "weekMode") === "rolling" ? "rolling" : "calendar");
+  setSetting("holiday_state", state);
+  setSetting("show_holidays", fd.get("showHolidays") === "on" ? "1" : "0");
+  refresh();
+  return ok;
+}
+
+// ============ Terminsuche ============
+export type SearchHit = { key: string; date: string; title: string; emoji: string | null; when: string; place: string | null; who: string; holiday: boolean };
+
+/** Sucht in Titel, Ort, Original-Titel und Personennamen. Zuerst kommende Termine, danach die zurückliegenden. */
+export async function searchEvents(query: string): Promise<SearchHit[]> {
+  const ctx = await needLogin();
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const today = nowIn(ctx.tz).date;
+  const from = addDays(today, -90), to = addDays(today, 400);
+  const view = getViewSettings();
+  const names = (ids: number[]) => ids.map((id) => ctx.people.find((p) => p.id === id)?.name).filter(Boolean) as string[];
+  const items = [...loadCalItems(ctx, from, to), ...(view.showHolidays ? holidayItems(from, to, view.state) : [])]
+    .filter((e) => ctx.filterId === null || e.personIds.length === 0 || e.personIds.includes(ctx.filterId));
+  const hits: SearchHit[] = [];
+  for (const e of items) {
+    const hay = [e.title, e.rawTitle ?? "", e.location ?? "", ...names(e.personIds)].join(" ").toLowerCase();
+    if (!hay.includes(q)) continue;
+    let date = e.date;
+    if (e.repeat !== "none") { // nächstes Vorkommen ab heute
+      let found = "";
+      for (let i = 0; i <= 400 && !found; i++) { const d = addDays(today, i); if (occursOn(e, d)) found = d; }
+      if (!found) continue;
+      date = found;
+    } else if (e.endDate && e.endDate >= today && e.date < today) date = today; // laufender mehrtägiger Termin
+    if (date < from || date > to) continue;
+    hits.push({
+      key: e.key, date, title: e.title, emoji: e.emoji, holiday: !!e.holiday, place: e.location,
+      when: e.allDay ? "ganztägig" : `${e.startTime}–${e.endTime}`, who: names(e.personIds).join(", ") || (e.holiday ? "" : "Ganze Familie"),
+    });
+  }
+  const up = hits.filter((h) => h.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const past = hits.filter((h) => h.date < today).sort((a, b) => b.date.localeCompare(a.date));
+  return [...up, ...past].slice(0, 40);
+}
+
+// ============ Stundenplan ============
+export async function saveLesson(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const id = Number(fd.get("id")) || 0;
+  const personId = Number(fd.get("personId"));
+  if (!ctx.people.some((p) => p.id === personId)) return fail("Bitte eine Person wählen.");
+  const subject = str(fd, "subject");
+  if (!subject) return fail("Bitte ein Fach oder einen Titel eingeben.");
+  const startTime = str(fd, "startTime"), endTime = str(fd, "endTime");
+  if (!isTime(startTime) || !isTime(endTime)) return fail("Bitte Beginn und Ende angeben.");
+  if (toMin(endTime) <= toMin(startTime)) return fail("Das Ende muss nach dem Beginn liegen.");
+  const days = [...new Set(fd.getAll("day").map(Number).filter((d) => d >= 1 && d <= 7))].sort();
+  if (!days.length) return fail("Bitte mindestens einen Wochentag wählen.");
+  const base = { familyId: ctx.family.id, personId, startTime, endTime, subject, emoji: str(fd, "emoji") || null, room: str(fd, "room") || null, note: str(fd, "note") || null };
+  db.transaction((tx) => {
+    let rest = days;
+    if (id) {
+      const own = tx.select().from(timetable).where(and(eq(timetable.id, id), eq(timetable.familyId, ctx.family.id))).get();
+      if (!own) return;
+      // Bearbeiten: bleibt der Wochentag gewählt, behält die Stunde ihn, weitere Tage werden als Kopien angelegt
+      const keep = days.includes(own.weekday) ? own.weekday : days[0];
+      tx.update(timetable).set({ ...base, weekday: keep }).where(eq(timetable.id, id)).run();
+      rest = days.filter((d) => d !== keep);
+    }
+    for (const weekday of rest) tx.insert(timetable).values({ ...base, weekday }).run();
+  });
+  refresh();
+  return ok;
+}
+
+export async function deleteLesson(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().delete(timetable).where(and(eq(timetable.id, id), eq(timetable.familyId, ctx.family.id))).run();
+  refresh();
+  return ok;
 }

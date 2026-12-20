@@ -64,6 +64,13 @@
       "when": 1797796100495,
       "tag": "0008_backlog_order",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797796660852,
+      "tag": "0009_stundenplan_listen",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ export type CalItem = {
   repeat: string;
   location: string | null;
   source: string | null;
+  holiday?: boolean; // gesetzlicher Feiertag (nur Anzeige)
   row?: EventRow; // zum Bearbeiten (selbst angelegt oder ein beschreibbarer Google-Termin)
   gcal?: { sourceId: number; extId: number }; // gesetzt, wenn der Termin in Google geändert werden darf
 };

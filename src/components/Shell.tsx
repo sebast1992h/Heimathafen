@@ -16,12 +16,14 @@ const ICONS = {
   aufgaben: svg(<><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16 9.5" /></>),
   schaetze: svg(<><path d="M6 4h12l4 6-10 11L2 10z" /><path d="M2 10h20M9 4l-2 6 5 11 5-11-2-6" /></>),
   essen: svg(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /></>),
+  stundenplan: svg(<><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
   listen: svg(<><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>),
   verwaltung: svg(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>),
 };
 const ITEMS = [
   { href: "/kalender", label: "Kalender", icon: ICONS.kalender },
   { href: "/aufgaben", label: "Aufgaben", icon: ICONS.aufgaben },
+  { href: "/stundenplan", label: "Stundenplan", icon: ICONS.stundenplan },
   { href: "/schaetze", label: "Schätze", icon: ICONS.schaetze },
   { href: "/essen", label: "Essen", icon: ICONS.essen },
   { href: "/listen", label: "Listen", icon: ICONS.listen },

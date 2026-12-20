@@ -186,6 +186,8 @@ export const lists = sqliteTable("lists", {
   title: text("title").notNull(),
   emoji: text("emoji"),
   grouped: integer("grouped", { mode: "boolean" }).notNull().default(true), // nach Kategorien gruppieren
+  sortMode: text("sort_mode", { enum: ["new", "alpha", "manual"] }).notNull().default("new"), // neueste zuerst, A–Z oder eigene Reihenfolge
+  hidden: integer("hidden", { mode: "boolean" }).notNull().default(false), // versteckt: nur Eltern sehen die Liste (Geschenke)
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
 });
@@ -203,6 +205,7 @@ export const listItems = sqliteTable(
     bringState: text("bring_state", { enum: ["purchase", "recently"] }), // Stand beim letzten Abgleich
     bringSpec: text("bring_spec"), // Menge beim letzten Abgleich
     category: text("category"),
+    sortOrder: integer("sort_order").notNull().default(0), // eigene Reihenfolge (nur bei sortMode "manual")
     createdAt: createdAt(),
   },
   (t) => [index("list_items_list").on(t.listId)],
@@ -283,3 +286,18 @@ export type Family = typeof families.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type Chore = typeof chores.$inferSelect;
 export type Reward = typeof rewards.$inferSelect;
+
+// Stundenplan: eine Unterrichtsstunde pro Person und Wochentag
+export const timetable = sqliteTable("timetable", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  personId: integer("person_id").notNull(),
+  weekday: integer("weekday").notNull(), // Mo=1 … So=7
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  subject: text("subject").notNull(),
+  emoji: text("emoji"),
+  room: text("room"),
+  note: text("note"),
+});
+export type Lesson = typeof timetable.$inferSelect;

@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { chores } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
-import { ChoreForm, UserForm } from "@/components/Forms";
+import { ChoreForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { BringSection } from "@/components/BringSection";
 import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
@@ -11,7 +11,9 @@ import { ModalButton } from "@/components/Modal";
 import { logout, setDisplayMode } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
 import { nowIn } from "@/lib/dates";
+import { STATES } from "@/lib/holidays";
 import { repeatLabel } from "@/lib/rules";
+import { getViewSettings } from "@/lib/view-settings";
 
 const ROLE = { admin: "Admin", parent: "Elternteil", child: "Kind" } as const;
 
@@ -21,6 +23,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active && !c.backlog);
   const today = nowIn(ctx.tz).date;
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
+  const vs = getViewSettings();
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const who = (id: number | null) => ctx.people.find((p) => p.id === id)?.name ?? "Allgemein";
 
@@ -63,6 +66,15 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
           </div>
         ))}
         {ctx.canEdit && <div><ModalButton label="+ Aufgabe hinzufügen" title="Neue Aufgabe" className="btn primary small"><ChoreForm people={people} today={today} /></ModalButton></div>}
+      </div>
+
+      <h2 className="h3">Ansicht und Feiertage</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{vs.weekMode === "rolling" ? "Wochenansicht rollierend ab heute" : "Wochenansicht Montag bis Sonntag"}</span>
+          <small className="hint">{STATES[vs.state]}{vs.showHolidays ? ", Feiertage sichtbar" : ", Feiertage aus"}</small>
+          {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Ansicht und Feiertage" className="btn small"><ViewSettingsForm settings={vs} /></ModalButton></span>}
+        </div>
       </div>
 
       <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />
