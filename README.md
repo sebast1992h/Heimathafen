@@ -132,6 +132,11 @@ gehen an die angezeigte Person und zählen im Fortschritt mit, solange sie offen
 Person legt eine Aufgabe für sie an (Tageszeit passend zum gewählten Umschalter), nach links oder rechts wischen wechselt den Tag. Das Auge merkt
 sich seine Einstellung auf dem Gerät, und in der Kopfzeile ist die angezeigte Person hervorgehoben. Tablets und Displays behalten die Spalten pro Person.
 
+**Fortschrittsring:** Um jedes Profil in der Kopfzeile läuft ein Ring in der Personenfarbe, der sich im Uhrzeigersinn schließt, je mehr der
+eigenen Tagesaufgaben erledigt sind (heute, nach der Zeitzone der Familie). Als erledigt zählt auch, was noch auf die Freigabe wartet. Aufgaben
+„für alle“ zählen hier nicht. Wer heute keine eigenen Aufgaben hat, behält den gewohnten, einfarbigen Ring. Fahre mit der Maus über das Profil
+(oder halte es gedrückt), um zu sehen, wie viele Aufgaben es genau sind. Der Ring aktualisiert sich nach dem Abhaken von selbst.
+
 ## Datensicherung
 
 ```bash

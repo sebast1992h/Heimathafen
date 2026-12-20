@@ -4,6 +4,7 @@ import { BirthdayStrip } from "@/components/BirthdayStrip";
 import { TargetsProvider } from "@/components/TargetsContext";
 import { requireCtx } from "@/lib/auth";
 import { getWriteTargets } from "@/lib/google";
+import { choreProgress } from "@/lib/queries";
 import { nowIn } from "@/lib/dates";
 import { getUpcomingBirthdays } from "@/lib/birthdays";
 
@@ -25,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Clock tz={ctx.tz} initial={now.time} />
         </div>
         <BirthdayStrip birthdays={birthdays} />
-        <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} />
+        <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
         <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
       </header>

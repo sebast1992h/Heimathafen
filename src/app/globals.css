@@ -361,6 +361,12 @@ a.btn { text-decoration: none; }
 /* Handy: aktive Person in der Kopfzeile, Plus an der Person */
 .mchores .plus { background: var(--strong); color: #fff; font-size: 1.9rem; font-weight: 700; line-height: 1; }
 @media (max-width: 767px) {
-  .avatars.has-me .avbtn:not(.me) { opacity: .45; }
+  .avatars.has-me .avbtn:not(.me) { opacity: .7; }
   .avatars.has-me .allbtn.on { border-color: var(--line); color: var(--muted); }
 }
+
+/* ---------- Fortschrittsring um die Personen in der Kopfzeile ---------- */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+.pring { display: inline-grid; flex: none; margin: .1rem; padding: .3rem; border-radius: 50%; --track: color-mix(in srgb, var(--strong) 32%, #fff);
+  background: conic-gradient(var(--strong) calc(var(--p) * 1%), var(--track) 0); transition: --p .6s ease; }
+.pring .avatar { box-shadow: none; margin: 0; }

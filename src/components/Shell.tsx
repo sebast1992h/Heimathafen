@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { Avatar } from "./Avatar";
 import { ModalButton, ModalShell } from "./Modal";
 import { ActionButton } from "./ActionForm";
 import { ChoreForm, EventForm, RewardForm, UnlockForm } from "./Forms";
 import { lock, setFilter } from "@/app/actions";
+import { colorVars } from "@/lib/colors";
 import type { Person } from "@/lib/types";
 
 const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" aria-hidden>{d}</svg>;
@@ -53,7 +54,7 @@ export function Clock({ tz, initial }: { tz: string; initial: string }) {
   return <span>{t}</span>;
 }
 
-export function PersonFilter({ people, filterId, meId }: { people: Person[]; filterId: number | null; meId: number }) {
+export function PersonFilter({ people, filterId, meId, progress }: { people: Person[]; filterId: number | null; meId: number; progress: Record<number, { done: number; total: number }> }) {
   const [, start] = useTransition();
   // Am Handy zeigt "Aufgaben" ohne Auswahl die angemeldete Person: dann deren Avatar hervorheben
   const meMode = filterId === null && usePathname().startsWith("/aufgaben");
@@ -70,7 +71,17 @@ export function PersonFilter({ people, filterId, meId }: { people: Person[]; fil
           onClick={() => set(filterId === p.id ? null : p.id)}
           aria-label={p.name} aria-pressed={filterId === p.id}
         >
-          <Avatar p={p} size="lg" />
+          {progress[p.id]?.total ? (
+            // Ring um das Bild: schließt sich in der Personenfarbe, je mehr Tagesaufgaben erledigt sind
+            <span
+              className="pring" style={{ ...colorVars(p.colorKey), "--p": Math.round((progress[p.id].done / progress[p.id].total) * 100) } as CSSProperties}
+              title={`${p.name}: ${progress[p.id].done} von ${progress[p.id].total} Aufgaben erledigt`}
+            >
+              <Avatar p={p} size="lg" />
+            </span>
+          ) : (
+            <Avatar p={p} size="lg" />
+          )}
         </button>
       ))}
     </div>
