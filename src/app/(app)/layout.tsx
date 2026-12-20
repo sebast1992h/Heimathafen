@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Clock tz={ctx.tz} initial={now.time} />
         </div>
         <BirthdayStrip birthdays={birthdays} />
-        <PersonFilter people={people} filterId={ctx.filterId} />
+        <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
         <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
       </header>

@@ -78,7 +78,7 @@ export function EventForm({ people, ev, today, google }: { people: Person[]; ev?
   );
 }
 
-export function ChoreForm({ people, chore, today }: { people: Person[]; chore?: Chore; today: string }) {
+export function ChoreForm({ people, chore, today, defaultAssignee, defaultTimeOfDay }: { people: Person[]; chore?: Chore; today: string; defaultAssignee?: number; defaultTimeOfDay?: string }) {
   const days = (chore?.days ?? "").split(",").filter(Boolean);
   const [once, setOnce] = useState(!!chore?.onceDate);
   return (
@@ -90,11 +90,11 @@ export function ChoreForm({ people, chore, today }: { people: Person[]; chore?: 
       {chore && <input type="hidden" name="id" value={chore.id} />}
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "🧹"} /></Field>
-      <Field label="Wer" as="div"><PersonPicker name="assigneeId" people={people} defaultValue={String(chore?.assigneeId ?? "")} noneLabel="Allgemein" /></Field>
+      <Field label="Wer" as="div"><PersonPicker name="assigneeId" people={people} defaultValue={String(chore ? chore.assigneeId ?? "" : defaultAssignee ?? "")} noneLabel="Allgemein" /></Field>
       <Field label="Wann am Tag" as="div">
         <div className="chips">
           {([["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const).map(([v, l]) => (
-            <label className="opt" key={v}><input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? "day") === v} />{l}</label>
+            <label className="opt" key={v}><input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? defaultTimeOfDay ?? "day") === v} />{l}</label>
           ))}
         </div>
       </Field>

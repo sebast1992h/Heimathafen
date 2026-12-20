@@ -45,13 +45,14 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
 
   // Handy: eine Person (gewählt oder die angemeldete) mit ihren und den allgemeinen Aufgaben
   const mp = ctx.people.find((p) => p.id === (ctx.filterId ?? ctx.user.id)) ?? ctx.people[0];
+  const byMe = (id: number) => { const c = comps.find((x) => x.choreId === id); return !!c && !!mp && (c.doneBy === mp.id || c.pointsUserId === mp.id); };
   const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
   const mobileItems = mp
     ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
         .map((c) => ({
           id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id,
-          sub: `${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}`, state: stateOf(c.id) as "open" | "pending" | "done",
+          sub: `${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}`, state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id),
         }))
     : [];
 
@@ -91,6 +92,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
       {mp && (
         <MobileChores
           key={`${mp.id}-${date}`} person={{ id: mp.id, name: mp.name, colorKey: mp.colorKey, emoji: mp.emoji, photoName: mp.photoName }}
+          newChore={{ mode: ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied", today, people: ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })) }}
           balance={bal[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
           hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
         />

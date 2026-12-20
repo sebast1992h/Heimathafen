@@ -53,18 +53,20 @@ export function Clock({ tz, initial }: { tz: string; initial: string }) {
   return <span>{t}</span>;
 }
 
-export function PersonFilter({ people, filterId }: { people: Person[]; filterId: number | null }) {
+export function PersonFilter({ people, filterId, meId }: { people: Person[]; filterId: number | null; meId: number }) {
   const [, start] = useTransition();
+  // Am Handy zeigt "Aufgaben" ohne Auswahl die angemeldete Person: dann deren Avatar hervorheben
+  const meMode = filterId === null && usePathname().startsWith("/aufgaben");
   const set = (id: number | null) => start(async () => { await setFilter(id); });
   return (
-    <div className="avatars">
+    <div className={`avatars${meMode ? " has-me" : ""}`}>
       <button type="button" className={`allbtn${filterId === null ? " on" : ""}`} onClick={() => set(null)} aria-label="Alle anzeigen">
         <svg viewBox="0 0 24 24" aria-hidden><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14c3 0 6 1.4 6 4.5" /></svg>
       </button>
       {people.map((p) => (
         <button
           key={p.id} type="button"
-          className={`avbtn${filterId === p.id ? " on" : ""}${filterId !== null && filterId !== p.id ? " dim" : ""}`}
+          className={`avbtn${filterId === p.id ? " on" : ""}${filterId !== null && filterId !== p.id ? " dim" : ""}${meMode && p.id === meId ? " me" : ""}`}
           onClick={() => set(filterId === p.id ? null : p.id)}
           aria-label={p.name} aria-pressed={filterId === p.id}
         >

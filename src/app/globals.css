@@ -357,3 +357,10 @@ a.btn { text-decoration: none; }
   .nav { font-size: .68rem; }
   .nav svg { width: 1.5rem; height: 1.5rem; }
 }
+
+/* Handy: aktive Person in der Kopfzeile, Plus an der Person */
+.mchores .plus { background: var(--strong); color: #fff; font-size: 1.9rem; font-weight: 700; line-height: 1; }
+@media (max-width: 767px) {
+  .avatars.has-me .avbtn:not(.me) { opacity: .45; }
+  .avatars.has-me .allbtn.on { border-color: var(--line); color: var(--muted); }
+}

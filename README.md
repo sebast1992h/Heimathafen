@@ -128,7 +128,9 @@ Neue Termine mit Wiederholung werden als Google-Serie angelegt.
 **Aufgaben am Handy:** Auf dem Handy (schmale Bildschirme) zeigt „Aufgaben“ eine Person: Foto, Name, Punktestand, Fortschrittsbalken („2/5“),
 darunter der Umschalter Morgens / Tagsüber / Abends mit der Zahl offener Aufgaben und große Karten zum Abhaken. Angezeigt wird die Person, die oben
 in der Kopfzeile angetippt ist, sonst die angemeldete. Das Auge blendet Erledigtes aus. Aufgaben „für alle“ stehen mit in der Liste, die Punkte
-gehen an die angezeigte Person. Tablets und Displays behalten die Spalten pro Person.
+gehen an die angezeigte Person und zählen im Fortschritt mit, solange sie offen sind oder von dieser Person erledigt wurden. Das Plus an der
+Person legt eine Aufgabe für sie an (Tageszeit passend zum gewählten Umschalter), nach links oder rechts wischen wechselt den Tag. Das Auge merkt
+sich seine Einstellung auf dem Gerät, und in der Kopfzeile ist die angezeigte Person hervorgehoben. Tablets und Displays behalten die Spalten pro Person.
 
 ## Datensicherung
 
