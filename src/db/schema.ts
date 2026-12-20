@@ -56,6 +56,7 @@ export const events = sqliteTable("events", {
     .default("none"),
   location: text("location"),
   createdBy: integer("created_by"),
+  noSchool: integer("no_school", { mode: "boolean" }).notNull().default(false), // ganztägig: kein Unterricht/Kita zu (Stundenplan und Schultasche entfallen)
   remindMin: integer("remind_min"), // leer = Standard der Person, -1 = keine Erinnerung, sonst Minuten vorher (0 = bei Beginn)
 });
 
@@ -306,6 +307,19 @@ export const timetable = sqliteTable("timetable", {
   bring: text("bring"), // Packliste für die Schultasche, durch Komma getrennt
 });
 export type Lesson = typeof timetable.$inferSelect;
+
+// Schulferien (aus OpenHolidays geladen und lokal gespeichert)
+export const schoolHolidays = sqliteTable(
+  "school_holidays",
+  {
+    id: pk(),
+    state: text("state").notNull(), // Kürzel wie "SH"
+    name: text("name").notNull(),
+    startDate: text("start_date").notNull(),
+    endDate: text("end_date").notNull(),
+  },
+  (t) => [uniqueIndex("school_holidays_uq").on(t.state, t.name, t.startDate)],
+);
 
 // Morgenansicht: eingepackte Dinge pro Person und Tag
 export const packChecks = sqliteTable(

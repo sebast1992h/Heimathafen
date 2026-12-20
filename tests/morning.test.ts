@@ -47,3 +47,17 @@ describe("Wetter", () => {
     expect(weatherInfo(95).text).toBe("Gewitter");
   });
 });
+
+import { parseSchoolHolidays } from "../src/lib/school-holidays";
+describe("Schulferien-Antwort", () => {
+  it("liest deutsche Namen, ignoriert Kaputtes", () => {
+    const r = parseSchoolHolidays([
+      { id: "a", startDate: "2026-12-23", endDate: "2027-01-02", name: [{ language: "EN", text: "Christmas" }, { language: "DE", text: "Weihnachtsferien" }] },
+      { startDate: "2027-03-01", endDate: "2027-02-01", name: [{ language: "DE", text: "Falsch" }] },
+      { startDate: "x", endDate: "2027-02-01", name: [{ language: "DE", text: "Kaputt" }] },
+      { startDate: "2027-04-01", endDate: "2027-04-09", name: [] },
+    ]);
+    expect(r).toEqual([{ name: "Weihnachtsferien", startDate: "2026-12-23", endDate: "2027-01-02" }]);
+    expect(parseSchoolHolidays({})).toEqual([]);
+  });
+});

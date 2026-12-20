@@ -127,15 +127,32 @@ export function Fab({ mode, people, today }: { mode: "edit" | "unlock" | "denied
   );
 }
 
-export function AutoRefresh({ seconds = 8 }: { seconds?: number }) {
+/** Lädt die Seite neu, sobald der Server eine Änderung meldet (Server-Sent Events). Zur Sicherheit zusätzlich alle 60 Sekunden. */
+export function AutoRefresh({ fallbackSeconds = 60 }: { fallbackSeconds?: number }) {
   const router = useRouter();
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending = false;
     const go = () => {
-      if (!document.hidden && !document.querySelector("[data-modal]")) router.refresh();
+      if (document.hidden) { pending = true; return; }
+      if (document.querySelector("[data-modal]")) { timer = setTimeout(go, 2000); return; } // offene Formulare nicht stören
+      pending = false;
+      router.refresh();
     };
-    const id = setInterval(go, seconds * 1000);
-    window.addEventListener("focus", go);
-    return () => { clearInterval(id); window.removeEventListener("focus", go); };
-  }, [router, seconds]);
+    const soon = () => { clearTimeout(timer); timer = setTimeout(go, 250); };
+    let es: EventSource | null = null;
+    let wasDown = false;
+    if (typeof EventSource !== "undefined") {
+      es = new EventSource("/api/live");
+      es.addEventListener("change", soon);
+      es.onopen = () => { if (wasDown) { wasDown = false; soon(); } }; // nach Verbindungsabbruch nachholen
+      es.onerror = () => { wasDown = true; };
+    }
+    const poll = setInterval(() => go(), fallbackSeconds * 1000);
+    const back = () => { if (!document.hidden && pending) soon(); else if (!document.hidden) soon(); };
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    return () => { es?.close(); clearInterval(poll); clearTimeout(timer); window.removeEventListener("focus", back); document.removeEventListener("visibilitychange", back); };
+  }, [router, fallbackSeconds]);
   return null;
 }

@@ -23,8 +23,9 @@ import { notify, pushToUser, vapid } from "@/lib/push";
 import { notifications, packChecks, pushSubscriptions } from "@/db/schema";
 import { parseBring } from "@/lib/morning";
 import { searchPlaces, type Place } from "@/lib/weather";
-import { loadCalItems, holidayItems } from "@/lib/calendar-items";
+import { loadCalItems, allHolidayItems } from "@/lib/calendar-items";
 import { isState } from "@/lib/holidays";
+import { ensureSchoolHolidays, schoolFetchedAt } from "@/lib/school-holidays";
 import { clampBack, getViewSettings } from "@/lib/view-settings";
 import { occursOn } from "@/lib/rules";
 import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
@@ -262,6 +263,7 @@ export async function saveEvent(fd: FormData): Promise<Result> {
     title, emoji: str(fd, "emoji") || null, personId: ids[0] ?? null, personIds: ids.join(","), date, endDate, startTime, endTime, allDay, repeat,
     location: str(fd, "location") || null,
     remindMin: parseRemind(str(fd, "remindMin")),
+    noSchool: allDay && fd.get("noSchool") === "on",
   };
   if (id) db.update(events).set(values).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
   else db.insert(events).values({ ...values, familyId: ctx.family.id, createdBy: ctx.user.id }).run();
@@ -884,8 +886,15 @@ export async function saveViewSettings(fd: FormData): Promise<Result> {
   setSetting("week_back", String(clampBack(fd.get("weekBack"))));
   setSetting("holiday_state", state);
   setSetting("show_holidays", fd.get("showHolidays") === "on" ? "1" : "0");
+  const schoolOn = fd.get("showSchoolHolidays") === "on";
+  setSetting("show_school_holidays", schoolOn ? "1" : "0");
+  let warn = "";
+  if (schoolOn) {
+    const r = await ensureSchoolHolidays(state, nowIn(ctx.tz).date, schoolFetchedAt(state) === 0);
+    if (!r.ok) warn = `Gespeichert, aber die Schulferien konnten nicht geladen werden (${r.error}). Es wird später automatisch erneut versucht.`;
+  }
   refresh();
-  return ok;
+  return warn ? fail(warn) : ok;
 }
 
 // ============ Terminsuche ============
@@ -900,7 +909,7 @@ export async function searchEvents(query: string): Promise<SearchHit[]> {
   const from = addDays(today, -90), to = addDays(today, 400);
   const view = getViewSettings();
   const names = (ids: number[]) => ids.map((id) => ctx.people.find((p) => p.id === id)?.name).filter(Boolean) as string[];
-  const items = [...loadCalItems(ctx, from, to), ...(view.showHolidays ? holidayItems(from, to, view.state) : [])]
+  const items = [...loadCalItems(ctx, from, to), ...allHolidayItems(from, to, view)]
     .filter((e) => ctx.filterId === null || e.personIds.length === 0 || e.personIds.includes(ctx.filterId));
   const hits: SearchHit[] = [];
   for (const e of items) {

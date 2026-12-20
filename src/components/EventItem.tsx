@@ -32,7 +32,7 @@ export function EventItem({
         <ModalShell title={label} onClose={() => setOpen(false)}>
           {item.holiday ? (
             <div className="details">
-              <p>{fmtDM(item.date)} · {item.source}</p>
+              <p>{item.endDate ? `${fmtDM(item.date)} bis ${fmtDM(item.endDate)}` : fmtDM(item.date)} · {item.source}</p>
             </div>
           ) : canEdit && item.row ? (
             <EventForm people={people} ev={item.row} today={today} google={item.gcal} />
@@ -42,6 +42,7 @@ export function EventItem({
               <p>{persons.length ? persons.map((p) => p.name).join(", ") : "Ganze Familie"}</p>
               {item.repeat !== "none" && <p>Wiederholt sich: {REPEAT[item.repeat]}</p>}
               {item.location && <p>📍 {item.location}</p>}
+              {item.row?.noSchool && <p>🏖️ Kein Unterricht, Kita zu</p>}
               {item.source && (
                 <p className="hint">
                   Aus dem Google-Kalender „{item.source}“{item.rawTitle && item.rawTitle !== item.title ? `, Original: ${item.rawTitle}` : ""}. Änderungen bitte in Google vornehmen.

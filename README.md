@@ -61,6 +61,21 @@ Für ein Wanddisplay den Kiosk-Start mit der https-Adresse aufrufen.
    `chromium-browser --kiosk --noerrdialogs --disable-infobars http://<server>:3010`
 4. Tippen auf ein Profilbild filtert die Ansicht. Punkte für „Allgemein“-Aufgaben gehen an das gewählte Profil.
 
+## Schulferien und freie Tage
+
+Unter Verwaltung → Ansicht und Feiertage wählst du das Bundesland und schaltest „Schulferien anzeigen“ ein oder aus (ohne schulpflichtige Kinder einfach aus).
+Die Ferientermine holt der Server aus der freien Schnittstelle openholidaysapi.org (Lizenz ODbL, kein Konto, nur Bundesland und Zeitraum werden übertragen), speichert sie lokal und aktualisiert sie höchstens einmal pro Woche.
+Ohne Internet bleiben die zuletzt geladenen Termine sichtbar. Sie erscheinen als mehrtägige Einträge im Kalender und in der Morgenansicht, und die Stunden samt Schultasche entfallen dann.
+
+**Bewegliche Ferientage, Brückentage, Kita-Schließtage** legt jede Schule oder Kita selbst fest, deshalb stehen sie in keiner Datenquelle. Lege sie als ganztägigen Termin an und hake „Kein Unterricht oder Kita zu“ an
+(mit den betroffenen Personen oder ohne Angabe für alle). Dann entfallen an diesen Tagen Stundenplan und Schultasche in der Morgenansicht.
+Nur zum Testen, nie produktiv: `HOLIDAYS_API_BASE`.
+
+## Live-Aktualisierung
+
+Geöffnete Seiten (Display, Handys) aktualisieren sich nach etwa einer Sekunde von selbst, sobald irgendwo etwas gespeichert wurde. Zur Sicherheit lädt jede Seite zusätzlich alle 60 Sekunden nach.
+Offene Formulare werden dabei nicht gestört. Der Proxy muss Server-Sent Events durchreichen, die mitgelieferte Caddy-Konfiguration tut das.
+
 ## Morgenansicht
 
 Für das Wandtablet im Querformat: Eine Spalte pro Person (auch Eltern), dazu „Familie“ für Termine ohne Person, Feiertage und allgemeine Morgenaufgaben.

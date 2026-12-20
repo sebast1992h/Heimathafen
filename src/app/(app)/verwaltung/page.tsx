@@ -6,6 +6,8 @@ import { NotifySettings } from "@/components/NotifySettings";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { getMorningSettings } from "@/lib/morning";
+import { getSetting } from "@/lib/settings";
+import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
 import { ChoreForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { BringSection } from "@/components/BringSection";
 import { GoogleSection } from "@/components/GoogleSection";
@@ -28,6 +30,8 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
   const vs = getViewSettings();
   const ms = getMorningSettings();
+  const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
+  const schoolStatus = shErr ? "nicht geladen (wird erneut versucht)" : shAt && schoolHolidayRows("0000-01-01", "9999-12-31", vs.state).length ? "sichtbar" : "noch nicht geladen";
   const devices = getDb().select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, ctx.user.id)).all().map((s) => s.device ?? "Gerät");
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const who = (id: number | null) => ctx.people.find((p) => p.id === id)?.name ?? "Allgemein";
@@ -77,7 +81,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
       <div className="list">
         <div className="row-item">
           <span>{vs.weekMode === "rolling" ? `Wochenansicht rollierend (${vs.weekBack} zurück, heute, ${6 - vs.weekBack} voraus)` : "Wochenansicht Montag bis Sonntag"}</span>
-          <small className="hint">{STATES[vs.state]}{vs.showHolidays ? ", Feiertage sichtbar" : ", Feiertage aus"}</small>
+          <small className="hint">{STATES[vs.state]}{vs.showHolidays ? ", Feiertage sichtbar" : ", Feiertage aus"}{vs.showSchoolHolidays ? `, Schulferien ${schoolStatus}` : ", Schulferien aus"}</small>
           {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Ansicht und Feiertage" className="btn small"><ViewSettingsForm settings={vs} /></ModalButton></span>}
         </div>
       </div>

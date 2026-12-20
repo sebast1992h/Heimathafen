@@ -25,6 +25,7 @@
 	}
 
 	reverse_proxy heimathafen:3000 {
+		flush_interval -1 # Live-Aktualisierung (Server-Sent Events) sofort durchreichen
 		health_uri /api/health
 		health_interval 30s
 	}

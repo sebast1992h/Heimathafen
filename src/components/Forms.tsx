@@ -90,6 +90,9 @@ function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: Ev
         </select>
       </Field>}
       <Field label="Ort (optional)"><input name="location" defaultValue={ev?.location ?? ""} /></Field>
+      {!google && allDay && (
+        <label className="check"><input type="checkbox" name="noSchool" defaultChecked={ev?.noSchool ?? false} /> Kein Unterricht oder Kita zu (Stundenplan und Schultasche entfallen). Für bewegliche Ferientage, Brückentage, Schließtage.</label>
+      )}
       {!google && !(allDay) && (
         <Field label="Erinnerung" hint="Standard ist die Einstellung der jeweiligen Person (Verwaltung → Benachrichtigungen).">
           <select name="remindMin" defaultValue={ev?.remindMin == null ? "" : ev.remindMin === -1 ? "none" : String(ev.remindMin)}>
@@ -317,12 +320,14 @@ export function ViewSettingsForm({ settings }: { settings: ViewSettings }) {
           <b>{back === 0 ? "Ab heute" : `${back} ${back === 1 ? "Tag" : "Tage"} zurück`} · heute · {6 - back} {6 - back === 1 ? "Tag" : "Tage"} voraus</b>
         </Field>
       )}
-      <Field label="Bundesland für Feiertage">
+      <Field label="Bundesland für Feiertage und Schulferien">
         <select name="state" defaultValue={settings.state}>
           {Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </Field>
       <label className="check"><input type="checkbox" name="showHolidays" defaultChecked={settings.showHolidays} /> Feiertage im Kalender anzeigen</label>
+      <label className="check"><input type="checkbox" name="showSchoolHolidays" defaultChecked={settings.showSchoolHolidays} /> Schulferien des Bundeslands anzeigen</label>
+      <small className="hint">Die Ferientermine kommen von openholidaysapi.org und werden auf dem Server gespeichert. Ohne schulpflichtige Kinder einfach ausschalten.</small>
     </ActionForm>
   );
 }

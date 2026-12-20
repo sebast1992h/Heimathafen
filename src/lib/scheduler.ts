@@ -1,6 +1,11 @@
 import { syncAllBring } from "./bring-sync";
 import { syncAll } from "./google";
 import { runReminders } from "./reminder-run";
+import { ensureSchoolHolidays } from "./school-holidays";
+import { getViewSettings } from "./view-settings";
+import { getDb } from "@/db";
+import { families } from "@/db/schema";
+import { nowIn } from "./dates";
 
 const g = globalThis as unknown as { __hhScheduler?: boolean };
 
@@ -26,4 +31,14 @@ export function startScheduler() {
     remind();
     setInterval(remind, tick);
   }, Math.min(10_000, tick));
+  // Schulferien: täglich prüfen, ob die gespeicherten Termine neu geladen werden müssen (höchstens wöchentlich)
+  const ferien = async () => {
+    const vs = getViewSettings();
+    if (!vs.showSchoolHolidays) return;
+    const fam = getDb().select().from(families).get();
+    if (!fam) return;
+    await ensureSchoolHolidays(vs.state, nowIn(fam.timezone).date);
+  };
+  const runFerien = () => ferien().catch((e) => console.error("Schulferien laden fehlgeschlagen:", e));
+  setTimeout(() => { runFerien(); setInterval(runFerien, 6 * 3_600_000); }, 40_000);
 }

@@ -7,7 +7,8 @@ import { ChoreCard } from "@/components/ChoreCard";
 import { MorningEnd, MorningWatcher, PackItem } from "@/components/MorningParts";
 import { requireCtx } from "@/lib/auth";
 import { colorVars } from "@/lib/colors";
-import { holidayItems, loadCalItems } from "@/lib/calendar-items";
+import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
+import { holidaysBetween } from "@/lib/holidays";
 import { dowLabel, fmtDM, isoWeekday, nowIn } from "@/lib/dates";
 import { clothingHint, getMorningSettings, packItems, weatherInfo } from "@/lib/morning";
 import { choreActiveOn, occursOn } from "@/lib/rules";
@@ -29,7 +30,11 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const db = getDb();
 
   const weather = set.lat !== null && set.lon !== null ? await getWeather(set.lat, set.lon, ctx.tz) : null;
-  const events = [...loadCalItems(ctx, today, today).filter((e) => occursOn(e, today)), ...(vs.showHolidays ? holidayItems(today, today, vs.state) : [])].sort(byStart);
+  const own = loadCalItems(ctx, today, today).filter((e) => occursOn(e, today));
+  const events = [...own, ...allHolidayItems(today, today, vs)].sort(byStart);
+  // Kein Unterricht: Feiertag, Schulferien oder ein Termin mit „Kein Unterricht“ (gilt für die genannten Personen, sonst für alle)
+  const groupOff = holidaysBetween(today, today, vs.state)[0]?.name ?? events.find((e) => e.schoolHoliday)?.title ?? null;
+  const offReason = (pid: number) => groupOff ?? own.find((e) => e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(pid)))?.title ?? null;
 
   const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
   const morning = all.filter((c) => c.active && c.timeOfDay === "morning" && choreActiveOn(c, today));
@@ -67,22 +72,24 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           const mine = events.filter((e) => e.personIds.includes(p.id));
           const todo = morning.filter((c) => c.assigneeId === p.id);
           const les = lessons.filter((l) => l.personId === p.id).sort((a, b) => a.startTime.localeCompare(b.startTime));
-          const pack = packItems(les);
+          const off = les.length ? offReason(p.id) : null;
+          const pack = off ? [] : packItems(les);
           const packed = new Set(checks.filter((c) => c.personId === p.id).map((c) => c.item));
           const done = todo.filter((c) => stateOf(c.id) !== "open").length;
           return (
             <section className="mcol" key={p.id} style={colorVars(p.colorKey)} data-person={p.name}>
               <div className="colhead"><Avatar p={p} size="md" /><span>{p.name}</span>{todo.length > 0 && <small>{done}/{todo.length}</small>}</div>
-              {les.length > 0 && <div className="msect first">🏫 Schule ab {les[0].startTime}</div>}
+              {les.length > 0 && !off && <div className="msect first">🏫 Schule ab {les[0].startTime}</div>}
+              {off && <div className="msect first">🏖️ Keine Schule: {off}</div>}
               {mine.length > 0 && <div className="msect">📅 Termine</div>}
               {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
               {todo.length > 0 && <div className="msect">☀️ Morgens</div>}
               {todo.map((c) => <ChoreCard key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={today} sub={c.points ? `+${c.points}` : ""} state={stateOf(c.id) as "open" | "pending" | "done"} disabled={false} />)}
-              {les.length > 0 && <div className="msect">📚 Heute in der Schule</div>}
-              {les.map((l) => <div className="mles" key={l.id}><span>{l.emoji}</span><b>{l.subject}</b><small>{l.startTime}{l.room ? ` · ${l.room}` : ""}</small></div>)}
+              {les.length > 0 && !off && <div className="msect">📚 Heute in der Schule</div>}
+              {(off ? [] : les).map((l) => <div className="mles" key={l.id}><span>{l.emoji}</span><b>{l.subject}</b><small>{l.startTime}{l.room ? ` · ${l.room}` : ""}</small></div>)}
               {pack.length > 0 && <div className="msect">🎒 Schultasche</div>}
               {pack.map((it) => <PackItem key={it} personId={p.id} date={today} item={it} done={packed.has(it)} disabled={false} />)}
-              {mine.length + todo.length + les.length === 0 && <p className="hint">Heute nichts Besonderes</p>}
+              {mine.length + todo.length + (off ? 0 : les.length) === 0 && !off && <p className="hint">Heute nichts Besonderes</p>}
             </section>
           );
         })}
@@ -90,7 +97,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           <section className="mcol" style={colorVars("grey")} data-person="Familie">
             <div className="colhead"><span>👨‍👩‍👧 Familie</span></div>
             {familyEvents.length > 0 && <div className="msect">📅 Termine</div>}
-            {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.holiday ? "Feiertag" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+            {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.schoolHoliday ? "Schulferien" : e.holiday ? "Feiertag" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
             {familyChores.length > 0 && <div className="msect">☀️ Morgens</div>}
             {familyChores.map((c) => <ChoreCard key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={today} sub={c.points ? `+${c.points}` : ""} state={stateOf(c.id) as "open" | "pending" | "done"} disabled={false} />)}
           </section>

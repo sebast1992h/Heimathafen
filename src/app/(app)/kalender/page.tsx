@@ -3,7 +3,7 @@ import { EventSearch } from "@/components/EventSearch";
 import { MonthGrid } from "@/components/MonthGrid";
 import { TimeGrid } from "@/components/TimeGrid";
 import { requireCtx } from "@/lib/auth";
-import { holidayItems, loadCalItems } from "@/lib/calendar-items";
+import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { addDays, addMonths, dowLabel, fmtDM, isDate, isoWeek, monthGrid, monthLabel, nowIn, toMin, weekDays, weekStart } from "@/lib/dates";
 import { getViewSettings } from "@/lib/view-settings";
 
@@ -28,7 +28,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   const from = days[0], to = days[days.length - 1];
 
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
-  const items = [...loadCalItems(ctx, from, to), ...(set.showHolidays ? holidayItems(from, to, set.state) : [])];
+  const items = [...loadCalItems(ctx, from, to), ...allHolidayItems(from, to, set)];
   const rows = items.filter((e) => ctx.filterId === null || e.personIds.length === 0 || e.personIds.includes(ctx.filterId));
 
   const href = (v: View, d: string) => `?v=${v}&d=${d}`;
