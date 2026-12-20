@@ -71,6 +71,13 @@
       "when": 1797796660852,
       "tag": "0009_stundenplan_listen",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797798089675,
+      "tag": "0010_erinnerungen",
+      "breakpoints": true
     }
   ]
 }

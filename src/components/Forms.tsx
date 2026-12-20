@@ -89,6 +89,21 @@ function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: Ev
         </select>
       </Field>}
       <Field label="Ort (optional)"><input name="location" defaultValue={ev?.location ?? ""} /></Field>
+      {!google && !(allDay) && (
+        <Field label="Erinnerung" hint="Standard ist die Einstellung der jeweiligen Person (Verwaltung → Benachrichtigungen).">
+          <select name="remindMin" defaultValue={ev?.remindMin == null ? "" : ev.remindMin === -1 ? "none" : String(ev.remindMin)}>
+            <option value="">Standard</option>
+            <option value="none">Keine Erinnerung</option>
+            <option value="0">Bei Beginn</option>
+            <option value="5">5 Minuten vorher</option>
+            <option value="15">15 Minuten vorher</option>
+            <option value="30">30 Minuten vorher</option>
+            <option value="60">1 Stunde vorher</option>
+            <option value="120">2 Stunden vorher</option>
+            <option value="1440">1 Tag vorher</option>
+          </select>
+        </Field>
+      )}
     </ActionForm>
   );
 }
@@ -148,6 +163,7 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
         </Field>
       )}
       <Field label="Geschätzte Zeit" as="div" hint="Optional. Die Summe pro Person und Tag wird in der Aufgabenansicht gezeigt."><MinutesInput name="estimateMinutes" defaultValue={chore?.estimateMinutes ?? null} /></Field>
+      <Field label="Erinnerung um (optional)" hint="Die Person bekommt zu dieser Uhrzeit eine Meldung, wenn die Aufgabe dann noch offen ist. Nur bei Aufgaben für eine Person."><input type="time" name="remindTime" defaultValue={chore?.remindTime ?? ""} /></Field>
       <Field label="Punkte" as="div" hint="So viele Punkte gibt es, wenn die Aufgabe erledigt und freigegeben ist."><PointsInput name="points" defaultValue={chore?.points ?? 1} /></Field>
       <label className="check"><input type="checkbox" name="needsApproval" defaultChecked={chore?.needsApproval ?? true} /> Eltern müssen freigeben</label>
     </ActionForm>

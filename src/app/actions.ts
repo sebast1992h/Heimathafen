@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, inArray, max, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   bringAccounts, bringLinks, calendarSources, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, timetable, users,
@@ -19,6 +19,8 @@ import { buildGoogleEvent, composeTitle } from "@/lib/gcal-write";
 import { storeAvatar } from "@/lib/images";
 import { addDays, isDate, isTime, nowIn, toMin } from "@/lib/dates";
 import { parseMinutes } from "@/lib/backlog";
+import { notify, pushToUser, vapid } from "@/lib/push";
+import { notifications, pushSubscriptions } from "@/db/schema";
 import { loadCalItems, holidayItems } from "@/lib/calendar-items";
 import { isState } from "@/lib/holidays";
 import { clampBack, getViewSettings } from "@/lib/view-settings";
@@ -197,6 +199,14 @@ export async function deleteUser(id: number): Promise<Result> {
 }
 
 // ============ Termine ============
+/** "" = Standard der Person (null), "none" = keine (-1), sonst Minuten vorher. */
+function parseRemind(v: string): number | null {
+  if (v === "none") return -1;
+  if (v === "") return null;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 0 && n <= 2880 ? n : null;
+}
+
 export async function saveEvent(fd: FormData): Promise<Result> {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
@@ -249,6 +259,7 @@ export async function saveEvent(fd: FormData): Promise<Result> {
   const values = {
     title, emoji: str(fd, "emoji") || null, personId: ids[0] ?? null, personIds: ids.join(","), date, endDate, startTime, endTime, allDay, repeat,
     location: str(fd, "location") || null,
+    remindMin: parseRemind(str(fd, "remindMin")),
   };
   if (id) db.update(events).set(values).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
   else db.insert(events).values({ ...values, familyId: ctx.family.id, createdBy: ctx.user.id }).run();
@@ -311,6 +322,7 @@ export async function saveChore(fd: FormData): Promise<Result> {
   const values = {
     title, emoji: str(fd, "emoji") || null, assigneeId, days, timeOfDay, points, onceDate: once ? onceDate : null,
     estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
+    remindTime: assigneeId && isTime(str(fd, "remindTime")) ? str(fd, "remindTime") : null,
     needsApproval: fd.get("needsApproval") === "on",
   };
   if (id) {
@@ -440,7 +452,7 @@ export async function toggleChore(choreId: number, date: string, asUserId?: numb
     const pointsUserId = chore.assigneeId ?? as ?? ctx.filterId ?? null;
     // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
     const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
-    db.transaction((tx) => {
+    const created = db.transaction((tx) => {
       const c = tx.insert(choreCompletions).values({
         choreId, date, doneBy: as ?? ctx.filterId ?? chore.assigneeId ?? null, pointsUserId, points: chore.points,
         status: approved ? "approved" : "pending", approvedBy: approved ? ctx.user.id : null,
@@ -450,7 +462,12 @@ export async function toggleChore(choreId: number, date: string, asUserId?: numb
           userId: pointsUserId, delta: chore.points, reason: `${chore.emoji ?? ""} ${chore.title}`.trim(),
           refType: "completion", refId: c.id,
         }).run();
+      return c;
     });
+    if (!approved) {
+      const who = ctx.people.find((p) => p.id === (created.pointsUserId ?? created.doneBy))?.name ?? "Jemand";
+      await tellParents(ctx, `approval:${created.id}`, "Freigabe wartet", `${who}: ${`${chore.emoji ?? ""} ${chore.title}`.trim()}${chore.points ? ` (+${chore.points})` : ""}`, "/aufgaben");
+    }
   }
   refresh();
   return ok;
@@ -472,6 +489,9 @@ export async function approveCompletion(id: number): Promise<Result> {
         refType: "completion", refId: id,
       }).run();
   });
+  const kid = c.pointsUserId ? ctx.people.find((p) => p.id === c.pointsUserId) : undefined;
+  if (kid?.email)
+    await notify([{ familyId: ctx.family.id, userId: kid.id, kind: "approved", title: "Freigegeben 🎉", body: `${`${chore.emoji ?? ""} ${chore.title}`.trim()}${c.points ? ` · +${c.points} Punkte` : ""}`, url: "/schaetze", dedupeKey: `approved:${id}` }]);
   refresh();
   return ok;
 }
@@ -517,7 +537,9 @@ export async function requestRedemption(rewardId: number, fd: FormData): Promise
   const reward = db.select().from(rewards)
     .where(and(eq(rewards.id, rewardId), eq(rewards.familyId, ctx.family.id), eq(rewards.active, true))).get();
   if (!reward) return fail("Diesen Schatz gibt es nicht mehr.");
-  db.insert(redemptions).values({ rewardId, userId, cost: reward.cost }).run();
+  const red = db.insert(redemptions).values({ rewardId, userId, cost: reward.cost }).returning().get();
+  const kid = ctx.people.find((p) => p.id === userId)?.name ?? "Jemand";
+  await tellParents(ctx, `redemption:${red.id}`, "Schatz-Anfrage", `${kid} möchte ${`${reward.emoji ?? ""} ${reward.title}`.trim()} einlösen (${reward.cost} ${reward.cost === 1 ? "Punkt" : "Punkte"})`, "/schaetze");
   refresh();
   return ok;
 }
@@ -936,6 +958,65 @@ export async function deleteLesson(id: number): Promise<Result> {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().delete(timetable).where(and(eq(timetable.id, id), eq(timetable.familyId, ctx.family.id))).run();
+  refresh();
+  return ok;
+}
+
+// ============ Erinnerungen und Push ============
+/** Meldung an alle Eltern (mit Anmeldung), die Freigaben und Anfragen sehen wollen. */
+async function tellParents(ctx: Awaited<ReturnType<typeof needLogin>>, key: string, title: string, body: string, url: string) {
+  const parents = ctx.people.filter((p) => p.role !== "child" && p.email && p.remApprovals);
+  await notify(parents.map((p) => ({ familyId: ctx.family.id, userId: p.id, kind: key.split(":")[0], title, body, url, dedupeKey: key })));
+}
+
+export async function saveNotifyPrefs(fd: FormData): Promise<Result> {
+  const ctx = await needLogin();
+  const min = Math.round(Number(fd.get("remEventMin")));
+  const remEventMin = Number.isFinite(min) && min >= 0 && min <= 2880 ? min : 30;
+  getDb().update(users).set({ remEventMin, remApprovals: fd.get("remApprovals") === "on" }).where(eq(users.id, ctx.user.id)).run();
+  refresh();
+  return ok;
+}
+
+/** Dieses Gerät für Push anmelden (Daten kommen aus dem Browser: PushSubscription.toJSON()). */
+export async function savePushSubscription(sub: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }, device: string): Promise<Result> {
+  const ctx = await needLogin();
+  const endpoint = String(sub.endpoint ?? ""), p256dh = String(sub.keys?.p256dh ?? ""), auth = String(sub.keys?.auth ?? "");
+  if (!/^https:\/\//.test(endpoint) || !p256dh || !auth) return fail("Das Gerät hat keine gültige Push-Anmeldung geliefert.");
+  const db = getDb();
+  db.insert(pushSubscriptions).values({ userId: ctx.user.id, endpoint, p256dh, auth, device: device.slice(0, 120) })
+    .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: { userId: ctx.user.id, p256dh, auth, device: device.slice(0, 120) } }).run();
+  refresh();
+  return ok;
+}
+
+export async function removePushSubscription(endpoint: string): Promise<Result> {
+  const ctx = await needLogin();
+  getDb().delete(pushSubscriptions).where(and(eq(pushSubscriptions.endpoint, endpoint), eq(pushSubscriptions.userId, ctx.user.id))).run();
+  refresh();
+  return ok;
+}
+
+/** Öffentlicher VAPID-Schlüssel für die Anmeldung im Browser. */
+export async function getPushKey(): Promise<string> {
+  await needLogin();
+  return vapid().publicKey;
+}
+
+export async function sendTestPush(): Promise<Result> {
+  const ctx = await needLogin();
+  const n = await pushToUser(ctx.user.id, { title: "Heimathafen", body: "Die Benachrichtigungen funktionieren. 🎉", url: "/verwaltung", tag: "test" });
+  if (n === 0) return fail("Für dich ist noch kein Gerät angemeldet. Bitte zuerst „Auf diesem Gerät aktivieren“ antippen.");
+  return ok;
+}
+
+export async function markNotificationsRead(ids?: number[]): Promise<Result> {
+  const ctx = await needLogin();
+  const db = getDb();
+  const where = ids?.length
+    ? and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt), inArray(notifications.id, ids))
+    : and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt));
+  db.update(notifications).set({ readAt: Date.now() }).where(where).run();
   refresh();
   return ok;
 }

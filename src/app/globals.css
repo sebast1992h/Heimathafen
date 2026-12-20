@@ -450,3 +450,15 @@ a.btn { text-decoration: none; }
 .rollprev span { text-align: center; font-size: .75rem; font-weight: 800; padding: .35rem 0; border-radius: .6rem; background: var(--side); }
 .rollprev span.past { opacity: .5; }
 .rollprev span.now { background: var(--blue); color: #fff; }
+
+/* Meldungen */
+.bell { position: relative; }
+.bellcnt { position: absolute; top: -.2rem; right: -.2rem; background: #d93025; color: #fff; font-style: normal; font-size: .7rem; font-weight: 800; border-radius: 999px; min-width: 1.15rem; height: 1.15rem; display: grid; place-items: center; padding: 0 .2rem; }
+.notes { display: grid; gap: .4rem; max-height: 60vh; overflow: auto; }
+.note { display: flex; gap: .7rem; align-items: center; text-align: left; border: 0; background: var(--side); border-radius: 1rem; padding: .6rem .9rem; font: inherit; color: var(--ink); cursor: pointer; }
+.note.unread { background: #eef3ff; box-shadow: inset 4px 0 0 var(--blue); }
+.note .ni { font-size: 1.4rem; }
+.note .nt { display: grid; flex: 1; min-width: 0; }
+.note .nt small { opacity: .7; font-weight: 600; }
+.note .nw { opacity: .55; white-space: nowrap; }
+.notifybox { display: grid; gap: .8rem; }

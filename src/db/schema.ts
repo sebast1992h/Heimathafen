@@ -25,6 +25,8 @@ export const users = sqliteTable("users", {
   pinHash: text("pin_hash"),
   photoName: text("photo_name"), // Profilfoto (Dateiname im Bilderordner)
   aliases: text("aliases"), // weitere Namen, unter denen die Person im Google-Kalender vorkommt
+  remEventMin: integer("rem_event_min").notNull().default(30), // Termine: so viele Minuten vorher erinnern, 0 = aus
+  remApprovals: integer("rem_approvals", { mode: "boolean" }).notNull().default(true), // Eltern: Freigaben und Schatz-Anfragen melden
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
 });
@@ -54,6 +56,7 @@ export const events = sqliteTable("events", {
     .default("none"),
   location: text("location"),
   createdBy: integer("created_by"),
+  remindMin: integer("remind_min"), // leer = Standard der Person, -1 = keine Erinnerung, sonst Minuten vorher (0 = bei Beginn)
 });
 
 export const chores = sqliteTable("chores", {
@@ -70,6 +73,7 @@ export const chores = sqliteTable("chores", {
   startsOn: text("starts_on").notNull(),
   onceDate: text("once_date"), // gesetzt = einmalige Aufgabe an genau diesem Tag
   estimateMinutes: integer("estimate_minutes"), // geschätzte Dauer, optional
+  remindTime: text("remind_time"), // "HH:MM": erinnert die Person, wenn die Aufgabe dann noch offen ist
   backlog: integer("backlog", { mode: "boolean" }).notNull().default(false), // true = ohne Tag im Backlog (nur Eltern)
   sortOrder: integer("sort_order").notNull().default(0), // Reihenfolge im Backlog (per Ziehen)
   candidateIds: text("candidate_ids").notNull().default(""), // Backlog: mögliche Personen "1,3", entschieden wird beim Zuweisen
@@ -301,3 +305,33 @@ export const timetable = sqliteTable("timetable", {
   note: text("note"),
 });
 export type Lesson = typeof timetable.$inferSelect;
+
+// Benachrichtigungen: erst als Eintrag in der App (Glocke), zusätzlich als Push auf angemeldete Geräte
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    userId: integer("user_id").notNull(),
+    kind: text("kind").notNull(), // event, chore, approval, approved, redemption, test
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    url: text("url").notNull().default("/"),
+    dedupeKey: text("dedupe_key").notNull(), // verhindert doppelte Erinnerungen für dasselbe Ereignis
+    createdAt: createdAt(),
+    readAt: integer("read_at"),
+    pushedAt: integer("pushed_at"),
+  },
+  (t) => [uniqueIndex("notification_unique").on(t.userId, t.dedupeKey), index("notification_user").on(t.userId, t.createdAt)],
+);
+
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  id: pk(),
+  userId: integer("user_id").notNull(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  device: text("device"),
+  createdAt: createdAt(),
+});
+export type NotificationRow = typeof notifications.$inferSelect;

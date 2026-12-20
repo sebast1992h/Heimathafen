@@ -10,6 +10,8 @@ export const DAY_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 export const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 export const isTime = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
+/** Tage seit 1970 (für Wanduhr-Rechnungen). */
+export const dayIndex = (d: string) => Math.round(toUTC(d) / DAY);
 export const addDays = (d: string, n: number) => fromUTC(toUTC(d) + n * DAY);
 export function isoWeekday(d: string): number {
   const w = new Date(toUTC(d)).getUTCDay();

@@ -188,3 +188,17 @@ Bilderrahmen, PWA und Erinnerungen (brauchen HTTPS), Stundenplan, Geschenklisten
 
 Hinweis HTTPS: Über reines HTTP im Heimnetz funktioniert die Web-App, aber „Zum Home-Bildschirm“ als echte PWA und
 Push-Nachrichten auf dem iPhone brauchen HTTPS. Das richten wir in Phase 9 ein.
+
+## Benachrichtigungen (Erinnerungen und Push)
+
+**Glocke (🔔):** Meldungen erscheinen immer in der App, auch ohne HTTPS. Ausgelöst werden sie durch
+Termin-Erinnerungen (Standard 30 Minuten vorher, pro Person unter *Verwaltung → Benachrichtigungen* und pro Termin einstellbar),
+Aufgaben-Erinnerungen („Erinnerung um“ an der Aufgabe, nur solange sie offen ist), wartende Freigaben und Schatz-Anfragen (Eltern) sowie
+die Freigabe einer Aufgabe (Kind). Jede Meldung kommt pro Ereignis genau einmal.
+
+**Push aufs Handy:** Browser erlauben Push nur über **HTTPS** (oder `localhost`). Für das iPhone zusätzlich: Heimathafen in Safari öffnen →
+Teilen → *Zum Home-Bildschirm*, die App von dort starten und dann unter *Verwaltung → Benachrichtigungen* „Auf diesem Gerät aktivieren“ antippen (iOS 16.4 oder neuer).
+Mögliche HTTPS-Wege im Heimnetz: `tailscale serve`, ein Caddy-Reverse-Proxy mit eigener Domain, oder mkcert (Zertifikat auf jedem Gerät installieren).
+Die Push-Schlüssel (VAPID) werden beim ersten Gebrauch erzeugt; der private Schlüssel liegt verschlüsselt in der Datenbank.
+
+Nur für Tests, **nie produktiv setzen:** `PUSH_MOCK_FILE` (statt zu senden in eine Datei schreiben), `REMINDER_TICK_MS` (Prüfintervall).

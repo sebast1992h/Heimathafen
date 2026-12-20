@@ -1,5 +1,6 @@
 import { syncAllBring } from "./bring-sync";
 import { syncAll } from "./google";
+import { runReminders } from "./reminder-run";
 
 const g = globalThis as unknown as { __hhScheduler?: boolean };
 
@@ -18,4 +19,11 @@ export function startScheduler() {
     bring();
     setInterval(bring, 60_000);
   }, 25_000);
+  // Erinnerungen: alle 30 Sekunden prüfen, was fällig ist
+  const tick = Number(process.env.REMINDER_TICK_MS) || 30_000;
+  const remind = () => runReminders().catch((e) => console.error("Erinnerungen fehlgeschlagen:", e));
+  setTimeout(() => {
+    remind();
+    setInterval(remind, tick);
+  }, Math.min(10_000, tick));
 }

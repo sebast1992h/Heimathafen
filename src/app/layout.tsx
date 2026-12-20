@@ -9,6 +9,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Heimathafen",
   description: "Der Familienplaner für Kalender, Aufgaben und Schätze.",
+  icons: { icon: "/icon/192", apple: "/icon/180" },
+  appleWebApp: { capable: true, title: "Heimathafen", statusBarStyle: "default" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 

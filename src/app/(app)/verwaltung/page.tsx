@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { chores } from "@/db/schema";
+import { chores, pushSubscriptions } from "@/db/schema";
+import { NotifySettings } from "@/components/NotifySettings";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { ChoreForm, UserForm, ViewSettingsForm } from "@/components/Forms";
@@ -24,6 +25,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   const today = nowIn(ctx.tz).date;
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
   const vs = getViewSettings();
+  const devices = getDb().select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, ctx.user.id)).all().map((s) => s.device ?? "Gerät");
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const who = (id: number | null) => ctx.people.find((p) => p.id === id)?.name ?? "Allgemein";
 
@@ -75,6 +77,11 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
           <small className="hint">{STATES[vs.state]}{vs.showHolidays ? ", Feiertage sichtbar" : ", Feiertage aus"}</small>
           {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Ansicht und Feiertage" className="btn small"><ViewSettingsForm settings={vs} /></ModalButton></span>}
         </div>
+      </div>
+
+      <h2 className="h3">Benachrichtigungen</h2>
+      <div className="list">
+        <NotifySettings remEventMin={ctx.user.remEventMin} remApprovals={ctx.user.remApprovals} isParent={ctx.user.role !== "child"} devices={devices} />
       </div>
 
       <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />

@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { AutoRefresh, Clock, Fab, LockButton, Nav, PersonFilter } from "@/components/Shell";
 import { BirthdayStrip } from "@/components/BirthdayStrip";
+import { NotifyBell } from "@/components/NotifyBell";
+import { getDb } from "@/db";
+import { notifications } from "@/db/schema";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { TargetsProvider } from "@/components/TargetsContext";
 import { requireCtx } from "@/lib/auth";
 import { getWriteTargets } from "@/lib/google";
@@ -16,6 +20,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName, role: p.role }));
   const birthdays = getUpcomingBirthdays(ctx.family.id, now.date);
   const wt = getWriteTargets(ctx.family.id);
+  const notes = getDb().select().from(notifications).where(eq(notifications.userId, ctx.user.id)).orderBy(desc(notifications.createdAt)).limit(25).all();
+  const unread = Number(getDb().select({ n: sql<number>`count(*)` }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))).get()?.n ?? 0);
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
@@ -28,6 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <BirthdayStrip birthdays={birthdays} />
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
+        <NotifyBell unread={unread} items={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, url: n.url, kind: n.kind, at: n.createdAt, read: n.readAt !== null }))} />
         <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
       </header>
       <main className="page">
