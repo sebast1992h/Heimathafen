@@ -443,3 +443,10 @@ a.btn { text-decoration: none; }
 .irow.drop-before { box-shadow: 0 -3px 0 0 var(--blue); }
 .irow.drop-after { box-shadow: 0 3px 0 0 var(--blue); }
 .hiddenchip { font-size: .8rem; font-weight: 700; opacity: .7; }
+
+/* Rollierende Woche: Regler */
+.field input[type=range] { width: 100%; accent-color: var(--blue); }
+.rollprev { display: grid; grid-template-columns: repeat(7, 1fr); gap: .25rem; margin: .3rem 0; }
+.rollprev span { text-align: center; font-size: .75rem; font-weight: 800; padding: .35rem 0; border-radius: .6rem; background: var(--side); }
+.rollprev span.past { opacity: .5; }
+.rollprev span.now { background: var(--blue); color: #fff; }

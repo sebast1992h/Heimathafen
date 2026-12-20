@@ -23,7 +23,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   const rolling = set.weekMode === "rolling";
   const days =
     view === "day" ? [anchor]
-    : view === "week" ? weekDays(anchor, rolling)
+    : view === "week" ? weekDays(anchor, rolling, set.weekBack)
     : monthGrid(anchor).flat();
   const from = days[0], to = days[days.length - 1];
 
@@ -33,7 +33,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
 
   const href = (v: View, d: string) => `?v=${v}&d=${d}`;
   const step = (n: number) => (view === "day" ? addDays(anchor, n) : view === "week" ? addDays(anchor, 7 * n) : addMonths(anchor, n));
-  const first = (d: string) => (rolling ? d : weekStart(d));
+  const first = (d: string) => (rolling ? addDays(d, -set.weekBack) : weekStart(d));
   const range = (d: string) => `${fmtDM(first(d))} – ${fmtDM(addDays(first(d), 6))}`;
 
   return (

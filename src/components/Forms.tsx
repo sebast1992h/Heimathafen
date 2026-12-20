@@ -279,14 +279,27 @@ export function RedeemForm({ rewardId, people, defaultPerson }: { rewardId: numb
 
 /** Zentrale Ansicht: Wochenansicht, Feiertage. */
 export function ViewSettingsForm({ settings }: { settings: ViewSettings }) {
+  const [mode, setMode] = useState(settings.weekMode);
+  const [back, setBack] = useState(settings.weekBack);
   return (
     <ActionForm action={saveViewSettings} submitLabel="Speichern">
-      <Field label="Wochenansicht im Kalender" as="div" hint="Rollierend beginnt die Woche immer am gewählten Tag (standardmäßig heute) und zeigt die nächsten 7 Tage.">
+      <Field label="Wochenansicht im Kalender" as="div" hint="Immer 7 Tage. Rollierend verschiebt sich die Woche mit dem Datum statt bei Montag zu beginnen.">
         <div className="chips">
-          <label className="opt"><input type="radio" name="weekMode" value="calendar" defaultChecked={settings.weekMode === "calendar"} />Montag bis Sonntag</label>
-          <label className="opt"><input type="radio" name="weekMode" value="rolling" defaultChecked={settings.weekMode === "rolling"} />Rollierend ab heute</label>
+          <label className="opt"><input type="radio" name="weekMode" value="calendar" checked={mode === "calendar"} onChange={() => setMode("calendar")} />Montag bis Sonntag</label>
+          <label className="opt"><input type="radio" name="weekMode" value="rolling" checked={mode === "rolling"} onChange={() => setMode("rolling")} />Rollierend</label>
         </div>
       </Field>
+      {mode === "rolling" && (
+        <Field label="Rollierend: Tage vor und nach heute" as="div" hint="Der Regler bestimmt, wie viele vergangene Tage links von heute stehen. Die übrigen Tage der 7 liegen nach heute.">
+          <input type="range" name="weekBack" min={0} max={6} step={1} value={back} onChange={(e) => setBack(Number(e.target.value))} aria-label="Tage vor heute" aria-valuetext={`${back} Tage zurück, ${6 - back} Tage voraus`} />
+          <div className="rollprev" aria-hidden>
+            {Array.from({ length: 7 }, (_, i) => (
+              <span key={i} className={i < back ? "past" : i === back ? "now" : ""}>{i === back ? "heute" : i < back ? `−${back - i}` : `+${i - back}`}</span>
+            ))}
+          </div>
+          <b>{back === 0 ? "Ab heute" : `${back} ${back === 1 ? "Tag" : "Tage"} zurück`} · heute · {6 - back} {6 - back === 1 ? "Tag" : "Tage"} voraus</b>
+        </Field>
+      )}
       <Field label="Bundesland für Feiertage">
         <select name="state" defaultValue={settings.state}>
           {Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

@@ -21,7 +21,7 @@ import { addDays, isDate, isTime, nowIn, toMin } from "@/lib/dates";
 import { parseMinutes } from "@/lib/backlog";
 import { loadCalItems, holidayItems } from "@/lib/calendar-items";
 import { isState } from "@/lib/holidays";
-import { getViewSettings } from "@/lib/view-settings";
+import { clampBack, getViewSettings } from "@/lib/view-settings";
 import { occursOn } from "@/lib/rules";
 import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
 import { setSetting } from "@/lib/settings";
@@ -857,6 +857,7 @@ export async function saveViewSettings(fd: FormData): Promise<Result> {
   const state = str(fd, "state");
   if (!isState(state)) return fail("Bitte ein Bundesland wählen.");
   setSetting("week_mode", str(fd, "weekMode") === "rolling" ? "rolling" : "calendar");
+  setSetting("week_back", String(clampBack(fd.get("weekBack"))));
   setSetting("holiday_state", state);
   setSetting("show_holidays", fd.get("showHolidays") === "on" ? "1" : "0");
   refresh();

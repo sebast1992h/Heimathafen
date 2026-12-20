@@ -71,7 +71,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
       <h2 className="h3">Ansicht und Feiertage</h2>
       <div className="list">
         <div className="row-item">
-          <span>{vs.weekMode === "rolling" ? "Wochenansicht rollierend ab heute" : "Wochenansicht Montag bis Sonntag"}</span>
+          <span>{vs.weekMode === "rolling" ? `Wochenansicht rollierend (${vs.weekBack} zurück, heute, ${6 - vs.weekBack} voraus)` : "Wochenansicht Montag bis Sonntag"}</span>
           <small className="hint">{STATES[vs.state]}{vs.showHolidays ? ", Feiertage sichtbar" : ", Feiertage aus"}</small>
           {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Ansicht und Feiertage" className="btn small"><ViewSettingsForm settings={vs} /></ModalButton></span>}
         </div>

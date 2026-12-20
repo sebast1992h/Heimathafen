@@ -46,6 +46,12 @@ describe("Wochenansicht", () => {
     expect(weekDays("2026-12-20", false)[0]).toBe("2026-12-14"); // 20.12.2026 ist ein Sonntag
     expect(weekDays("2026-12-20", true)).toEqual(["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"]);
   });
+  it("rollierend mit Tagen zurück, immer 7 Tage", () => {
+    expect(weekDays("2026-12-20", true, 2)).toEqual(["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]);
+    expect(weekDays("2026-12-20", true, 6)[6]).toBe("2026-12-20");
+    expect(weekDays("2026-12-20", true, 6)).toHaveLength(7);
+    expect(weekDays("2026-12-20", false, 3)[0]).toBe("2026-12-14"); // Kalenderwoche ignoriert die Einstellung
+  });
   it("Überlappungen bekommen eine Gruppennummer", () => {
     const l = layoutDay([{ s: 60, e: 120 }, { s: 90, e: 150 }, { s: 300, e: 360 }]);
     expect(l.map((x) => [x.lane, x.lanes, x.cluster])).toEqual([[0, 2, 0], [1, 2, 0], [0, 1, 1]]);
