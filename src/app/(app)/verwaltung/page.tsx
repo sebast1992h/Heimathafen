@@ -18,7 +18,7 @@ const ROLE = { admin: "Admin", parent: "Elternteil", child: "Kind" } as const;
 export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ google?: string; google_error?: string }> }) {
   const ctx = await requireCtx();
   const q = await searchParams;
-  const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active);
+  const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active && !c.backlog);
   const today = nowIn(ctx.tz).date;
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));

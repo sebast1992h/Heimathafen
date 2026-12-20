@@ -370,3 +370,29 @@ a.btn { text-decoration: none; }
 .pring { display: inline-grid; flex: none; margin: .1rem; padding: .3rem; border-radius: 50%; --track: color-mix(in srgb, var(--strong) 32%, #fff);
   background: conic-gradient(var(--strong) calc(var(--p) * 1%), var(--track) 0); transition: --p .6s ease; }
 .pring .avatar { box-shadow: none; margin: 0; }
+
+/* ---------- Backlog ---------- */
+.tchip { display: inline-flex; align-items: center; background: rgba(0, 0, 0, .06); border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.bl-add { display: flex; gap: .6rem; padding: 0 1.5rem .8rem; }
+.bl-add input { flex: 1; min-width: 0; }
+.bl-undo { display: flex; align-items: center; gap: .8rem; margin: 0 1.5rem .6rem; padding: .6rem 1rem; background: #e7f6ec; border-radius: 1rem; font-weight: 700; }
+.bl-undo span { flex: 1; }
+.bl-filter { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: 0 1.5rem; }
+.bl-filter .pill { background: var(--side); padding: .35rem .8rem; }
+.bl-filter .pill.on { background: var(--pill); }
+.bl-filter select { margin-left: auto; width: auto; }
+.bl-sum { padding: .4rem 1.5rem 0; }
+.bl-row .em { font-size: 1.5rem; }
+.bl-row input[type=checkbox] { width: 1.3rem; height: 1.3rem; flex: none; }
+.bl-t { display: grid; flex: 1; min-width: 8rem; }
+.bl-who { display: flex; gap: .2rem; }
+.bl-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: .6rem; margin: 0 1.5rem 1rem; padding: .7rem 1rem; background: #fff; border-radius: 1.2rem; box-shadow: 0 4px 18px rgba(0, 0, 0, .18); font-weight: 800; }
+.bl-bar span { flex: 1; }
+.bl-names { margin: 0 0 1rem; padding-left: 1.1rem; font-weight: 700; }
+.bl-assign .field { margin-bottom: 1rem; }
+.bl-assign .opt.on { border-color: var(--blue); background: #eef3ff; }
+.bl-assign .opt { font: inherit; background: #fff; }
+@media (max-width: 767px) { .bl-add, .bl-filter, .bl-sum { padding-left: 1rem; padding-right: 1rem; } .bl-undo, .bl-bar { margin-left: 1rem; margin-right: 1rem; } .bl-bar { margin-bottom: 5.5rem; } }
+
+.colhead { flex-wrap: wrap; row-gap: .2rem; }
+.colhead .tchip { margin-left: 0; }

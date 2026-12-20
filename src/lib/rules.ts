@@ -20,7 +20,8 @@ export function occursOn(ev: Ev, d: string): boolean {
 }
 
 /** Gilt die Aufgabe an diesem Tag? days = "1,3,5" oder "" (täglich). */
-export function choreActiveOn(c: { days: string; startsOn: string; onceDate?: string | null }, d: string): boolean {
+export function choreActiveOn(c: { days: string; startsOn: string; onceDate?: string | null; backlog?: boolean }, d: string): boolean {
+  if (c.backlog) return false; // Backlog-Aufgaben haben keinen Tag
   if (c.onceDate) return d === c.onceDate;
   if (d < c.startsOn) return false;
   return c.days === "" || c.days.split(",").includes(String(isoWeekday(d)));

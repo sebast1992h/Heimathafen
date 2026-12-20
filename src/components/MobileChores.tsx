@@ -7,6 +7,7 @@ import { ChoreForm, UnlockForm } from "./Forms";
 import { ModalShell } from "./Modal";
 import { colorVars } from "@/lib/colors";
 import { addDays } from "@/lib/dates";
+import { fmtMinutes } from "@/lib/backlog";
 import type { Person } from "@/lib/types";
 
 type Seg = "morning" | "day" | "evening";
@@ -21,9 +22,9 @@ let lastSeg: Seg | null = null; // bleibt beim Wischen zwischen Tagen erhalten
 
 /** Aufgaben einer Person für das Handy: Fortschritt, Umschalter nach Tageszeit, große Karten, Wischen zwischen Tagen. */
 export function MobileChores({
-  person, balance, items, date, disabled, hour, newChore,
+  person, balance, minutes, items, date, disabled, hour, newChore,
 }: {
-  person: Person; balance: number; items: MobileItem[]; date: string; disabled: boolean; hour: number;
+  person: Person; balance: number; minutes: number; items: MobileItem[]; date: string; disabled: boolean; hour: number;
   newChore: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string };
 }) {
   const router = useRouter();
@@ -79,6 +80,7 @@ export function MobileChores({
               <div className="mrow">
                 <span className="mprog" role="progressbar" aria-valuemin={0} aria-valuemax={counted.length} aria-valuenow={done}><i style={{ width: `${(done / counted.length) * 100}%` }} /></span>
                 <span className="mcount">{done}/{counted.length}</span>
+                {minutes > 0 && <span className="tchip">⏱ {fmtMinutes(minutes)}</span>}
               </div>
             ) : (
               <small className="hint">Keine Aufgaben</small>

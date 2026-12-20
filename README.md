@@ -137,6 +137,14 @@ eigenen Tagesaufgaben erledigt sind (heute, nach der Zeitzone der Familie). Als 
 „für alle“ zählen hier nicht. Wer heute keine eigenen Aufgaben hat, behält den gewohnten, einfarbigen Ring. Fahre mit der Maus über das Profil
 (oder halte es gedrückt), um zu sehen, wie viele Aufgaben es genau sind. Der Ring aktualisiert sich nach dem Abhaken von selbst.
 
+## Aufgaben-Backlog und geschätzte Zeit
+
+- **Backlog** (nur Eltern): Auf der Aufgabenseite oben „Backlog“. Dort sammelst du einmalige Aufgaben ohne Tag. Schnell anlegen mit Titel und Enter, Details über „Bearbeiten“ (Symbol, mögliche Personen, Zeit, Tageszeit, Punkte, Freigabe).
+- **Mehrere Personen** sind im Backlog möglich. Beim **Auf Tag legen** muss genau eine gewählt werden. Der Dialog zeigt je Person, wie viel an dem Tag schon geplant ist.
+- Mit „Auf Tag legen“ (auch für mehrere markierte Aufgaben) wird die Aufgabe zu einer normalen einmaligen Aufgabe und verschwindet aus dem Backlog. „Rückgängig“ direkt danach oder später im Aufgabenformular „Zurück ins Backlog“ (nur solange sie nicht erledigt wurde).
+- **Geschätzte Zeit** ist bei jeder Aufgabe optional. Sie steht auf der Karte, und pro Person und Tag wird die Summe angezeigt (Desktop-Spalte und Handy-Kopf).
+- Kinder sehen den Backlog nicht und können ihn auch nicht per Direktaufruf erreichen. Am Wanddisplay nur nach PIN-Entsperrung.
+
 ## Datensicherung
 
 ```bash

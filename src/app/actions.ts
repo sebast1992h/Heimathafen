@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   bringAccounts, bringLinks, calendarSources, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, users,
@@ -18,6 +18,7 @@ import { isCategory } from "@/lib/categories";
 import { buildGoogleEvent, composeTitle } from "@/lib/gcal-write";
 import { storeAvatar } from "@/lib/images";
 import { isDate, isTime, nowIn, toMin } from "@/lib/dates";
+import { parseMinutes } from "@/lib/backlog";
 import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
 import { setSetting } from "@/lib/settings";
 import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
@@ -304,10 +305,76 @@ export async function saveChore(fd: FormData): Promise<Result> {
   const points = Math.max(0, Math.min(100, Math.round(Number(fd.get("points")) || 0)));
   const values = {
     title, emoji: str(fd, "emoji") || null, assigneeId, days, timeOfDay, points, onceDate: once ? onceDate : null,
+    estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
     needsApproval: fd.get("needsApproval") === "on",
   };
-  if (id) db.update(chores).set(values).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
-  else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: once ? onceDate : nowIn(ctx.tz).date }).run();
+  if (id) {
+    const cur = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).get();
+    if (cur?.backlog) return fail("Diese Aufgabe liegt im Backlog und wird dort bearbeitet.");
+    db.update(chores).set(values).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
+  } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: once ? onceDate : nowIn(ctx.tz).date }).run();
+  refresh();
+  return ok;
+}
+
+// ============ Backlog (nur Eltern) ============
+/** Backlog-Aufgabe anlegen oder ändern. Mehrere mögliche Personen, entschieden wird erst beim Zuweisen. */
+export async function saveBacklogItem(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const id = Number(fd.get("id")) || 0;
+  const title = str(fd, "title");
+  if (!title) return fail("Bitte einen Titel eingeben.");
+  const candidateIds = [...new Set(fd.getAll("personId").map(Number))].filter((n) => ctx.people.some((p) => p.id === n)).join(",");
+  const tod = str(fd, "timeOfDay");
+  const values = {
+    title, emoji: str(fd, "emoji") || null, candidateIds, assigneeId: null as number | null, days: "", onceDate: null as string | null,
+    timeOfDay: (tod === "morning" || tod === "evening" ? tod : "day") as "morning" | "day" | "evening",
+    points: Math.max(0, Math.min(100, Math.round(Number(fd.get("points")) || 0))),
+    estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
+    needsApproval: fd.get("needsApproval") === "on", backlog: true,
+  };
+  if (id) {
+    const own = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id), eq(chores.backlog, true))).get();
+    if (!own) return fail("Aufgabe nicht im Backlog gefunden.");
+    db.update(chores).set(values).where(eq(chores.id, id)).run();
+  } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: nowIn(ctx.tz).date }).run();
+  refresh();
+  return ok;
+}
+
+/** Backlog-Aufgaben auf einen Tag legen. Es muss genau eine Person gewählt werden. */
+export async function assignBacklog(ids: number[], date: string, personId: number, timeOfDay?: string): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (!isDate(date)) return fail("Bitte einen Tag wählen.");
+  if (!ctx.people.some((p) => p.id === personId)) return fail("Bitte eine Person wählen.");
+  const wanted = [...new Set(ids)].filter((n) => Number.isInteger(n));
+  if (!wanted.length) return fail("Bitte Aufgaben wählen.");
+  const db = getDb();
+  const rows = db.select().from(chores)
+    .where(and(inArray(chores.id, wanted), eq(chores.familyId, ctx.family.id), eq(chores.backlog, true), eq(chores.active, true))).all();
+  if (rows.length !== wanted.length) return fail("Eine Aufgabe ist nicht mehr im Backlog.");
+  const tod = timeOfDay === "morning" || timeOfDay === "day" || timeOfDay === "evening" ? timeOfDay : undefined;
+  db.transaction((tx) => {
+    for (const c of rows)
+      tx.update(chores).set({ backlog: false, onceDate: date, startsOn: date, assigneeId: personId, candidateIds: "", ...(tod ? { timeOfDay: tod } : {}) })
+        .where(eq(chores.id, c.id)).run();
+  });
+  refresh();
+  return ok;
+}
+
+/** Zurück ins Backlog (Rückgängig oder später). Nur solange noch nichts erledigt wurde. */
+export async function returnToBacklog(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const c = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id), eq(chores.active, true))).get();
+  if (!c || !c.onceDate || c.backlog) return fail("Nur einmalige Aufgaben mit Tag können zurück ins Backlog.");
+  if (db.select().from(choreCompletions).where(eq(choreCompletions.choreId, id)).get()) return fail("Die Aufgabe wurde schon erledigt.");
+  db.update(chores).set({ backlog: true, onceDate: null, assigneeId: null, candidateIds: c.assigneeId ? String(c.assigneeId) : "" }).where(eq(chores.id, id)).run();
   refresh();
   return ok;
 }
@@ -329,7 +396,7 @@ export async function toggleChore(choreId: number, date: string, asUserId?: numb
   const db = getDb();
   const chore = db.select().from(chores)
     .where(and(eq(chores.id, choreId), eq(chores.familyId, ctx.family.id), eq(chores.active, true))).get();
-  if (!chore) return fail("Aufgabe nicht gefunden.");
+  if (!chore || chore.backlog) return fail("Aufgabe nicht gefunden.");
   const existing = db.select().from(choreCompletions)
     .where(and(eq(choreCompletions.choreId, choreId), eq(choreCompletions.date, date))).get();
 

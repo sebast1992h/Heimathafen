@@ -13,6 +13,7 @@ import { colorVars } from "@/lib/colors";
 import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
 import { balances } from "@/lib/queries";
 import { choreActiveOn, repeatLabel } from "@/lib/rules";
+import { dayLoad, fmtMinutes } from "@/lib/backlog";
 
 const SECTIONS = [
   { key: "morning", label: "☀️ Morgens" },
@@ -47,14 +48,20 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const mp = ctx.people.find((p) => p.id === (ctx.filterId ?? ctx.user.id)) ?? ctx.people[0];
   const byMe = (id: number) => { const c = comps.find((x) => x.choreId === id); return !!c && !!mp && (c.doneBy === mp.id || c.pointsUserId === mp.id); };
   const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
+
+  const subOf = (c: (typeof all)[number]) =>
+    `${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
   const mobileItems = mp
     ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
         .map((c) => ({
           id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id,
-          sub: `${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}`, state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id),
+          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id),
         }))
     : [];
+
+  const load = dayLoad(list, date);
+  const backlogCount = ctx.canEdit ? all.filter((c) => c.active && c.backlog).length : 0;
 
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
@@ -67,6 +74,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         <Link className="pill round" href={link(1)} aria-label="Nächster Tag">›</Link>
         {date !== today && <Link className="pill round" href="?">Heute</Link>}
         <div className="grow" />
+        {ctx.canEdit && <Link className="btn" href="/aufgaben/backlog">Backlog{backlogCount ? ` (${backlogCount})` : ""}</Link>}
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
           {pending.length === 0 && <p className="lead">Nichts offen.</p>}
           {!ctx.canEdit && pending.length > 0 && <p className="lead">Zum Freigeben bitte erst entsperren (Schloss oben rechts).</p>}
@@ -93,7 +101,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         <MobileChores
           key={`${mp.id}-${date}`} person={{ id: mp.id, name: mp.name, colorKey: mp.colorKey, emoji: mp.emoji, photoName: mp.photoName }}
           newChore={{ mode: ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied", today, people: ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })) }}
-          balance={bal[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
+          balance={bal[mp.id] ?? 0} minutes={load[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
           hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
         />
       )}
@@ -110,6 +118,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                   {col.id !== null && <Avatar p={col} size="md" />}
                   <span>{col.name}</span>
                   {mine.length > 0 && <small>{done}/{mine.length}</small>}
+                  {load[col.id ?? 0] > 0 && <small className="tchip" title="Geschätzte Zeit an diesem Tag">⏱ {fmtMinutes(load[col.id ?? 0])}</small>}
                   {col.id !== null && <span className="coins"><i className="coin" />{bal[col.id] ?? 0}</span>}
                 </div>
                 {SECTIONS.map((s) => {
@@ -123,7 +132,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                         return (
                           <ChoreCard
                             key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={date}
-                            sub={`${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}`}
+                            sub={subOf(c)}
                             state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
                             disabled={date !== today && !ctx.canEdit}
                           />

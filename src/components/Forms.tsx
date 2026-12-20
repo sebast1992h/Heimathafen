@@ -2,9 +2,9 @@
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { useWriteTargets } from "./TargetsContext";
-import { ColorPicker, EmojiPicker, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
+import { ColorPicker, EmojiPicker, MinutesInput, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, returnToBacklog, saveBacklogItem, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT } from "@/lib/dates";
 import type { Chore, EventRow, Reward, User } from "@/db/schema";
@@ -85,7 +85,12 @@ export function ChoreForm({ people, chore, today, defaultAssignee, defaultTimeOf
     <ActionForm
       action={saveChore}
       submitLabel={chore ? "Speichern" : "Aufgabe anlegen"}
-      extra={chore && <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>}
+      extra={chore && (
+        <>
+          <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>
+          {chore.onceDate && <ActionButton action={() => returnToBacklog(chore.id)} className="btn">Zurück ins Backlog</ActionButton>}
+        </>
+      )}
     >
       {chore && <input type="hidden" name="id" value={chore.id} />}
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
@@ -115,7 +120,36 @@ export function ChoreForm({ people, chore, today, defaultAssignee, defaultTimeOf
           </div>
         </Field>
       )}
+      <Field label="Geschätzte Zeit" as="div" hint="Optional. Die Summe pro Person und Tag wird in der Aufgabenansicht gezeigt."><MinutesInput name="estimateMinutes" defaultValue={chore?.estimateMinutes ?? null} /></Field>
       <Field label="Punkte" as="div" hint="So viele Punkte gibt es, wenn die Aufgabe erledigt und freigegeben ist."><PointsInput name="points" defaultValue={chore?.points ?? 1} /></Field>
+      <label className="check"><input type="checkbox" name="needsApproval" defaultChecked={chore?.needsApproval ?? true} /> Eltern müssen freigeben</label>
+    </ActionForm>
+  );
+}
+
+/** Backlog-Aufgabe: ohne Tag, mit möglichen Personen (die Entscheidung fällt beim Zuweisen). */
+export function BacklogForm({ people, chore }: { people: Person[]; chore?: Chore }) {
+  return (
+    <ActionForm
+      action={saveBacklogItem}
+      submitLabel={chore ? "Speichern" : "Ins Backlog legen"}
+      extra={chore && <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>}
+    >
+      {chore && <input type="hidden" name="id" value={chore.id} />}
+      <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
+      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "📝"} /></Field>
+      <Field label="Wer könnte das machen?" as="div" hint="Mehrere möglich. Beim Zuweisen auf einen Tag wählst du eine Person aus.">
+        <PersonMulti name="personId" people={people} defaultValue={chore?.candidateIds ?? ""} />
+      </Field>
+      <Field label="Geschätzte Zeit" as="div" hint="Optional."><MinutesInput name="estimateMinutes" defaultValue={chore?.estimateMinutes ?? null} /></Field>
+      <Field label="Wann am Tag" as="div">
+        <div className="chips">
+          {([["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const).map(([v, l]) => (
+            <label className="opt" key={v}><input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? "day") === v} />{l}</label>
+          ))}
+        </div>
+      </Field>
+      <Field label="Punkte" as="div"><PointsInput name="points" defaultValue={chore?.points ?? 1} /></Field>
       <label className="check"><input type="checkbox" name="needsApproval" defaultChecked={chore?.needsApproval ?? true} /> Eltern müssen freigeben</label>
     </ActionForm>
   );

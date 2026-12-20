@@ -1,0 +1,174 @@
+"use client";
+import { useState, useTransition } from "react";
+import { assignBacklog, returnToBacklog, saveBacklogItem } from "@/app/actions";
+import { Avatar } from "./Avatar";
+import { BacklogForm } from "./Forms";
+import { ModalButton, ModalShell } from "./Modal";
+import { colorVars } from "@/lib/colors";
+import { addDays, dowLabel, fmtDM, isoWeekday } from "@/lib/dates";
+import { fmtMinutes, sortBacklog, type BacklogSort } from "@/lib/backlog";
+import type { Chore } from "@/db/schema";
+import type { Person } from "@/lib/types";
+
+export type BacklogLoad = Record<string, Record<number, number>>; // Tag → Person (0 = Allgemein) → Minuten
+
+const SORTS: [BacklogSort, string][] = [["new", "Neueste"], ["short", "Kürzeste zuerst"], ["long", "Längste zuerst"], ["title", "A–Z"]];
+const TODS = [["", "Wie angelegt"], ["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const;
+
+export function BacklogView({ items, people, load, today }: { items: Chore[]; people: Person[]; load: BacklogLoad; today: string }) {
+  const [who, setWho] = useState<number | "none" | null>(null);
+  const [sort, setSort] = useState<BacklogSort>("new");
+  const [sel, setSel] = useState<number[]>([]);
+  const [dlg, setDlg] = useState<number[] | null>(null);
+  const [undo, setUndo] = useState<{ ids: number[]; text: string } | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, start] = useTransition();
+
+  const cands = (c: Chore) => c.candidateIds.split(",").filter(Boolean).map(Number);
+  const visible = sortBacklog(
+    items.filter((c) => who === null || (who === "none" ? cands(c).length === 0 : cands(c).includes(who))),
+    sort,
+  );
+  const total = (list: Chore[]) => list.reduce((a, c) => a + (c.estimateMinutes ?? 0), 0);
+  const person = (id: number) => people.find((p) => p.id === id);
+  const toggle = (id: number) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const quickAdd = (fd: FormData, form: HTMLFormElement) => {
+    const title = String(fd.get("title") ?? "").trim();
+    if (!title) return;
+    const f = new FormData();
+    f.set("title", title); f.set("emoji", "📝"); f.set("points", "1"); f.set("needsApproval", "on"); f.set("timeOfDay", "day");
+    start(async () => {
+      const r = await saveBacklogItem(f);
+      if ("error" in r) setErr(r.error);
+      else { setErr(""); form.reset(); }
+    });
+  };
+
+  return (
+    <div className="scroll">
+      <form className="bl-add" onSubmit={(e) => { e.preventDefault(); quickAdd(new FormData(e.currentTarget), e.currentTarget); }}>
+        <input name="title" placeholder="Neue Aufgabe ins Backlog … (Enter)" aria-label="Neue Backlog-Aufgabe" autoComplete="off" />
+        <button className="btn primary" disabled={busy}>Hinzufügen</button>
+      </form>
+      {err && <p className="form-error" role="alert">{err}</p>}
+
+      {undo && (
+        <div className="bl-undo" role="status">
+          <span>{undo.text}</span>
+          <button type="button" className="btn small" onClick={() => start(async () => {
+            for (const id of undo.ids) { const r = await returnToBacklog(id); if ("error" in r) { setErr(r.error); break; } }
+            setUndo(null);
+          })}>Rückgängig</button>
+        </div>
+      )}
+
+      <div className="bl-filter">
+        <button type="button" className={`pill${who === null ? " on" : ""}`} onClick={() => setWho(null)}>Alle</button>
+        {people.map((p) => (
+          <button type="button" key={p.id} className={`pill${who === p.id ? " on" : ""}`} onClick={() => setWho(who === p.id ? null : p.id)}>
+            <Avatar p={p} size="sm" />&nbsp;{p.name}
+          </button>
+        ))}
+        <button type="button" className={`pill${who === "none" ? " on" : ""}`} onClick={() => setWho(who === "none" ? null : "none")}>Offen</button>
+        <select value={sort} onChange={(e) => setSort(e.target.value as BacklogSort)} aria-label="Sortierung">
+          {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </div>
+      <p className="hint bl-sum">
+        {visible.length} {visible.length === 1 ? "Aufgabe" : "Aufgaben"}{total(visible) > 0 && ` · ⏱ ${fmtMinutes(total(visible))}`}
+      </p>
+
+      <div className="list">
+        {visible.length === 0 && <p className="empty">{items.length === 0 ? "Das Backlog ist leer. Oben kannst du Aufgaben sammeln." : "Nichts für diesen Filter."}</p>}
+        {visible.map((c) => (
+          <div className="row-item bl-row" key={c.id}>
+            <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} aria-label={`${c.title} auswählen`} />
+            <span className="em">{c.emoji}</span>
+            <span className="bl-t">
+              <b>{c.title}</b>
+              <small className="hint">{c.points ? `+${c.points} Punkte` : "ohne Punkte"}</small>
+            </span>
+            {c.estimateMinutes && <span className="tchip">⏱ {fmtMinutes(c.estimateMinutes)}</span>}
+            <span className="bl-who">{cands(c).map((id) => person(id)).filter(Boolean).map((p) => <Avatar key={p!.id} p={p!} size="sm" />)}</span>
+            <ModalButton label="Bearbeiten" title={c.title} className="btn small"><BacklogForm people={people} chore={c} /></ModalButton>
+            <button type="button" className="btn primary small" onClick={() => setDlg([c.id])}>Auf Tag legen</button>
+          </div>
+        ))}
+      </div>
+
+      {sel.length > 0 && (
+        <div className="bl-bar">
+          <span>{sel.length} ausgewählt{total(items.filter((c) => sel.includes(c.id))) > 0 && ` · ⏱ ${fmtMinutes(total(items.filter((c) => sel.includes(c.id))))}`}</span>
+          <button type="button" className="btn small" onClick={() => setSel([])}>Abwählen</button>
+          <button type="button" className="btn primary" onClick={() => setDlg(sel)}>Auf Tag legen</button>
+        </div>
+      )}
+
+      {dlg && (
+        <ModalShell title={dlg.length === 1 ? "Auf einen Tag legen" : `${dlg.length} Aufgaben auf einen Tag legen`} onClose={() => setDlg(null)}>
+          <AssignDialog
+            chores={items.filter((c) => dlg.includes(c.id))} people={people} load={load} today={today}
+            onDone={(text) => { setUndo({ ids: dlg, text }); setSel([]); setDlg(null); }}
+          />
+        </ModalShell>
+      )}
+    </div>
+  );
+}
+
+function AssignDialog({ chores, people, load, today, onDone }: {
+  chores: Chore[]; people: Person[]; load: BacklogLoad; today: string; onDone: (text: string) => void;
+}) {
+  const sat = addDays(today, (6 - isoWeekday(today) + 7) % 7);
+  const quick: [string, string][] = [["Heute", today], ["Morgen", addDays(today, 1)], ["Wochenende", sat]];
+  // Bei genau einer möglichen Person ist sie vorgewählt, sonst muss gewählt werden.
+  const shared = chores.map((c) => c.candidateIds.split(",").filter(Boolean).map(Number));
+  const common = shared.reduce<number[]>((a, b) => a.filter((x) => b.includes(x)), shared[0] ?? []);
+  const choices = common.length > 0 ? people.filter((p) => common.includes(p.id)) : people;
+  const [date, setDate] = useState(addDays(today, 1));
+  const [pid, setPid] = useState<number | null>(choices.length === 1 ? choices[0].id : null);
+  const [tod, setTod] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, start] = useTransition();
+  const day = load[date];
+  const adding = chores.reduce((a, c) => a + (c.estimateMinutes ?? 0), 0);
+
+  return (
+    <div className="bl-assign">
+      <ul className="bl-names">{chores.map((c) => <li key={c.id}>{c.emoji} {c.title}{c.estimateMinutes ? ` · ⏱ ${fmtMinutes(c.estimateMinutes)}` : ""}</li>)}</ul>
+      <div className="field">
+        <span className="lbl">Tag</span>
+        <div className="chips">
+          {quick.map(([l, d]) => <button type="button" key={l} className={`opt${date === d ? " on" : ""}`} onClick={() => setDate(d)}>{l}</button>)}
+          <input type="date" value={date} min={today} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Datum" />
+        </div>
+        <small className="hint">{dowLabel(date)}, {fmtDM(date)}</small>
+      </div>
+      <div className="field">
+        <span className="lbl">Wer macht es?</span>
+        <div className="chips">
+          {choices.map((p) => (
+            <button type="button" key={p.id} className={`opt${pid === p.id ? " on" : ""}`} style={colorVars(p.colorKey)} onClick={() => setPid(p.id)} aria-pressed={pid === p.id}>
+              <Avatar p={p} size="sm" /> {p.name}
+              {day && <small className="hint"> {day[p.id] ? `schon ${fmtMinutes(day[p.id])}` : "frei"}</small>}
+            </button>
+          ))}
+        </div>
+        {pid !== null && day && adding > 0 && <small className="hint">Danach geplant: {fmtMinutes((day[pid] ?? 0) + adding)}</small>}
+      </div>
+      <div className="field">
+        <span className="lbl">Wann am Tag</span>
+        <div className="chips">{TODS.map(([k, l]) => <button type="button" key={k} className={`opt${tod === k ? " on" : ""}`} onClick={() => setTod(k)}>{l}</button>)}</div>
+      </div>
+      {err && <p className="form-error" role="alert">{err}</p>}
+      <div className="actions">
+        <button type="button" className="btn primary" disabled={busy || pid === null} onClick={() => start(async () => {
+          const r = await assignBacklog(chores.map((c) => c.id), date, pid!, tod || undefined);
+          if ("error" in r) setErr(r.error);
+          else onDone(`${chores.length === 1 ? "1 Aufgabe" : `${chores.length} Aufgaben`} auf ${dowLabel(date)}, ${fmtDM(date)} gelegt (${people.find((p) => p.id === pid)?.name}).`);
+        })}>{pid === null ? "Bitte eine Person wählen" : "Auf Tag legen"}</button>
+      </div>
+    </div>
+  );
+}
