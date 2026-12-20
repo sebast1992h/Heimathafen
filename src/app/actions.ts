@@ -20,13 +20,15 @@ import { storeAvatar } from "@/lib/images";
 import { addDays, isDate, isTime, nowIn, toMin } from "@/lib/dates";
 import { parseMinutes } from "@/lib/backlog";
 import { notify, pushToUser, vapid } from "@/lib/push";
-import { notifications, pushSubscriptions } from "@/db/schema";
+import { notifications, packChecks, pushSubscriptions } from "@/db/schema";
+import { parseBring } from "@/lib/morning";
+import { searchPlaces, type Place } from "@/lib/weather";
 import { loadCalItems, holidayItems } from "@/lib/calendar-items";
 import { isState } from "@/lib/holidays";
 import { clampBack, getViewSettings } from "@/lib/view-settings";
 import { occursOn } from "@/lib/rules";
 import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
-import { setSetting } from "@/lib/settings";
+import { deleteSetting, setSetting } from "@/lib/settings";
 import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
@@ -937,7 +939,7 @@ export async function saveLesson(fd: FormData): Promise<Result> {
   if (toMin(endTime) <= toMin(startTime)) return fail("Das Ende muss nach dem Beginn liegen.");
   const days = [...new Set(fd.getAll("day").map(Number).filter((d) => d >= 1 && d <= 7))].sort();
   if (!days.length) return fail("Bitte mindestens einen Wochentag wählen.");
-  const base = { familyId: ctx.family.id, personId, startTime, endTime, subject, emoji: str(fd, "emoji") || null, room: str(fd, "room") || null, note: str(fd, "note") || null };
+  const base = { familyId: ctx.family.id, personId, startTime, endTime, subject, emoji: str(fd, "emoji") || null, room: str(fd, "room") || null, note: str(fd, "note") || null, bring: parseBring(str(fd, "bring")).join(", ") || null };
   db.transaction((tx) => {
     let rest = days;
     if (id) {
@@ -1017,6 +1019,52 @@ export async function markNotificationsRead(ids?: number[]): Promise<Result> {
     ? and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt), inArray(notifications.id, ids))
     : and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt));
   db.update(notifications).set({ readAt: Date.now() }).where(where).run();
+  refresh();
+  return ok;
+}
+
+
+// ============ Morgenansicht ============
+export async function saveMorningSettings(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const start = str(fd, "start"), end = str(fd, "end");
+  if (!isTime(start) || !isTime(end)) return fail("Bitte Beginn und Ende angeben.");
+  if (toMin(end) <= toMin(start)) return fail("Das Ende muss nach dem Beginn liegen.");
+  setSetting("morning_on", fd.get("on") === "on" ? "1" : "0");
+  setSetting("morning_start", start);
+  setSetting("morning_end", end);
+  setSetting("morning_weekend", fd.get("weekend") === "on" ? "1" : "0");
+  const lat = Number(fd.get("lat")), lon = Number(fd.get("lon"));
+  if (str(fd, "place") && Number.isFinite(lat) && Number.isFinite(lon) && fd.get("lat") !== "" && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+    setSetting("weather_place", str(fd, "place").slice(0, 80)); setSetting("weather_lat", String(lat)); setSetting("weather_lon", String(lon));
+  } else if (!str(fd, "place")) {
+    deleteSetting("weather_place"); deleteSetting("weather_lat"); deleteSetting("weather_lon");
+  }
+  refresh();
+  return ok;
+}
+
+export async function findPlaces(q: string): Promise<{ places: Place[] } | { error: string }> {
+  const ctx = await needEdit();
+  if (!ctx) return { error: LOCKED.error };
+  const name = q.trim();
+  if (name.length < 2) return { places: [] };
+  try { return { places: await searchPlaces(name) }; } catch { return { error: "Die Ortssuche ist gerade nicht erreichbar. Prüfe die Internetverbindung des Servers." }; }
+}
+
+/** Packliste abhaken (zählt nur für den Tag). */
+export async function togglePack(personId: number, date: string, item: string): Promise<Result> {
+  const ctx = await needLogin();
+  if (!isDate(date)) return fail("Ungültiges Datum.");
+  if (!ctx.people.some((p) => p.id === personId)) return fail("Person nicht gefunden.");
+  if (date !== nowIn(ctx.tz).date) return fail("Nur für heute.");
+  const it = item.trim().slice(0, 40);
+  if (!it) return fail("Ungültig.");
+  const db = getDb();
+  const ex = db.select().from(packChecks).where(and(eq(packChecks.personId, personId), eq(packChecks.date, date), eq(packChecks.item, it))).get();
+  if (ex) db.delete(packChecks).where(eq(packChecks.id, ex.id)).run();
+  else db.insert(packChecks).values({ personId, date, item: it }).onConflictDoNothing().run();
   refresh();
   return ok;
 }

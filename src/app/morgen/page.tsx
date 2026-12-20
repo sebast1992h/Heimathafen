@@ -1,0 +1,102 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { getDb } from "@/db";
+import { choreCompletions, chores, packChecks, timetable } from "@/db/schema";
+import { AutoRefresh, Clock } from "@/components/Shell";
+import { Avatar } from "@/components/Avatar";
+import { ChoreCard } from "@/components/ChoreCard";
+import { MorningEnd, MorningWatcher, PackItem } from "@/components/MorningParts";
+import { requireCtx } from "@/lib/auth";
+import { colorVars } from "@/lib/colors";
+import { holidayItems, loadCalItems } from "@/lib/calendar-items";
+import { dowLabel, fmtDM, isoWeekday, nowIn } from "@/lib/dates";
+import { clothingHint, getMorningSettings, packItems, weatherInfo } from "@/lib/morning";
+import { choreActiveOn, occursOn } from "@/lib/rules";
+import { getViewSettings } from "@/lib/view-settings";
+import { getWeather } from "@/lib/weather";
+import type { CalItem } from "@/lib/cal";
+
+export const dynamic = "force-dynamic";
+
+const byStart = (a: CalItem, b: CalItem) => (a.allDay ? "" : a.startTime ?? "").localeCompare(b.allDay ? "" : b.startTime ?? "");
+const when = (e: CalItem) => (e.allDay || !e.startTime ? "ganztägig" : `${e.startTime}${e.endTime ? `–${e.endTime}` : ""}`);
+
+export default async function MorgenPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
+  const ctx = await requireCtx();
+  const q = await searchParams;
+  const preview = q.preview === "1";
+  const now = nowIn(ctx.tz), today = now.date, wd = isoWeekday(today);
+  const set = getMorningSettings(), vs = getViewSettings();
+  const db = getDb();
+
+  const weather = set.lat !== null && set.lon !== null ? await getWeather(set.lat, set.lon, ctx.tz) : null;
+  const events = [...loadCalItems(ctx, today, today).filter((e) => occursOn(e, today)), ...(vs.showHolidays ? holidayItems(today, today, vs.state) : [])].sort(byStart);
+
+  const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
+  const morning = all.filter((c) => c.active && c.timeOfDay === "morning" && choreActiveOn(c, today));
+  const comps = morning.length ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, today), inArray(choreCompletions.choreId, morning.map((c) => c.id)))).all() : [];
+  const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
+  const lessons = db.select().from(timetable).where(and(eq(timetable.familyId, ctx.family.id), eq(timetable.weekday, wd))).all();
+  const ids = ctx.people.map((p) => p.id);
+  const checks = ids.length ? db.select().from(packChecks).where(and(eq(packChecks.date, today), inArray(packChecks.personId, ids))).all() : [];
+  const w = weather ? weatherInfo(weather.code) : null;
+
+  const familyEvents = events.filter((e) => e.personIds.length === 0);
+  const familyChores = morning.filter((c) => c.assigneeId == null);
+
+  return (
+    <div className="morning">
+      <MorningWatcher settings={set} tz={ctx.tz} mode={preview ? "enter" : "stay"} />
+      <header className="mhead">
+        <div>
+          <div className="mgreet">Guten Morgen!</div>
+          <div className="mdate">{dowLabel(today)}, {fmtDM(today)}</div>
+        </div>
+        <div className="mclock"><Clock tz={ctx.tz} initial={now.time} /></div>
+        {weather && w && (
+          <div className="mweather" title="Wetter heute">
+            <span className="we">{w.emoji}</span>
+            <span className="wt"><b>{weather.temp}°</b><small>{w.text} · {weather.min}° / {weather.max}°{weather.rain >= 20 ? ` · Regenrisiko ${weather.rain} %` : ""}</small></span>
+            <span className="wh">👕 {clothingHint(weather)}</span>
+          </div>
+        )}
+        <div className="grow" />
+        <MorningEnd tz={ctx.tz} preview={preview} />
+      </header>
+      <div className="mcols">
+        {ctx.people.map((p) => {
+          const mine = events.filter((e) => e.personIds.includes(p.id));
+          const todo = morning.filter((c) => c.assigneeId === p.id);
+          const les = lessons.filter((l) => l.personId === p.id).sort((a, b) => a.startTime.localeCompare(b.startTime));
+          const pack = packItems(les);
+          const packed = new Set(checks.filter((c) => c.personId === p.id).map((c) => c.item));
+          const done = todo.filter((c) => stateOf(c.id) !== "open").length;
+          return (
+            <section className="mcol" key={p.id} style={colorVars(p.colorKey)} data-person={p.name}>
+              <div className="colhead"><Avatar p={p} size="md" /><span>{p.name}</span>{todo.length > 0 && <small>{done}/{todo.length}</small>}</div>
+              {les.length > 0 && <div className="msect first">🏫 Schule ab {les[0].startTime}</div>}
+              {mine.length > 0 && <div className="msect">📅 Termine</div>}
+              {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+              {todo.length > 0 && <div className="msect">☀️ Morgens</div>}
+              {todo.map((c) => <ChoreCard key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={today} sub={c.points ? `+${c.points}` : ""} state={stateOf(c.id) as "open" | "pending" | "done"} disabled={false} />)}
+              {les.length > 0 && <div className="msect">📚 Heute in der Schule</div>}
+              {les.map((l) => <div className="mles" key={l.id}><span>{l.emoji}</span><b>{l.subject}</b><small>{l.startTime}{l.room ? ` · ${l.room}` : ""}</small></div>)}
+              {pack.length > 0 && <div className="msect">🎒 Schultasche</div>}
+              {pack.map((it) => <PackItem key={it} personId={p.id} date={today} item={it} done={packed.has(it)} disabled={false} />)}
+              {mine.length + todo.length + les.length === 0 && <p className="hint">Heute nichts Besonderes</p>}
+            </section>
+          );
+        })}
+        {(familyEvents.length > 0 || familyChores.length > 0) && (
+          <section className="mcol" style={colorVars("grey")} data-person="Familie">
+            <div className="colhead"><span>👨‍👩‍👧 Familie</span></div>
+            {familyEvents.length > 0 && <div className="msect">📅 Termine</div>}
+            {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.holiday ? "Feiertag" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+            {familyChores.length > 0 && <div className="msect">☀️ Morgens</div>}
+            {familyChores.map((c) => <ChoreCard key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={today} sub={c.points ? `+${c.points}` : ""} state={stateOf(c.id) as "open" | "pending" | "done"} disabled={false} />)}
+          </section>
+        )}
+      </div>
+      <AutoRefresh />
+    </div>
+  );
+}

@@ -4,12 +4,13 @@ import { ActionButton, ActionForm } from "./ActionForm";
 import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, MinutesInput, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveLesson, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT } from "@/lib/dates";
 import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
 import { STATES } from "@/lib/holidays";
 import type { ViewSettings } from "@/lib/view-settings";
+import type { MorningSettings } from "@/lib/morning-core";
 import type { lists } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
@@ -350,7 +351,48 @@ export function LessonForm({ people, lesson, personId, weekday }: { people: Pers
         <Field label="Ende"><input type="time" name="endTime" required defaultValue={lesson?.endTime ?? "08:45"} /></Field>
       </div>
       <Field label="Raum (optional)"><input name="room" defaultValue={lesson?.room ?? ""} /></Field>
-      <Field label="Notiz (optional)" hint="z. B. Sportzeug mitbringen"><input name="note" defaultValue={lesson?.note ?? ""} /></Field>
+      <Field label="Notiz (optional)"><input name="note" defaultValue={lesson?.note ?? ""} /></Field>
+      <Field label="Mitnehmen (optional)" hint="Durch Komma trennen, z. B. Sportbeutel, Flöte. Erscheint morgens in der Schultasche-Liste."><input name="bring" defaultValue={lesson?.bring ?? ""} placeholder="Sportbeutel, Trinkflasche" /></Field>
+    </ActionForm>
+  );
+}
+
+/** Morgenansicht: Zeiten und Ort für das Wetter. */
+export function MorningSettingsForm({ settings }: { settings: MorningSettings }) {
+  const [q, setQ] = useState(settings.placeName);
+  const [pick, setPick] = useState<{ lat: string; lon: string }>({ lat: settings.lat !== null ? String(settings.lat) : "", lon: settings.lon !== null ? String(settings.lon) : "" });
+  const [found, setFound] = useState<{ name: string; detail: string; lat: number; lon: number }[]>([]);
+  const [msg, setMsg] = useState("");
+  async function search() {
+    setMsg("");
+    const r = await findPlaces(q);
+    if ("error" in r) { setMsg(r.error); setFound([]); return; }
+    setFound(r.places); if (!r.places.length) setMsg("Nichts gefunden.");
+  }
+  return (
+    <ActionForm action={saveMorningSettings} submitLabel="Speichern">
+      <label className="check"><input type="checkbox" name="on" defaultChecked={settings.on} /> Morgenansicht automatisch zeigen (nur am Wanddisplay)</label>
+      <div className="row">
+        <Field label="Beginn"><input type="time" name="start" required defaultValue={settings.start} /></Field>
+        <Field label="Ende"><input type="time" name="end" required defaultValue={settings.end} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" name="weekend" defaultChecked={settings.weekend} /> Auch am Wochenende</label>
+      <Field label="Ort für das Wetter" as="div" hint="Zuerst suchen, dann in der Liste auswählen. Leer lassen für kein Wetter.">
+        <div style={{ display: "flex", gap: ".5rem" }}>
+          <input name="place" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setPick({ lat: "", lon: "" }); }} placeholder="z. B. Kiel" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} />
+          <button type="button" className="btn" onClick={search}>Suchen</button>
+        </div>
+        <input type="hidden" name="lat" value={pick.lat} /><input type="hidden" name="lon" value={pick.lon} />
+        {msg && <small className="err">{msg}</small>}
+        {found.length > 0 && (
+          <div className="chips">
+            {found.map((p, i) => (
+              <button type="button" key={i} className="opt" onClick={() => { setQ(p.name); setPick({ lat: String(p.lat), lon: String(p.lon) }); setFound([]); }}>{p.name}{p.detail ? `, ${p.detail}` : ""}</button>
+            ))}
+          </div>
+        )}
+        {pick.lat && <small className="hint">Gewählt: {q} ({Number(pick.lat).toFixed(2)}, {Number(pick.lon).toFixed(2)})</small>}
+      </Field>
     </ActionForm>
   );
 }

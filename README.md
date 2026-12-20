@@ -61,6 +61,18 @@ Für ein Wanddisplay den Kiosk-Start mit der https-Adresse aufrufen.
    `chromium-browser --kiosk --noerrdialogs --disable-infobars http://<server>:3010`
 4. Tippen auf ein Profilbild filtert die Ansicht. Punkte für „Allgemein“-Aufgaben gehen an das gewählte Profil.
 
+## Morgenansicht
+
+Für das Wandtablet im Querformat: Eine Spalte pro Person (auch Eltern), dazu „Familie“ für Termine ohne Person, Feiertage und allgemeine Morgenaufgaben.
+Pro Person: Termine heute, Aufgaben mit der Tageszeit „Morgens“ (Antippen hakt ab), Stunden aus dem Stundenplan mit Schulbeginn und die Schultasche.
+Oben stehen Uhr, Datum, Wetter und ein Kleidungshinweis.
+
+- **Einstellen:** Verwaltung → Morgenansicht (Zeitfenster, Wochenende, Ort fürs Wetter). Standard ist aus. „Ansehen“ zeigt sie jederzeit als Vorschau.
+- **Automatik:** Nur das als Wanddisplay eingerichtete Gerät wechselt im Zeitfenster selbst in die Morgenansicht und danach zurück. „Morgenansicht beenden“ beendet sie für den Rest des Tages.
+- **Schultasche:** Beim Stundenplan-Eintrag das Feld „Mitnehmen“ ausfüllen (z. B. „Sportbeutel, Flöte“). Die Morgenansicht fasst die Felder aller heutigen Stunden zusammen, doppelte Einträge entfallen. Abhaken gilt nur für den Tag.
+- **Wetter:** Der Server fragt Open-Meteo ab (kostenlos, ohne Konto, nur Ortskoordinaten gehen raus) und speichert das Ergebnis 30 Minuten. Der Ort wird einmal gesucht und gewählt. Ohne Internet bleibt das Wetterfeld einfach weg.
+- Nur zum Testen, nie produktiv: `WEATHER_API_BASE`, `GEOCODE_API_BASE`.
+
 ## Ablauf Aufgaben und Punkte
 
 Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entsperrt und gibt unter „Freigaben“ frei,

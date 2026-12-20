@@ -11,6 +11,8 @@ import { getWriteTargets } from "@/lib/google";
 import { choreProgress } from "@/lib/queries";
 import { nowIn } from "@/lib/dates";
 import { getUpcomingBirthdays } from "@/lib/birthdays";
+import { MorningWatcher } from "@/components/MorningParts";
+import { getMorningSettings } from "@/lib/morning";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Fab mode={mode} people={people} today={now.date} />
       </main>
       <AutoRefresh />
+      {ctx.isDisplay && <MorningWatcher settings={getMorningSettings()} tz={ctx.tz} mode="enter" />}
     </div>
     </TargetsProvider>
   );

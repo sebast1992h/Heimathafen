@@ -303,8 +303,21 @@ export const timetable = sqliteTable("timetable", {
   emoji: text("emoji"),
   room: text("room"),
   note: text("note"),
+  bring: text("bring"), // Packliste für die Schultasche, durch Komma getrennt
 });
 export type Lesson = typeof timetable.$inferSelect;
+
+// Morgenansicht: eingepackte Dinge pro Person und Tag
+export const packChecks = sqliteTable(
+  "pack_checks",
+  {
+    id: pk(),
+    personId: integer("person_id").notNull(),
+    date: text("date").notNull(),
+    item: text("item").notNull(),
+  },
+  (t) => [uniqueIndex("pack_checks_uq").on(t.personId, t.date, t.item)],
+);
 
 // Benachrichtigungen: erst als Eintrag in der App (Glocke), zusätzlich als Push auf angemeldete Geräte
 export const notifications = sqliteTable(

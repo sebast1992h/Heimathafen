@@ -462,3 +462,30 @@ a.btn { text-decoration: none; }
 .note .nt small { opacity: .7; font-weight: 600; }
 .note .nw { opacity: .55; white-space: nowrap; }
 .notifybox { display: grid; gap: .8rem; }
+
+/* Morgenansicht */
+.morning { height: 100dvh; display: flex; flex-direction: column; gap: .8rem; padding: 1rem 1.5rem; background: var(--bg, #f5f6fa); }
+.mhead { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.mgreet { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.mdate { font-size: 1.1rem; color: var(--ink2); font-weight: 700; }
+.mclock { font-size: 3.2rem; font-weight: 800; line-height: 1; }
+.mclock * { font-size: inherit; font-weight: inherit; }
+.mweather { display: flex; align-items: center; gap: .7rem; background: #fff; border-radius: 1.2rem; padding: .5rem 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.mweather .we { font-size: 2.4rem; }
+.mweather .wt { display: grid; }
+.mweather .wt b { font-size: 1.6rem; line-height: 1; }
+.mweather small, .mev small, .mles small { color: var(--ink2); font-weight: 600; }
+.mweather .wh { font-weight: 700; padding-left: .8rem; border-left: 2px solid #e3e6ee; max-width: 20rem; }
+.mcols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: 1rem; flex: 1; min-height: 0; overflow: auto; }
+.mcol { --tint2: color-mix(in srgb, var(--tint) 38%, #fff); background: var(--tint2); border-radius: 1.5rem; padding: 1rem; display: flex; flex-direction: column; gap: .5rem; overflow: auto; min-height: 0; align-content: start; }
+.msect { font-weight: 800; font-size: .95rem; color: var(--ink2); margin-top: .4rem; }
+.msect.first { font-size: 1.15rem; color: var(--strong); margin-top: 0; }
+.mev, .mles { background: #fff; border-radius: 1rem; padding: .55rem .8rem; display: grid; gap: .1rem; }
+.mles { grid-auto-flow: column; justify-content: start; align-items: center; gap: .5rem; padding: .4rem .8rem; }
+.mles small { margin-left: auto; padding-left: .8rem; }
+.pack { display: flex; align-items: center; gap: .7rem; text-align: left; border: 0; border-radius: 1rem; background: #fff; padding: .6rem .8rem; font: inherit; font-weight: 700; cursor: pointer; }
+.pack .pk { width: 1.7rem; height: 1.7rem; border-radius: .5rem; border: 2.5px solid var(--strong); display: grid; place-items: center; color: #fff; font-weight: 900; flex: none; }
+.pack.done { opacity: .6; text-decoration: line-through; }
+.pack.done .pk { background: var(--strong); }
+.pack.busy { opacity: .5; }
+@media (max-width: 700px) { .mcols { grid-auto-columns: 86%; } .mclock { font-size: 2.2rem; } }
