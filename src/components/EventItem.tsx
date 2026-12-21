@@ -23,7 +23,7 @@ export function EventItem({
   const label = `${item.title}${item.emoji ? ` ${item.emoji}` : ""}`;
   return (
     <>
-      <button type="button" className={`ev ${variant}${item.holiday ? " holiday" : ""}`} style={{ ...colorVars(persons[0]?.colorKey), ...style }} onClick={() => setOpen(true)}>
+      <button type="button" className={`ev ${variant}${item.holiday ? " holiday" : ""}`} style={{ ...colorVars(persons[0]?.colorKey ?? item.colorKey), ...style }} onClick={() => setOpen(true)}>
         <b>{label}</b>
         {time && <small>{time}</small>}
         {badge && <i className="badge">{badge}</i>}
@@ -34,12 +34,14 @@ export function EventItem({
             <div className="details">
               <p>{item.endDate ? `${fmtDM(item.date)} bis ${fmtDM(item.endDate)}` : fmtDM(item.date)} · {item.source}</p>
             </div>
+          ) : item.petBirthday ? (
+            <div className="details"><p>{item.date.slice(8)}.{item.date.slice(5, 7)}.{item.date.slice(0, 4)} · jährlich</p><p className="hint">Wird im Tierprofil geändert (Tiere → {item.petName}).</p></div>
           ) : canEdit && item.row ? (
             <EventForm people={people} ev={item.row} today={today} google={item.gcal} />
           ) : (
             <div className="details">
               <p>{when}</p>
-              <p>{persons.length ? persons.map((p) => p.name).join(", ") : "Ganze Familie"}</p>
+              <p>{persons.length ? persons.map((p) => p.name).join(", ") : item.petName ? "" : "Ganze Familie"}{item.petName ? `${persons.length ? " mit " : ""}🐾 ${item.petName}` : ""}</p>
               {item.repeat !== "none" && <p>Wiederholt sich: {REPEAT[item.repeat]}</p>}
               {item.location && <p>📍 {item.location}</p>}
               {item.row?.noSchool && <p>🏖️ Kein Unterricht, Kita zu</p>}

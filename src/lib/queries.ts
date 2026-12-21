@@ -2,6 +2,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, pointLedger } from "@/db/schema";
 import { choreActiveOn } from "./rules";
+import { applyAssignees } from "./pet-core";
+import { getAbsences } from "./pets";
 
 /** Punktestand je Person (Summe des Ledgers). */
 export function balances(): Record<number, number> {
@@ -22,8 +24,9 @@ export type Progress = Record<number, { done: number; total: number }>;
  */
 export function choreProgress(familyId: number, date: string): Progress {
   const db = getDb();
-  const mine = db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all()
-    .filter((c) => c.assigneeId !== null && choreActiveOn(c, date));
+  const mine = applyAssignees(db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all()
+    .filter((c) => choreActiveOn(c, date)), date, getAbsences(familyId))
+    .filter((c) => c.assigneeId !== null);
   if (!mine.length) return {};
   const done = new Set(
     db.select().from(choreCompletions)

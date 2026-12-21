@@ -30,6 +30,9 @@ import { isState } from "@/lib/holidays";
 import { ensureSchoolHolidays, schoolFetchedAt } from "@/lib/school-holidays";
 import { clampBack, getViewSettings } from "@/lib/view-settings";
 import { occursOn } from "@/lib/rules";
+import { isKind, resolveAssignee } from "@/lib/pet-core";
+import { getAbsences, getPet } from "@/lib/pets";
+import { petLogs } from "@/db/schema";
 import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
 import { deleteSetting, setSetting } from "@/lib/settings";
 import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
@@ -266,6 +269,7 @@ export async function saveEvent(fd: FormData): Promise<Result> {
     location: str(fd, "location") || null,
     remindMin: parseRemind(str(fd, "remindMin")),
     noSchool: allDay && fd.get("noSchool") === "on",
+    petId: (Number(fd.get("petId")) || 0) && getPet(ctx.family.id, Number(fd.get("petId"))) ? Number(fd.get("petId")) : null,
   };
   if (id) db.update(events).set(values).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
   else db.insert(events).values({ ...values, familyId: ctx.family.id, createdBy: ctx.user.id }).run();
@@ -325,10 +329,16 @@ export async function saveChore(fd: FormData): Promise<Result> {
   const tod = str(fd, "timeOfDay");
   const timeOfDay: "morning" | "day" | "evening" = tod === "morning" || tod === "evening" ? tod : "day";
   const points = Math.max(0, Math.min(100, Math.round(Number(fd.get("points")) || 0)));
+  const petIdRaw = Number(fd.get("petId")) || null;
+  const petId = petIdRaw && getPet(ctx.family.id, petIdRaw) ? petIdRaw : null;
+  const kindRaw = str(fd, "petKind");
+  const petKind = petId && isKind(kindRaw) ? kindRaw : null;
+  const rotateIds = petId && !once ? [...new Set(fd.getAll("rotate").map(Number).filter((n) => ctx.people.some((p) => p.id === n)))].join(",") : "";
   const values = {
-    title, emoji: str(fd, "emoji") || null, assigneeId, days, timeOfDay, points, onceDate: once ? onceDate : null,
+    petId, petKind, rotateIds,
+    title, emoji: str(fd, "emoji") || null, assigneeId: rotateIds ? null : assigneeId, days, timeOfDay, points, onceDate: once ? onceDate : null,
     estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
-    remindTime: assigneeId && isTime(str(fd, "remindTime")) ? str(fd, "remindTime") : null,
+    remindTime: assigneeId && !rotateIds && isTime(str(fd, "remindTime")) ? str(fd, "remindTime") : null,
     needsApproval: fd.get("needsApproval") === "on",
   };
   if (id) {
@@ -453,14 +463,19 @@ export async function toggleChore(choreId: number, date: string, asUserId?: numb
           refType: "completion", refId: existing.id,
         }).run();
       tx.delete(choreCompletions).where(eq(choreCompletions.id, existing.id)).run();
+      if (chore.petId && chore.petKind) { // das Protokoll-Eintrag zur Aufgabe wieder entfernen (der neueste dieses Tages)
+        const l = tx.select().from(petLogs).where(and(eq(petLogs.petId, chore.petId), eq(petLogs.kind, chore.petKind), eq(petLogs.day, date))).orderBy(sql`${petLogs.at} desc`).get();
+        if (l) tx.delete(petLogs).where(eq(petLogs.id, l.id)).run();
+      }
     });
   } else {
-    const pointsUserId = chore.assigneeId ?? as ?? ctx.filterId ?? null;
+    const eff = resolveAssignee(chore, date, getAbsences(ctx.family.id)); // Wechsel und Vertretung bei Tieraufgaben
+    const pointsUserId = eff ?? as ?? ctx.filterId ?? null;
     // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
     const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
     const created = db.transaction((tx) => {
       const c = tx.insert(choreCompletions).values({
-        choreId, date, doneBy: as ?? ctx.filterId ?? chore.assigneeId ?? null, pointsUserId, points: chore.points,
+        choreId, date, doneBy: as ?? ctx.filterId ?? eff ?? null, pointsUserId, points: chore.points,
         status: approved ? "approved" : "pending", approvedBy: approved ? ctx.user.id : null,
       }).returning().get();
       if (approved && pointsUserId && chore.points > 0)
@@ -468,6 +483,8 @@ export async function toggleChore(choreId: number, date: string, asUserId?: numb
           userId: pointsUserId, delta: chore.points, reason: `${chore.emoji ?? ""} ${chore.title}`.trim(),
           refType: "completion", refId: c.id,
         }).run();
+      if (chore.petId && chore.petKind && isKind(chore.petKind))
+        tx.insert(petLogs).values({ petId: chore.petId, kind: chore.petKind, userId: as ?? ctx.filterId ?? eff ?? null, day: date, at: Date.now() }).run();
       return c;
     });
     if (!approved) {

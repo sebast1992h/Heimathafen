@@ -56,6 +56,7 @@ export const events = sqliteTable("events", {
     .default("none"),
   location: text("location"),
   createdBy: integer("created_by"),
+  petId: integer("pet_id"), // Termin gehört zu einem Haustier (z. B. Tierarzt)
   noSchool: integer("no_school", { mode: "boolean" }).notNull().default(false), // ganztägig: kein Unterricht/Kita zu (Stundenplan und Schultasche entfallen)
   remindMin: integer("remind_min"), // leer = Standard der Person, -1 = keine Erinnerung, sonst Minuten vorher (0 = bei Beginn)
 });
@@ -78,6 +79,9 @@ export const chores = sqliteTable("chores", {
   backlog: integer("backlog", { mode: "boolean" }).notNull().default(false), // true = ohne Tag im Backlog (nur Eltern)
   sortOrder: integer("sort_order").notNull().default(0), // Reihenfolge im Backlog (per Ziehen)
   candidateIds: text("candidate_ids").notNull().default(""), // Backlog: mögliche Personen "1,3", entschieden wird beim Zuweisen
+  petId: integer("pet_id"), // Pflegeaufgabe für ein Haustier
+  petKind: text("pet_kind"), // Art der Pflege (fed, water, walk, …): erledigen trägt ins Tier-Protokoll ein
+  rotateIds: text("rotate_ids").notNull().default(""), // "2,3": wöchentlich abwechselnd (ersetzt die feste Person)
 });
 
 export const choreCompletions = sqliteTable(
@@ -371,3 +375,105 @@ export const pushSubscriptions = sqliteTable("push_subscriptions", {
   createdAt: createdAt(),
 });
 export type NotificationRow = typeof notifications.$inferSelect;
+
+// ---- Haustiere ----
+export const pets = sqliteTable("pets", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  name: text("name").notNull(),
+  species: text("species").notNull().default("other"),
+  breed: text("breed"),
+  emoji: text("emoji"),
+  colorKey: text("color_key").notNull().default("orange"),
+  photoName: text("photo_name"),
+  birthday: text("birthday"), // YYYY-MM-DD
+  homeSince: text("home_since"),
+  chip: text("chip"),
+  insurance: text("insurance"),
+  vetName: text("vet_name"),
+  vetPhone: text("vet_phone"),
+  vetAddress: text("vet_address"),
+  foodItem: text("food_item"), // was auf die Einkaufsliste kommt
+  foodStartedOn: text("food_started_on"), // Packung angebrochen am
+  foodDays: integer("food_days"), // reicht etwa so viele Tage
+  notes: text("notes"), // Allergien, Besonderheiten (nur Eltern)
+  sitterNote: text("sitter_note"), // Hinweise für den Tiersitter
+  sitterContact: text("sitter_contact"), // Notfallkontakt für den Tiersitter
+  active: integer("active", { mode: "boolean" }).notNull().default(true), // false = archiviert
+  createdAt: createdAt(),
+});
+
+// Protokoll: gefüttert, Gassi, Katzenklo, Medikament gegeben …
+export const petLogs = sqliteTable(
+  "pet_logs",
+  {
+    id: pk(),
+    petId: integer("pet_id").notNull(),
+    kind: text("kind").notNull(),
+    userId: integer("user_id"), // wer es gemacht hat
+    day: text("day").notNull(), // YYYY-MM-DD
+    at: integer("at").notNull(), // ms
+    medId: integer("med_id"),
+    slot: text("slot"), // Uhrzeit der Medikamentengabe "08:00"
+  },
+  (t) => [index("pet_logs_pet_day").on(t.petId, t.day)],
+);
+
+export const petHealth = sqliteTable("pet_health", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  title: text("title").notNull(),
+  lastOn: text("last_on"),
+  everyDays: integer("every_days"), // leer = einmalig
+  dueOn: text("due_on"), // nächster Termin
+});
+
+export const petMeds = sqliteTable("pet_meds", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  name: text("name").notNull(),
+  dose: text("dose"),
+  times: text("times").notNull().default("08:00"), // "08:00,20:00"
+  startsOn: text("starts_on").notNull(),
+  endsOn: text("ends_on"),
+  stock: integer("stock"), // Vorrat in Gaben, leer = nicht gezählt
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+});
+
+export const petWeights = sqliteTable("pet_weights", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  date: text("date").notNull(),
+  grams: integer("grams").notNull(),
+});
+
+export const petCosts = sqliteTable("pet_costs", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  date: text("date").notNull(),
+  cents: integer("cents").notNull(),
+  category: text("category").notNull().default("Sonstiges"),
+  note: text("note"),
+});
+
+export const petDocs = sqliteTable("pet_docs", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  title: text("title").notNull(),
+  file: text("file").notNull(), // Dateiname im Datenordner pet-docs
+  mime: text("mime").notNull(),
+  createdAt: createdAt(),
+});
+
+// Wer ist wann nicht da, und wer übernimmt die Tieraufgaben?
+export const absences = sqliteTable("absences", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  userId: integer("user_id").notNull(),
+  fromDate: text("from_date").notNull(),
+  toDate: text("to_date").notNull(),
+  substituteId: integer("substitute_id"),
+});
+
+export type Pet = typeof pets.$inferSelect;
+export type PetLog = typeof petLogs.$inferSelect;

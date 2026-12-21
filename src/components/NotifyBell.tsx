@@ -6,7 +6,7 @@ import { markNotificationsRead } from "@/app/actions";
 
 export type BellItem = { id: number; title: string; body: string; url: string; kind: string; at: number; read: boolean };
 
-const ICON: Record<string, string> = { event: "📅", chore: "✅", approval: "🙋", approved: "🎉", redemption: "💎", test: "🔔" };
+const ICON: Record<string, string> = { event: "📅", chore: "✅", approval: "🙋", approved: "🎉", redemption: "💎", test: "🔔", pet: "🐾" };
 
 function ago(ms: number): string {
   const m = Math.round((Date.now() - ms) / 60_000);

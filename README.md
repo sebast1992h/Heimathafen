@@ -115,6 +115,22 @@ Zwei Quellen, umschaltbar unter „Ändern“:
 
 In beiden Fällen werden die Bilder auf 1920×1200 verkleinert und alle Metadaten (auch Ortsangaben) entfernt. Verkleinerte Ordnerbilder liegen im Datenordner (`frame-cache`), damit der Raspberry Pi sie nicht jedes Mal neu berechnen muss. Alle Bilder sind nur nach der Anmeldung abrufbar. Ohne eingebundenen Ordner zeigt die Verwaltung einen Hinweis.
 
+## Haustiere
+
+Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in der Leiste). Anlegen, ändern und alles Vertrauliche braucht entsperrte Eltern, das Eintragen von Füttern, Gassi und Medikamenten dürfen alle.
+
+- **Profil:** Name, Tierart, Rasse, Foto, Farbe, Geburtstag und „Zuhause seit“ (beides erscheint als jährlicher Eintrag im Kalender), Chip, Versicherung, Tierarzt, Futter, Notizen und Hinweise für den Tiersitter. Archivieren statt Löschen bewahrt alles auf und schaltet die Aufgaben ab.
+- **Pflege-Routinen:** „Aufgaben aus Vorlage“ legt je nach Tierart die üblichen Aufgaben an (Hund: Gassi, Füttern, Fell; Katze: Füttern, Katzenklo, Spielen; Kleintiere, Vögel, Fische, Pferde ebenso). Person fest oder **wöchentlich abwechselnd**, mit Punkten und optionaler Freigabe wie jede Aufgabe. Normale Aufgaben können auch einem Tier und einer Pflegeart zugeordnet werden (Aufgabenformular).
+- **„Schon gefüttert?“:** Ein Tipp trägt Pflege mit Uhrzeit und Person ein und erledigt die passende offene Aufgabe gleich mit. Wurde dasselbe in den letzten 4 Stunden schon eingetragen, wird nachgefragt. Umgekehrt trägt das Abhaken einer Tieraufgabe automatisch ins Protokoll ein. Die Tageskarte und der Verlauf der letzten 7 Tage stehen beim Tier.
+- **Medikamente:** Dosis, Uhrzeiten, Zeitraum, optional ein Vorrat, der bei jeder Gabe heruntergezählt wird. Abhaken auf der Tierkarte und in der Morgenansicht.
+- **Gesundheit (nur Eltern):** Impfung, Entwurmung, Zeckenschutz und eigene Einträge mit Abstand in Tagen. „Erledigt“ setzt die nächste Fälligkeit. Dazu Gewichtsverlauf, Kosten (Jahressumme) und Dokumente (Impfpass als PDF oder Foto, nur für entsperrte Eltern abrufbar und nie zwischengespeichert).
+- **Erinnerungen:** Die Eltern bekommen in der Glocke (und per Push) eine Meldung 14 Tage, 3 Tage vor und am Tag der Fälligkeit, wenn eine Medikamentengabe nach der Uhrzeit offen ist, und wenn das Futter nur noch 5 Tage reicht.
+- **Einkauf:** „Futter fast leer“ setzt das Futter auf die Einkaufsliste (die mit Bring! verbundene, sonst „Einkauf“) ohne Doppelte. „Neue Packung angebrochen“ startet den Vorrat neu.
+- **Termine:** Im Terminformular kann ein Tier gewählt werden (Tierarzt). Der Termin erscheint dann auch auf der Tierkarte und in der Tierspalte.
+- **Wanddisplay und Morgenansicht:** Jedes Tier hat eine eigene Spalte mit Schnelleinträgen, Medikamenten und Terminen. Die Pflegeaufgaben stehen in der Spalte der zuständigen Person.
+- **Abwesenheit und Vertretung:** Unter Tiere eintragen, wer wann nicht da ist und wer die Tieraufgaben übernimmt. Das gilt in der Aufgabenliste, in den Punkten und in den Erinnerungen, nur für Tieraufgaben.
+- **Tiersitter:** Beim Tier „Tiersitter-Seite“ öffnen und drucken oder als PDF speichern. Sie enthält nur das Tier (Tagesablauf, Futter, Medikamente, Tierarzt, Notfallkontakt, Hinweise), keine Kosten, Dokumente oder Familiendaten. Es gibt bewusst keinen öffentlichen Link.
+
 ## Ablauf Aufgaben und Punkte
 
 Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entsperrt und gibt unter „Freigaben“ frei,

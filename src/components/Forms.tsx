@@ -13,10 +13,12 @@ import type { ViewSettings } from "@/lib/view-settings";
 import type { MorningSettings } from "@/lib/morning-core";
 import type { FrameSettings } from "@/lib/frame-core";
 import { useRouter } from "next/navigation";
+import { usePets } from "./PetsContext";
+import { KINDS } from "@/lib/pet-core";
 import type { lists } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
-function Field({ label, hint, as = "label", children }: { label: string; hint?: string; as?: "label" | "div"; children: ReactNode }) {
+export function Field({ label, hint, as = "label", children }: { label: string; hint?: string; as?: "label" | "div"; children: ReactNode }) {
   const Tag = as;
   return (
     <Tag className="field">
@@ -37,6 +39,7 @@ export function EventForm(props: EventFormProps) {
 
 function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: EventFormProps & { asCopy: boolean; onCopy: () => void }) {
   const ev = given;
+  const pets = usePets();
   const editing = !!ev && !asCopy;
   const [allDay, setAllDay] = useState(ev?.allDay ?? false);
   const { targets, defaultTarget } = useWriteTargets();
@@ -71,6 +74,14 @@ function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: Ev
       <Field label="Titel"><input name="title" required defaultValue={ev?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={ev?.emoji ?? "📅"} /></Field>
       <Field label="Wer" as="div" hint="Mehrere möglich. Nichts gewählt bedeutet ganze Familie."><PersonMulti name="personId" people={people} defaultValue={ev?.personIds ?? ""} /></Field>
+      {pets.length > 0 && !google && (
+        <Field label="Haustier (optional)" hint="z. B. für Tierarzttermine. Der Termin erscheint dann auch beim Tier.">
+          <select name="petId" defaultValue={ev?.petId ?? ""}>
+            <option value="">Kein Tier</option>
+            {pets.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+          </select>
+        </Field>
+      )}
       <div className="row">
         <Field label={allDay ? "Von" : "Datum"}><input type="date" name="date" required defaultValue={ev?.date ?? today} /></Field>
         {allDay && <Field label="Bis"><input type="date" name="endDate" defaultValue={ev?.endDate ?? ""} /></Field>}
@@ -124,6 +135,7 @@ export function ChoreForm(props: ChoreFormProps) {
 
 function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultTimeOfDay, asCopy, onCopy }: ChoreFormProps & { asCopy: boolean; onCopy: () => void }) {
   const chore = given;
+  const pets = usePets();
   const editing = !!chore && !asCopy;
   const days = (chore?.days ?? "").split(",").filter(Boolean);
   const [once, setOnce] = useState(!!chore?.onceDate);
@@ -144,6 +156,23 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "🧹"} /></Field>
       <Field label="Wer" as="div"><PersonPicker name="assigneeId" people={people} defaultValue={String(chore ? chore.assigneeId ?? "" : defaultAssignee ?? "")} noneLabel="Allgemein" /></Field>
+      {pets.length > 0 && (
+        <>
+          <Field label="Haustier (optional)">
+            <select name="petId" defaultValue={chore?.petId ?? ""}>
+              <option value="">Kein Tier</option>
+              {pets.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Pflegeart (nur mit Tier)" hint="Beim Erledigen wird es automatisch im Tierprotokoll eingetragen („schon gefüttert?“).">
+            <select name="petKind" defaultValue={chore?.petKind ?? ""}>
+              <option value="">Keine</option>
+              {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.emoji} {v.label}</option>)}
+            </select>
+          </Field>
+          {!once && <Field label="Abwechselnd (nur mit Tier, jede Woche der Nächste)" as="div" hint="Ist hier jemand gewählt, gilt der Wechsel statt der festen Person."><PersonMulti name="rotate" people={people} defaultValue={chore?.rotateIds ?? ""} /></Field>}
+        </>
+      )}
       <Field label="Wann am Tag" as="div">
         <div className="chips">
           {([["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const).map(([v, l]) => (

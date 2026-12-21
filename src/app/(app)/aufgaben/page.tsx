@@ -14,6 +14,8 @@ import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
 import { balances } from "@/lib/queries";
 import { choreActiveOn, repeatLabel } from "@/lib/rules";
 import { dayLoad, fmtMinutes } from "@/lib/backlog";
+import { applyAssignees } from "@/lib/pet-core";
+import { getAbsences, listPets } from "@/lib/pets";
 
 const SECTIONS = [
   { key: "morning", label: "☀️ Morgens" },
@@ -28,7 +30,8 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const date = isDate(d) ? d : today;
   const db = getDb();
   const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
-  const list = all.filter((c) => c.active && choreActiveOn(c, date));
+  const pets = listPets(ctx.family.id, true);
+  const list = applyAssignees(all.filter((c) => c.active && choreActiveOn(c, date)), date, getAbsences(ctx.family.id));
   const comps = list.length
     ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, date), inArray(choreCompletions.choreId, list.map((c) => c.id)))).all()
     : [];
@@ -50,7 +53,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
 
   const subOf = (c: (typeof all)[number]) =>
-    `${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
+    `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
   const mobileItems = mp
     ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))

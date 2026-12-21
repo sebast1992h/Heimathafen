@@ -6,6 +6,8 @@ import { getDb } from "@/db";
 import { notifications } from "@/db/schema";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { TargetsProvider } from "@/components/TargetsContext";
+import { PetsProvider } from "@/components/PetsContext";
+import { listPets } from "@/lib/pets";
 import { requireCtx } from "@/lib/auth";
 import { getWriteTargets } from "@/lib/google";
 import { choreProgress } from "@/lib/queries";
@@ -29,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
+    <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
     <div className="app">
       <Nav />
       <header className="top">
@@ -49,6 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {ctx.isDisplay && <MorningWatcher settings={getMorningSettings()} tz={ctx.tz} mode="enter" />}
       {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={getMorningSettings()} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
     </div>
+    </PetsProvider>
     </TargetsProvider>
   );
 }

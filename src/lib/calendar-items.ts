@@ -8,6 +8,7 @@ import { holidaysBetween, STATES } from "@/lib/holidays";
 import { parseTitle } from "@/lib/prefix";
 import { schoolHolidayItems } from "@/lib/school-holidays";
 import type { ViewSettings } from "@/lib/view-settings";
+import { listPets } from "@/lib/pets";
 
 type Full = Awaited<ReturnType<typeof requireCtx>>;
 /** Das, was zum Laden gebraucht wird (der Erinnerungsdienst hat keine Sitzung). */
@@ -17,9 +18,19 @@ type Ctx = { people: Full["people"]; family: { id: number }; canEdit: boolean };
 export function loadCalItems(ctx: Ctx, from: string, to: string): CalItem[] {
   const db = getDb();
   const named = ctx.people.map((p) => ({ id: p.id, name: p.name, aliases: p.aliases }));
+  const pets = listPets(ctx.family.id);
+  const petOf = (id: number | null) => (id ? pets.find((p) => p.id === id) : undefined);
   const local: CalItem[] = db.select().from(events)
     .where(and(eq(events.familyId, ctx.family.id), lte(events.date, to))).all()
-    .map((e) => ({ ...e, key: `l${e.id}`, readOnly: false, rawTitle: null, personIds: e.personIds ? e.personIds.split(",").map(Number) : [], source: null, row: e }));
+    .map((e) => ({ ...e, key: `l${e.id}`, readOnly: false, rawTitle: null, personIds: e.personIds ? e.personIds.split(",").map(Number) : [], source: null, row: e, petName: petOf(e.petId)?.name, colorKey: petOf(e.petId)?.colorKey }));
+  // Geburtstage und „Zuhause seit“ der Tiere (jährlich, nur Anzeige)
+  const petDays: CalItem[] = pets.flatMap((p, i) => ([
+    p.birthday && { d: p.birthday, t: `${p.emoji ?? "🐾"} Geburtstag: ${p.name}`, k: "b" },
+    p.homeSince && { d: p.homeSince, t: `🏠 ${p.name} ist eingezogen (Jahrestag)`, k: "h" },
+  ].filter(Boolean) as { d: string; t: string; k: string }[]).map((x, j) => ({
+    key: `p${p.id}${x.k}`, id: -1000 - i * 2 - j, readOnly: true, title: x.t, rawTitle: null, emoji: null, personIds: [], date: x.d, endDate: null, startTime: null, endTime: null,
+    allDay: true, repeat: "yearly", location: null, source: null, petId: p.id, petName: p.name, petBirthday: true, colorKey: p.colorKey,
+  } as CalItem)));
   const gRows = db.select({ e: extEvents, s: calendarSources, a: googleAccounts }).from(extEvents)
     .innerJoin(calendarSources, eq(extEvents.sourceId, calendarSources.id))
     .innerJoin(googleAccounts, eq(calendarSources.accountId, googleAccounts.id))
@@ -44,7 +55,7 @@ export function loadCalItems(ctx: Ctx, from: string, to: string): CalItem[] {
       personIds: parsed.personIds, date: e.date, endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay, repeat: "none", location: e.location, source: s.name,
     };
   });
-  return [...local, ...google];
+  return [...local, ...petDays, ...google];
 }
 
 /** Feiertage als ganztägige, schreibgeschützte Einträge. */
