@@ -1,7 +1,18 @@
 # Heimathafen
 
-Familienplaner nach dem Vorbild von Dæly: Wochenkalender, Aufgaben mit Punkten und Freigabe, Schätze zum Einlösen.
-Läuft als ein einzelner Docker-Container (Next.js + SQLite).
+Der Familienplaner für zu Hause: ein gemeinsamer Kalender, Aufgaben mit Punkten und Freigabe durch die Eltern, Schätze zum Einlösen, Essensplan, Listen und vieles mehr. Gedacht für ein Wanddisplay im Flur, dazu Handy und Tablet. Alles läuft lokal als ein einzelner Docker-Container (Next.js + SQLite), die Oberfläche ist auf Deutsch.
+
+## Funktionen
+
+- **Kalender:** Wochen-, Tages- und Monatsansicht, Termine mit Wiederholung und Erinnerung, Feiertage und Schulferien, Terminsuche, Anbindung an Google-Kalender.
+- **Aufgaben und Schätze:** Tageszeiten, Wochentage, einmalige Aufgaben, Punkte, Freigabe durch Eltern, Fortschrittsring, Schätze zum Einlösen, Punkteverlauf.
+- **Backlog und Expeditionen:** Aufgaben sammeln, mit Zeitschätzung auf Tage legen, größere Vorhaben als Expedition bündeln.
+- **Essen und Listen:** Essensplan mit Rezepten (auch aus Mealie), Einkaufslisten mit Bring!-Abgleich, versteckte Geschenklisten.
+- **Stundenplan** für Schulkinder, Schultasche in der Morgenansicht.
+- **Haustiere** als eigene Mitgliedsart: Pflege, Gesundheit, Futtervorrat, Tiersitter-Seite, Regenbogenbrücke.
+- **Wanddisplay:** Morgenansicht mit Wetter, Fotorahmen, Ruhemodus, Live-Aktualisierung.
+- **Erinnerungen und Push** aufs Handy, Benachrichtigungen in der App.
+- **Verwaltung** mit Profilen, Einstellungen und automatischer **Datensicherung** auf ein Netzlaufwerk.
 
 ## Starten
 
@@ -54,7 +65,7 @@ Für ein Wanddisplay den Kiosk-Start mit der https-Adresse aufrufen.
 ## Wanddisplay
 
 1. Auf dem Display-Gerät mit einem Elternkonto anmelden und **„Dieses Gerät ist das Wanddisplay“** ankreuzen
-   (oder später unter Verwaltung → Dieses Gerät).
+   (oder später unter Verwaltung → Benachrichtigungen und Gerät).
 2. Das Gerät bleibt ein Jahr angemeldet. Ansehen und Abhaken ist frei, Bearbeiten und Freigeben braucht die PIN
    eines Elternteils (Schloss oben rechts, 2 Minuten gültig).
 3. Kiosk-Start auf dem Pi, zum Beispiel:
@@ -205,7 +216,7 @@ holt die Zutaten nach, sobald Mealie sie wieder liefert.
 
 Webadressen für Rezepte werden nur aus dem Internet geladen, nie aus dem Heimnetz (Schutz vor Missbrauch). Mealie ist davon ausgenommen.
 
-## Neu: Fotos, Kategorien, Verlauf, Kopieren, Google schreiben
+## Profilfotos, Listen, Punkteverlauf, Essensplan kopieren, Google schreiben
 
 **Profilfotos:** Beim Bearbeiten eines Profils (Verwaltung) ein Foto hochladen. Es wird quadratisch auf 256 px zugeschnitten und überall statt
 der Initiale angezeigt. „Foto entfernen“ im selben Formular.
@@ -223,7 +234,7 @@ Gesamtstand und Wochensumme (+ / −).
 kopieren, oder oben „Woche kopieren …“ (die Zielwoche ergibt sich aus dem gewählten Datum). Schon geplante Mahlzeiten im Ziel werden
 übersprungen, außer „überschreiben“ ist angekreuzt. Zutaten werden beim Kopieren nicht auf die Einkaufsliste gesetzt.
 
-**Termine nach Google schreiben:** Heimathafen fragt beim Verbinden jetzt Lese- **und** Schreibzugriff auf Termine an. Bereits verbundene Konten
+**Termine nach Google schreiben:** Heimathafen fragt beim Verbinden Lese- **und** Schreibzugriff auf Termine an. Bereits verbundene Konten
 sind „nur lesend“: Unter Verwaltung → Google-Kalender „Schreibzugriff aktivieren“ wählen und dabei alle Häkchen gesetzt lassen. Neue Termine
 speicherst du im Terminformular wahlweise nur in Heimathafen oder in einem Google-Kalender (Standard einstellbar in der Verwaltung). In einem
 Familienkalender wird der Titel wie bei dir üblich geschrieben („Papa: Einkaufen gehen“, „Mama und Papa: Elternabend“), sodass die Namenserkennung
@@ -271,7 +282,7 @@ Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Ki
 
 ## Ansicht, Feiertage, Suche, Stundenplan, Listen
 
-- **Verwaltung → Ansicht und Feiertage** (zentral, nur Eltern): Wochenansicht „Montag bis Sonntag“ oder „rollierend“ (immer 7 Tage; ein Regler legt fest, wie viele Tage vor heute links stehen, 0 bis 6, der Rest liegt nach heute), Bundesland für die Feiertage (Standard Schleswig-Holstein) und Feiertage ein oder aus.
+- **Verwaltung → Anzeige → Ansicht und Feiertage** (zentral, nur Eltern): Wochenansicht „Montag bis Sonntag“ oder „rollierend“ (immer 7 Tage; ein Regler legt fest, wie viele Tage vor heute links stehen, 0 bis 6, der Rest liegt nach heute), Bundesland für die Feiertage (Standard Schleswig-Holstein) und Feiertage ein oder aus.
 - **Feiertage** werden ohne Internet berechnet und als ganztägige Einträge angezeigt. Teilfeiertage einzelner Gemeinden fehlen bewusst.
 - **Terminsuche:** Lupe in der Kalenderleiste. Sucht in Titel, Ort, Google-Originaltitel, Personen und Feiertagen (90 Tage zurück, gut ein Jahr voraus). Serien zeigen den nächsten Termin.
 - **Duplizieren:** In Termin und Aufgabe gibt es „Duplizieren“ (auch bei beschreibbaren Google-Terminen, die Kopie wird im selben Google-Kalender angelegt).
@@ -301,6 +312,20 @@ Das Netzlaufwerk muss auf dem Rechner eingebunden sein (Mac: im Finder verbinden
 - Der Fotorahmen-Ordner und der Zwischenspeicher für verkleinerte Bilder gehören nicht dazu.
 - Beim manuellen Sichern von Hand weiterhin möglich: `docker compose cp heimathafen:/data ./backup-$(date +%F)`.
 
+## Benachrichtigungen (Erinnerungen und Push)
+
+**Glocke (🔔):** Meldungen erscheinen immer in der App, auch ohne HTTPS. Ausgelöst werden sie durch
+Termin-Erinnerungen (Standard 30 Minuten vorher, pro Person unter *Verwaltung → Benachrichtigungen und Gerät* und pro Termin einstellbar),
+Aufgaben-Erinnerungen („Erinnerung um“ an der Aufgabe, nur solange sie offen ist), wartende Freigaben und Schatz-Anfragen (Eltern) sowie
+die Freigabe einer Aufgabe (Kind). Jede Meldung kommt pro Ereignis genau einmal.
+
+**Push aufs Handy:** Browser erlauben Push nur über **HTTPS** (oder `localhost`). Für das iPhone zusätzlich: Heimathafen in Safari öffnen →
+Teilen → *Zum Home-Bildschirm*, die App von dort starten und dann unter *Verwaltung → Benachrichtigungen und Gerät* „Auf diesem Gerät aktivieren“ antippen (iOS 16.4 oder neuer).
+Mögliche HTTPS-Wege im Heimnetz: `tailscale serve`, ein Caddy-Reverse-Proxy mit eigener Domain, oder mkcert (Zertifikat auf jedem Gerät installieren).
+Die Push-Schlüssel (VAPID) werden beim ersten Gebrauch erzeugt; der private Schlüssel liegt verschlüsselt in der Datenbank.
+
+Nur für Tests, **nie produktiv setzen:** `PUSH_MOCK_FILE` (statt zu senden in eine Datei schreiben), `REMINDER_TICK_MS` (Prüfintervall).
+
 ## Entwicklung
 
 ```bash
@@ -309,33 +334,3 @@ npm run dev      # http://localhost:3010, Daten in ./data
 npm test         # Logik-Tests (Datum, Wiederholung, Layout)
 npm run db:generate   # nach Änderungen an src/db/schema.ts neue Migration erzeugen
 ```
-
-## Stand des MVP
-
-Enthalten: Einrichtung, Anmeldung, Profile (Farbe, Symbol, Rolle), Wochenkalender mit Terminen und Wiederholungen,
-Aufgaben (Tageszeiten, Wochentage, Punkte, Freigabe), Punkte-Ledger, Schätze, Bearbeitungsschutz per PIN,
-automatische Aktualisierung alle 8 Sekunden, Handy-Layout.
-
-Google-Kalender (lesend, mit Namenserkennung) ist enthalten.
-
-Essensplan mit Mealie, Webrezepten und Bring!-Weitergabe ist enthalten.
-
-Noch nicht enthalten (nächste Phasen):
-Bilderrahmen, PWA und Erinnerungen (brauchen HTTPS), Stundenplan, Geschenklisten.
-
-Hinweis HTTPS: Über reines HTTP im Heimnetz funktioniert die Web-App, aber „Zum Home-Bildschirm“ als echte PWA und
-Push-Nachrichten auf dem iPhone brauchen HTTPS. Das richten wir in Phase 9 ein.
-
-## Benachrichtigungen (Erinnerungen und Push)
-
-**Glocke (🔔):** Meldungen erscheinen immer in der App, auch ohne HTTPS. Ausgelöst werden sie durch
-Termin-Erinnerungen (Standard 30 Minuten vorher, pro Person unter *Verwaltung → Benachrichtigungen* und pro Termin einstellbar),
-Aufgaben-Erinnerungen („Erinnerung um“ an der Aufgabe, nur solange sie offen ist), wartende Freigaben und Schatz-Anfragen (Eltern) sowie
-die Freigabe einer Aufgabe (Kind). Jede Meldung kommt pro Ereignis genau einmal.
-
-**Push aufs Handy:** Browser erlauben Push nur über **HTTPS** (oder `localhost`). Für das iPhone zusätzlich: Heimathafen in Safari öffnen →
-Teilen → *Zum Home-Bildschirm*, die App von dort starten und dann unter *Verwaltung → Benachrichtigungen* „Auf diesem Gerät aktivieren“ antippen (iOS 16.4 oder neuer).
-Mögliche HTTPS-Wege im Heimnetz: `tailscale serve`, ein Caddy-Reverse-Proxy mit eigener Domain, oder mkcert (Zertifikat auf jedem Gerät installieren).
-Die Push-Schlüssel (VAPID) werden beim ersten Gebrauch erzeugt; der private Schlüssel liegt verschlüsselt in der Datenbank.
-
-Nur für Tests, **nie produktiv setzen:** `PUSH_MOCK_FILE` (statt zu senden in eine Datei schreiben), `REMINDER_TICK_MS` (Prüfintervall).

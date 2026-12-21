@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-// Näherungswerte aus den Dæly-Screenshots. Pro Person: Fläche (tint), kräftig (strong), Text (ink).
+// Farbpalette der Personen. Pro Person: Fläche (tint), kräftig (strong), Text (ink).
 export const PALETTE = {
   teal: { label: "Türkis", tint: "#bfe6e3", strong: "#3fb6ac", ink: "#1f5f5a" },
   rose: { label: "Lachs", tint: "#f7cfcf", strong: "#e98a8a", ink: "#7a2f2f" },
