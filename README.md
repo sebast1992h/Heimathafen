@@ -252,6 +252,12 @@ eigenen Tagesaufgaben erledigt sind (heute, nach der Zeitzone der Familie). Als 
 - **Geschätzte Zeit** ist bei jeder Aufgabe optional. Sie steht auf der Karte, und pro Person und Tag wird die Summe angezeigt (Desktop-Spalte und Handy-Kopf).
 - Kinder sehen den Backlog nicht und können ihn auch nicht per Direktaufruf erreichen. Am Wanddisplay nur nach PIN-Entsperrung.
 
+## Verwaltung, Schulkinder und „Mein Gerät“
+
+- Die **Verwaltung** erreichst du nur über das Zahnrad oben rechts. Es erscheint für Eltern, am Wandtablet erst nach Eingabe der PIN. Sie ist in Reiter gegliedert: Familie, Aufgaben, Anzeige, Verbindungen (Google, Bring!, Mealie), Benachrichtigungen und Gerät, Datensicherung. Per Link geht jeder Reiter direkt, z. B. `/verwaltung?tab=sicherung`.
+- Kinder sehen statt des Zahnrads ein 👤 **Mein Gerät** mit Benachrichtigungen und Abmelden.
+- **Schulkind:** Im Profil jedes Kindes gibt es die Einstellung „Schulkind“. Der Menüpunkt **Stundenplan** (und die Schultasche in der Morgenansicht) erscheint nur, wenn mindestens ein Kind als Schulkind markiert ist, und zeigt nur die Schulkinder. Bestehende Kinder mit Stundenplan wurden beim Update automatisch als Schulkind markiert.
+
 ## Expeditionen (größere Vorhaben im Backlog)
 
 Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Kinderzimmer umgestalten“ (wie ein Epic mit seinen Teilaufgaben). Nur für Eltern bzw. entsperrt, wie der Backlog.

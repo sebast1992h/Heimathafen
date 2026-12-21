@@ -31,11 +31,11 @@ const ITEMS = [
   { href: "/tiere", label: "Tiere", icon: ICONS.tiere },
 ];
 
-export function Nav() {
+export function Nav({ showTimetable = true }: { showTimetable?: boolean }) {
   const path = usePathname();
   return (
     <nav className="side" aria-label="Bereiche">
-      {ITEMS.map((i) => (
+      {ITEMS.filter((i) => showTimetable || i.href !== "/stundenplan").map((i) => (
         <Link key={i.href} href={i.href} className="nav" aria-current={path.startsWith(i.href) ? "page" : undefined}>
           {i.icon}
           <span>{i.label}</span>

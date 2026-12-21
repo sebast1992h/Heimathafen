@@ -80,7 +80,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
         {ctx.people.map((p) => {
           const mine = events.filter((e) => e.personIds.includes(p.id));
           const todo = morning.filter((c) => c.assigneeId === p.id);
-          const les = lessons.filter((l) => l.personId === p.id).sort((a, b) => a.startTime.localeCompare(b.startTime));
+          const les = lessons.filter((l) => p.inSchool && l.personId === p.id).sort((a, b) => a.startTime.localeCompare(b.startTime));
           const off = les.length ? offReason(p.id) : null;
           const pack = off ? [] : packItems(les);
           const packed = new Set(checks.filter((c) => c.personId === p.id).map((c) => c.item));

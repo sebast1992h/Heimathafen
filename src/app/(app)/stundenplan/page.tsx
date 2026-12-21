@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { timetable } from "@/db/schema";
@@ -14,23 +15,25 @@ const DAY_LONG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Sa
 export default async function StundenplanPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const ctx = await requireCtx();
   const q = await searchParams;
+  const pupils = ctx.people.filter((p) => p.inSchool); // nur Schulkinder haben einen Stundenplan
+  if (pupils.length === 0) redirect("/kalender");
   const all = getDb().select().from(timetable).where(eq(timetable.familyId, ctx.family.id)).all();
   const withPlan = new Set(all.map((l) => l.personId));
   // Person: Auswahl, sonst die Filterperson, sonst die erste Person mit Stundenplan, sonst die angemeldete
   const person =
-    ctx.people.find((p) => p.id === Number(q.p)) ?? ctx.people.find((p) => p.id === ctx.filterId) ??
-    ctx.people.find((p) => withPlan.has(p.id)) ?? ctx.people.find((p) => p.id === ctx.user.id) ?? ctx.people[0];
+    pupils.find((p) => p.id === Number(q.p)) ?? pupils.find((p) => p.id === ctx.filterId) ??
+    pupils.find((p) => withPlan.has(p.id)) ?? pupils.find((p) => p.id === ctx.user.id) ?? pupils[0];
   const now = nowIn(ctx.tz);
   const today = isoWeekday(now.date), nowMin = toMin(now.time);
   const mine = person ? all.filter((l) => l.personId === person.id) : [];
   const last = Math.max(5, ...mine.map((l) => l.weekday)); // Sa/So nur, wenn dort etwas steht
   const days = Array.from({ length: last }, (_, i) => i + 1);
-  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
+  const people = pupils.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
 
   return (
     <>
       <div className="toolbar">
-        {ctx.people.map((p) => (
+        {pupils.map((p) => (
           <Link key={p.id} href={`?p=${p.id}`} className={`pill${person?.id === p.id ? " on" : ""}`}>
             <Avatar p={p} size="sm" />&nbsp;{p.name}
           </Link>

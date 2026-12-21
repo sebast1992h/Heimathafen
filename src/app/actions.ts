@@ -162,6 +162,7 @@ export async function saveUser(fd: FormData): Promise<Result> {
     if (clash && clash.id !== id) return fail("Diese E-Mail-Adresse wird schon verwendet.");
   }
   const role = str(fd, "role") === "parent" ? "parent" : "child";
+  const inSchool = role === "child" && fd.get("inSchool") === "on";
   let photoName: string | null | undefined;
   const photo = fd.get("photo");
   if (photo instanceof File && photo.size > 0) {
@@ -173,7 +174,7 @@ export async function saveUser(fd: FormData): Promise<Result> {
     if (!u) return fail("Profil nicht gefunden.");
     if (email && !password && !u.passwordHash) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
     db.update(users).set({
-      name, colorKey, emoji, aliases, email, role: u.role === "admin" ? "admin" : role,
+      name, colorKey, emoji, aliases, email, role: u.role === "admin" ? "admin" : role, inSchool: u.role === "admin" ? false : inSchool,
       ...(photoName !== undefined ? { photoName } : {}),
       ...(password ? { passwordHash: hashSecret(password) } : {}),
       ...(!email ? { passwordHash: null } : {}),
@@ -182,7 +183,7 @@ export async function saveUser(fd: FormData): Promise<Result> {
   } else {
     if (email && !password) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
     db.insert(users).values({
-      familyId: ctx.family.id, name, role, colorKey, emoji, aliases, email, photoName: photoName ?? null,
+      familyId: ctx.family.id, name, role, inSchool, colorKey, emoji, aliases, email, photoName: photoName ?? null,
       passwordHash: password ? hashSecret(password) : null, pinHash: pin ? hashSecret(pin) : null,
     }).run();
   }

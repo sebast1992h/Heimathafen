@@ -27,6 +27,7 @@ export const users = sqliteTable("users", {
   aliases: text("aliases"), // weitere Namen, unter denen die Person im Google-Kalender vorkommt
   remEventMin: integer("rem_event_min").notNull().default(30), // Termine: so viele Minuten vorher erinnern, 0 = aus
   remApprovals: integer("rem_approvals", { mode: "boolean" }).notNull().default(true), // Eltern: Freigaben und Schatz-Anfragen melden
+  inSchool: integer("in_school", { mode: "boolean" }).notNull().default(false), // Schulkind: Stundenplan und Schultasche werden angezeigt
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
 });

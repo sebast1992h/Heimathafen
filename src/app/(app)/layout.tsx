@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
     <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
     <div className="app">
-      <Nav />
+      <Nav showTimetable={ctx.people.some((p) => p.inSchool)} />
       <header className="top">
         <div className="title">
           <Clock tz={ctx.tz} initial={now.time} />

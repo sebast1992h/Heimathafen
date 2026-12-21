@@ -291,6 +291,9 @@ export function UserForm({ user, canDelete }: { user?: User; canDelete?: boolean
           </select>
         </Field>
       )}
+      {user?.role !== "parent" && user?.role !== "admin" && (
+        <label className="check"><input type="checkbox" name="inSchool" defaultChecked={user?.inSchool ?? false} /> Schulkind (Stundenplan und Schultasche anzeigen)</label>
+      )}
       <Field label="Weitere Namen im Google-Kalender (optional)" hint="Zum Beispiel „Mami, Mutti“, wenn Termine so beginnen (Mami: Friseur). Der Profilname gilt immer.">
         <input name="aliases" defaultValue={user?.aliases ?? ""} autoComplete="off" />
       </Field>
