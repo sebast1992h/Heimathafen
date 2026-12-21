@@ -400,6 +400,7 @@ export const pets = sqliteTable("pets", {
   sitterNote: text("sitter_note"), // Hinweise für den Tiersitter
   sitterContact: text("sitter_contact"), // Notfallkontakt für den Tiersitter
   active: integer("active", { mode: "boolean" }).notNull().default(true), // false = archiviert
+  passedOn: text("passed_on"), // gesetzt = Regenbogenbrücke (Datum des Abschieds)
   createdAt: createdAt(),
 });
 

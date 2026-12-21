@@ -17,7 +17,7 @@ export default async function TierePage() {
   const ctx = await requireCtx();
   const now = nowIn(ctx.tz), today = now.date;
   const all = listPets(ctx.family.id, true);
-  const pets = all.filter((p) => p.active), archived = all.filter((p) => !p.active);
+  const pets = all.filter((p) => p.active), archived = all.filter((p) => !p.active && !p.passedOn), bridge = all.filter((p) => !p.active && p.passedOn);
   const doses = dosesOn(pets.map((p) => p.id), today);
   const upcoming = pets.length ? loadCalItems(ctx, today, addDays(today, 30)).filter((e) => e.petId) : [];
   const absences = getAbsences(ctx.family.id).filter((a) => a.toDate >= today).sort((a, b) => a.fromDate.localeCompare(b.fromDate));
@@ -30,7 +30,7 @@ export default async function TierePage() {
       <div className="toolbar">
         <span className="pill on">🐾 Tiere</span>
         <div className="grow" />
-        {ctx.canEdit && <ModalButton label="+ Tier anlegen" title="Neues Tier" className="btn primary"><PetForm /></ModalButton>}
+        {ctx.canEdit && <ModalButton label="+ Tier anlegen" title="Neues Tier" className="btn primary"><PetForm today={today} /></ModalButton>}
       </div>
       {pets.length === 0 ? (
         <p className="empty">Noch kein Haustier angelegt.{ctx.canEdit ? " Mit „Tier anlegen“ geht es los." : " Zum Anlegen bitte oben rechts entsperren."}</p>
@@ -96,6 +96,20 @@ export default async function TierePage() {
         {ctx.canEdit && <div><ModalButton label="+ Abwesenheit eintragen" title="Abwesenheit" className="btn small"><AbsenceForm people={people} today={today} /></ModalButton></div>}
       </div>
 
+      {bridge.length > 0 && (
+        <>
+          <h2 className="h3" style={{ padding: "0 1.5rem" }}>🌈 Regenbogenbrücke</h2>
+          <div className="list">
+            {bridge.map((p) => (
+              <Link className="row-item memorial" key={p.id} href={`/tiere/${p.id}`} style={colorVars(p.colorKey)}>
+                <Avatar p={{ name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }} size="md" />
+                <span>{p.name}</span>
+                <small className="hint">{p.birthday ? `${p.birthday.slice(0, 4)} – ` : "bis "}{p.passedOn!.slice(0, 4)}</small>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
       {ctx.canEdit && archived.length > 0 && (
         <>
           <h2 className="h3" style={{ padding: "0 1.5rem" }}>Archiv</h2>

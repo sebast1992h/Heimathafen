@@ -1,0 +1,1 @@
+ALTER TABLE `pets` ADD `passed_on` text;

@@ -63,12 +63,13 @@ export default async function TierPage({ params }: { params: Promise<{ id: strin
     <div className="petpage pscroll" style={colorVars(pet.colorKey)} data-pet={pet.name}>
       <div className="toolbar">
         <Link className="pill round" href="/tiere" aria-label="Zurück zu den Tieren">‹</Link>
-        <span className="pill on">{pet.emoji} {pet.name}{!pet.active ? " (archiviert)" : ""}</span>
+        <span className="pill on">{pet.emoji} {pet.name}{!pet.active && !pet.passedOn ? " (archiviert)" : ""}</span>
         <div className="grow" />
         {edit && <Link className="btn" href={`/tiersitter/${pet.id}`} target="_blank">🧳 Tiersitter-Seite</Link>}
-        {edit && <ModalButton label="Ändern" title={`${pet.name} bearbeiten`} className="btn"><PetForm pet={pet} /></ModalButton>}
+        {edit && <ModalButton label="Ändern" title={`${pet.name} bearbeiten`} className="btn"><PetForm pet={pet} today={today} /></ModalButton>}
       </div>
 
+      {pet.passedOn && <p className="bridge" role="note">🌈 {pet.name} ist seit dem {pet.passedOn.slice(8)}.{pet.passedOn.slice(5, 7)}.{pet.passedOn.slice(0, 4)} auf der Regenbogenbrücke. Wir vermissen dich.</p>}
       <section className="petblock">
         <div className="pethead">
           <Avatar p={{ name: pet.name, colorKey: pet.colorKey, emoji: pet.emoji, photoName: pet.photoName }} size="lg" />
@@ -114,7 +115,7 @@ export default async function TierPage({ params }: { params: Promise<{ id: strin
             const who = parseIds(c.rotateIds).length ? `abwechselnd ${parseIds(c.rotateIds).map(name).join(", ")} (heute: ${name(resolveAssignee(c, today, absences))})` : c.assigneeId ? name(resolveAssignee(c, today, absences)) : "Allgemein";
             return <div className="row-item" key={c.id}><span>{c.emoji} {c.title}</span><small className="hint">{TOD[c.timeOfDay]}, {repeatLabel(c.days, c.onceDate)}, {who}{c.points ? `, +${c.points}` : ""}</small></div>;
           })}
-          {edit && <div><ModalButton label="Aufgaben aus Vorlage" title={`Aufgaben für ${pet.name}`} className="btn small primary"><TemplateForm pet={pet} people={people} /></ModalButton></div>}
+          {edit && !pet.passedOn && <div><ModalButton label="Aufgaben aus Vorlage" title={`Aufgaben für ${pet.name}`} className="btn small primary"><TemplateForm pet={pet} people={people} /></ModalButton></div>}
         </div>
       </section>
 
@@ -129,7 +130,7 @@ export default async function TierPage({ params }: { params: Promise<{ id: strin
               {edit && <span style={{ marginLeft: "auto" }}><ModalButton label="Bearbeiten" title={m.name} className="btn small"><MedForm petId={pet.id} med={m} /></ModalButton></span>}
             </div>
           ))}
-          {edit && <div><ModalButton label="+ Medikament" title="Neues Medikament" className="btn small"><MedForm petId={pet.id} /></ModalButton></div>}
+          {edit && !pet.passedOn && <div><ModalButton label="+ Medikament" title="Neues Medikament" className="btn small"><MedForm petId={pet.id} /></ModalButton></div>}
         </div>
       </section>
 

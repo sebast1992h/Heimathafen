@@ -4,7 +4,7 @@ import { ActionButton, ActionForm } from "./ActionForm";
 import { Field } from "./Forms";
 import { ColorPicker, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  addCost, addPetDoc, addPetTemplates, addWeight, archivePet, deleteAbsence, deleteCost, deleteHealth, deleteMed, deletePet, deletePetDoc, deleteWeight, foodLow, foodOpened,
+  addCost, addPetDoc, addPetTemplates, addWeight, archivePet, rainbowBridge, deleteAbsence, deleteCost, deleteHealth, deleteMed, deletePet, deletePetDoc, deleteWeight, foodLow, foodOpened,
   logPet, markHealthDone, saveAbsence, saveHealth, saveMed, savePet, toggleDose, undoPetLog,
 } from "@/app/pet-actions";
 import { COST_CATEGORIES, HEALTH_PRESETS, SPECIES, speciesOf } from "@/lib/pet-core";
@@ -59,17 +59,27 @@ export function DoseButton({ medId, slot, label, sub, given, asUserId }: { medId
 }
 
 // ---- Formulare (nur Eltern) ----
-export function PetForm({ pet }: { pet?: Pet }) {
+export function PetForm({ pet, today }: { pet?: Pet; today?: string }) {
   const [species, setSpecies] = useState(pet?.species ?? "dog");
+  const [bridgeOn, setBridgeOn] = useState(false);
+  const [bridgeDay, setBridgeDay] = useState(today ?? "");
   return (
     <ActionForm action={savePet} submitLabel={pet ? "Speichern" : "Tier anlegen"}
       extra={pet && (
         <>
+          {pet.active && <button type="button" className="btn" onClick={() => setBridgeOn((v) => !v)}>🌈 Regenbogenbrücke</button>}
           <ActionButton action={() => archivePet(pet.id, pet.active)} className="btn">{pet.active ? "Archivieren" : "Wieder aktivieren"}</ActionButton>
           <ActionButton action={() => deletePet(pet.id)} className="btn danger" confirm={`„${pet.name}“ mit allen Einträgen endgültig löschen? Zum Aufbewahren lieber archivieren.`}>Löschen</ActionButton>
         </>
       )}>
       {pet && <input type="hidden" name="id" value={pet.id} />}
+      {pet && bridgeOn && (
+        <div className="bridgebox">
+          <p style={{ margin: 0 }}>Es tut uns leid. Das Profil von {pet.name} bleibt als Erinnerung erhalten. Aufgaben, Medikamente und Erinnerungen enden, Fotos und Verlauf bleiben.</p>
+          <label className="field"><span className="lbl">Abschied am</span><input type="date" value={bridgeDay} onChange={(e) => setBridgeDay(e.target.value)} /></label>
+          <ActionButton action={() => rainbowBridge(pet.id, bridgeDay)} className="btn primary">🌈 Auf die Regenbogenbrücke</ActionButton>
+        </div>
+      )}
       <Field label="Name"><input name="name" required maxLength={40} defaultValue={pet?.name} /></Field>
       <div className="row">
         <Field label="Tierart">

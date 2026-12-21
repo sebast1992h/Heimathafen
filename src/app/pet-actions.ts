@@ -77,8 +77,24 @@ export async function archivePet(id: number, archived: boolean): Promise<Result>
   if (!ctx) return LOCKED;
   if (!petOf(ctx, id)) return fail("Tier nicht gefunden.");
   const db = getDb();
-  db.update(pets).set({ active: !archived }).where(eq(pets.id, id)).run();
+  db.update(pets).set({ active: !archived, passedOn: null }).where(eq(pets.id, id)).run(); // Archivieren und Reaktivieren nehmen die Regenbogenbrücke zurück
   if (archived) db.update(chores).set({ active: false }).where(eq(chores.petId, id)).run(); // keine Aufgaben mehr für ein archiviertes Tier
+  refresh();
+  return ok;
+}
+
+/** Regenbogenbrücke: das Profil bleibt als Erinnerung erhalten, Aufgaben und Erinnerungen enden. */
+export async function rainbowBridge(id: number, date: string): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (!petOf(ctx, id)) return fail("Tier nicht gefunden.");
+  const day = isDate(date) ? date : nowIn(ctx.tz).date;
+  const db = getDb();
+  db.transaction((tx) => {
+    tx.update(pets).set({ active: false, passedOn: day }).where(eq(pets.id, id)).run();
+    tx.update(chores).set({ active: false }).where(eq(chores.petId, id)).run();
+    tx.update(petMeds).set({ active: false }).where(eq(petMeds.petId, id)).run();
+  });
   refresh();
   return ok;
 }
