@@ -8,7 +8,8 @@ import { Avatar } from "@/components/Avatar";
 import { getMorningSettings } from "@/lib/morning";
 import { getSetting } from "@/lib/settings";
 import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
-import { ChoreForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
+import { listFramePhotos, getFrameSettings } from "@/lib/frame";
+import { ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { BringSection } from "@/components/BringSection";
 import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
@@ -30,6 +31,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
   const vs = getViewSettings();
   const ms = getMorningSettings();
+  const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id);
   const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
   const schoolStatus = shErr ? "nicht geladen (wird erneut versucht)" : shAt && schoolHolidayRows("0000-01-01", "9999-12-31", vs.state).length ? "sichtbar" : "noch nicht geladen";
   const devices = getDb().select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, ctx.user.id)).all().map((s) => s.device ?? "Gerät");
@@ -95,6 +97,20 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
             <Link className="btn small" href="/morgen?preview=1">Ansehen</Link>
             {ctx.canEdit && <ModalButton label="Ändern" title="Morgenansicht" className="btn small"><MorningSettingsForm settings={ms} /></ModalButton>}
           </span>
+        </div>
+      </div>
+
+      <h2 className="h3">Fotorahmen und Ruhemodus</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{fs.frameOn ? `Fotorahmen nach ${fs.idleMin} Min. Ruhe, ${fphotos.length} ${fphotos.length === 1 ? "Foto" : "Fotos"}` : `Fotorahmen aus (${fphotos.length} ${fphotos.length === 1 ? "Foto" : "Fotos"})`}</span>
+          <small className="hint">{fs.sleepOn ? `Ruhemodus ${fs.sleepStart}–${fs.sleepEnd} Uhr` : "Ruhemodus aus"}</small>
+          {ctx.canEdit && (
+            <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
+              <ModalButton label="Fotos" title="Fotos für den Fotorahmen" className="btn small"><FramePhotos photos={fphotos.map((p) => ({ id: p.id, image: p.image }))} /></ModalButton>
+              <ModalButton label="Ändern" title="Fotorahmen und Ruhemodus" className="btn small"><FrameSettingsForm settings={fs} /></ModalButton>
+            </span>
+          )}
         </div>
       </div>
 

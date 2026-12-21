@@ -16,11 +16,12 @@ import { isColorKey } from "@/lib/colors";
 import { categoryFor, rememberCategory } from "@/lib/category-db";
 import { isCategory } from "@/lib/categories";
 import { buildGoogleEvent, composeTitle } from "@/lib/gcal-write";
-import { storeAvatar } from "@/lib/images";
+import { removeImage, storeAvatar, storeFramePhoto } from "@/lib/images";
+import { clampInt } from "@/lib/frame-core";
 import { addDays, isDate, isTime, nowIn, toMin } from "@/lib/dates";
 import { parseMinutes } from "@/lib/backlog";
 import { notify, pushToUser, vapid } from "@/lib/push";
-import { notifications, packChecks, pushSubscriptions } from "@/db/schema";
+import { framePhotos, notifications, packChecks, pushSubscriptions } from "@/db/schema";
 import { parseBring } from "@/lib/morning";
 import { searchPlaces, type Place } from "@/lib/weather";
 import { loadCalItems, allHolidayItems } from "@/lib/calendar-items";
@@ -1074,6 +1075,55 @@ export async function togglePack(personId: number, date: string, item: string): 
   const ex = db.select().from(packChecks).where(and(eq(packChecks.personId, personId), eq(packChecks.date, date), eq(packChecks.item, it))).get();
   if (ex) db.delete(packChecks).where(eq(packChecks.id, ex.id)).run();
   else db.insert(packChecks).values({ personId, date, item: it }).onConflictDoNothing().run();
+  refresh();
+  return ok;
+}
+
+
+// ============ Fotorahmen und Ruhemodus ============
+export async function saveFrameSettings(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const start = str(fd, "sleepStart"), end = str(fd, "sleepEnd");
+  if (!isTime(start) || !isTime(end)) return fail("Bitte Beginn und Ende der Ruhezeit angeben.");
+  setSetting("frame_on", fd.get("frameOn") === "on" ? "1" : "0");
+  setSetting("frame_idle", String(clampInt(fd.get("idleMin"), 1, 120, 5)));
+  setSetting("frame_seconds", String(clampInt(fd.get("seconds"), 5, 300, 15)));
+  setSetting("sleep_on", fd.get("sleepOn") === "on" ? "1" : "0");
+  setSetting("sleep_start", start);
+  setSetting("sleep_end", end);
+  setSetting("sleep_mode", str(fd, "sleepMode") === "black" ? "black" : "clock");
+  refresh();
+  return ok;
+}
+
+const MAX_FRAME_PHOTOS = 300;
+/** Ein Foto pro Aufruf (der Browser schickt mehrere nacheinander, so bleibt jede Anfrage klein). */
+export async function addFramePhoto(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const file = fd.get("photo");
+  if (!(file instanceof File) || file.size === 0) return fail("Keine Datei erhalten.");
+  if (file.size > 8_000_000) return fail(`„${file.name.slice(0, 40)}“ ist größer als 8 MB.`);
+  const db = getDb();
+  if (db.select().from(framePhotos).where(eq(framePhotos.familyId, ctx.family.id)).all().length >= MAX_FRAME_PHOTOS) return fail(`Es sind höchstens ${MAX_FRAME_PHOTOS} Fotos möglich.`);
+  let name: string;
+  try { name = await storeFramePhoto(Buffer.from(await file.arrayBuffer())); } catch { return fail(`„${file.name.slice(0, 40)}“ konnte nicht gelesen werden. Bitte JPG, PNG oder WebP nehmen.`); }
+  if (!db.select().from(framePhotos).where(and(eq(framePhotos.familyId, ctx.family.id), eq(framePhotos.image, name))).get())
+    db.insert(framePhotos).values({ familyId: ctx.family.id, image: name }).run();
+  refresh();
+  return ok;
+}
+
+export async function deleteFramePhoto(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  const row = db.select().from(framePhotos).where(and(eq(framePhotos.id, id), eq(framePhotos.familyId, ctx.family.id))).get();
+  if (!row) return fail("Das Foto wurde nicht gefunden.");
+  db.delete(framePhotos).where(eq(framePhotos.id, id)).run();
+  // Datei nur löschen, wenn niemand sonst sie nutzt (gleiche Datei kann auch ein anderer Eintrag meinen)
+  if (!db.select().from(framePhotos).where(eq(framePhotos.image, row.image)).get()) removeImage(row.image);
   refresh();
   return ok;
 }

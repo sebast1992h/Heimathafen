@@ -321,6 +321,15 @@ export const schoolHolidays = sqliteTable(
   (t) => [uniqueIndex("school_holidays_uq").on(t.state, t.name, t.startDate)],
 );
 
+// Fotorahmen: Bilder für die Diashow am Wanddisplay
+export const framePhotos = sqliteTable("frame_photos", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  image: text("image").notNull(), // Dateiname im Bilderordner
+  createdAt: createdAt(),
+});
+export type FramePhoto = typeof framePhotos.$inferSelect;
+
 // Morgenansicht: eingepackte Dinge pro Person und Tag
 export const packChecks = sqliteTable(
   "pack_checks",

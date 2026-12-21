@@ -34,6 +34,24 @@ export async function storeAvatar(input: Buffer): Promise<string> {
   return name;
 }
 
+/** Foto für den Fotorahmen: höchstens 1920 × 1200 px, Ausrichtung übernommen, alle Metadaten (auch Ortsangaben) entfernt. */
+export async function storeFramePhoto(input: Buffer): Promise<string> {
+  const out = await sharp(input, { failOn: "none", limitInputPixels: 80_000_000 })
+    .rotate()
+    .resize({ width: 1920, height: 1200, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer(); // sharp schreibt ohne ausdrückliche Anweisung keine EXIF-Daten
+  const name = `${crypto.createHash("sha256").update(out).digest("hex").slice(0, 24)}.webp`;
+  fs.mkdirSync(dir(), { recursive: true });
+  fs.writeFileSync(path.join(dir(), name), out);
+  return name;
+}
+
+export function removeImage(name: string): void {
+  if (!NAME.test(name)) return;
+  try { fs.unlinkSync(path.join(dir(), name)); } catch { /* schon weg */ }
+}
+
 export function readImage(name: string): Buffer | null {
   if (!NAME.test(name)) return null;
   try {

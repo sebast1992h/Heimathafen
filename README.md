@@ -88,6 +88,16 @@ Oben stehen Uhr, Datum, Wetter und ein Kleidungshinweis.
 - **Wetter:** Der Server fragt Open-Meteo ab (kostenlos, ohne Konto, nur Ortskoordinaten gehen raus) und speichert das Ergebnis 30 Minuten. Der Ort wird einmal gesucht und gewählt. Ohne Internet bleibt das Wetterfeld einfach weg.
 - Nur zum Testen, nie produktiv: `WEATHER_API_BASE`, `GEOCODE_API_BASE`.
 
+## Fotorahmen und Ruhemodus
+
+Nur für das Wanddisplay (Anmeldung im Anzeigemodus). Einrichten unter **Verwaltung → Fotorahmen und Ruhemodus**.
+
+- **Fotorahmen:** Nach einstellbarer Ruhezeit (1–120 Min, Standard 5) zeigt das Display eine Diashow (5–300 s pro Foto, Überblendung, gemischt). Jede Berührung beendet sie. Die erste Berührung bedient nichts darunter.
+- **Fotos:** Mehrere auf einmal hochladbar (JPG, PNG, WebP, bis 8 MB je Foto, höchstens 300). Sie werden auf 1920×1200 verkleinert, Ortsangaben und andere Metadaten werden entfernt. Aufrufbar nur mit Anmeldung.
+- **Ruhemodus:** Zeitfenster (z. B. 22:00–06:30, auch über Mitternacht). Das Display wird schwarz, wahlweise mit einer schwach leuchtenden, wandernden Uhr oder ganz schwarz. Eine Berührung weckt es für 2 Minuten.
+- **Vorrang:** Ruhemodus vor Morgenansicht vor Fotorahmen. Im Zeitfenster der Morgenansicht gibt es keinen Fotorahmen.
+- **Hinweis:** Ein Browser kann die Hintergrundbeleuchtung nicht abschalten, der Bildschirm wird nur schwarz. Auf dem Raspberry Pi geht das zusätzlich per Skript, je nach System z. B. `wlr-randr --output HDMI-A-1 --off`, `vcgencmd display_power 0` oder `xset dpms force off` (per Cron zu den Ruhezeiten).
+
 ## Ablauf Aufgaben und Punkte
 
 Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entsperrt und gibt unter „Freigaben“ frei,

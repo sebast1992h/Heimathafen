@@ -92,6 +92,13 @@
       "when": 1797802788140,
       "tag": "0012_schulferien",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797830519732,
+      "tag": "0013_fotorahmen",
+      "breakpoints": true
     }
   ]
 }

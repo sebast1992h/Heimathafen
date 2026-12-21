@@ -1,0 +1,87 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { berlinNow } from "@/components/MorningParts";
+import { frameState, inSleep, type FrameSettings, type FrameState } from "@/lib/frame-core";
+import { inMorning, type MorningSettings } from "@/lib/morning-core";
+
+const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/** Fotorahmen und Ruhemodus fürs Wanddisplay: legt sich über die aktuelle Seite, die erste Berührung blendet nur aus. */
+export function FrameOverlay({ settings, morning, photos, tz }: { settings: FrameSettings; morning: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; photos: string[]; tz: string }) {
+  const last = useRef(Date.now());
+  const [state, setState] = useState<FrameState>("awake");
+  const stateRef = useRef<FrameState>("awake");
+  const swallowUntil = useRef(0);
+  useEffect(() => { stateRef.current = state; }, [state]);
+  const [minute, setMinute] = useState(() => berlinNow(tz).min);
+  const key = photos.join(",");
+  const order = useMemo(() => shuffle(photos), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [idx, setIdx] = useState(0);
+  const [prev, setPrev] = useState<number | null>(null);
+
+  const evaluate = useCallback(() => {
+    const n = berlinNow(tz);
+    setMinute(n.min);
+    setState(frameState({
+      sleeping: inSleep(settings, n.min), morning: inMorning(morning, n.weekday, n.min), hasPhotos: photos.length > 0,
+      frameOn: settings.frameOn, idleMs: Date.now() - last.current, idleMin: settings.idleMin,
+    }));
+  }, [settings, morning, photos.length, tz]);
+
+  useEffect(() => {
+    // Die Berührung, die das Display weckt, darf nichts auf der Seite darunter auslösen
+    const touch = () => { if (stateRef.current !== "awake") swallowUntil.current = Date.now() + 700; last.current = Date.now(); evaluate(); };
+    const swallow = (e: Event) => { if (Date.now() < swallowUntil.current) { e.preventDefault(); e.stopPropagation(); } };
+    for (const e of ["click", "pointerup", "touchend", "mouseup"]) window.addEventListener(e, swallow, true);
+    const ev = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const;
+    for (const e of ev) window.addEventListener(e, touch, { passive: true });
+    evaluate();
+    const id = setInterval(evaluate, 2000);
+    return () => { for (const e of ev) window.removeEventListener(e, touch); for (const e of ["click", "pointerup", "touchend", "mouseup"]) window.removeEventListener(e, swallow, true); clearInterval(id); };
+  }, [evaluate]);
+
+  // Diashow weiterschalten
+  useEffect(() => {
+    if (state !== "frame" || order.length < 2) return;
+    const id = setInterval(() => setIdx((i) => { setPrev(i); return (i + 1) % order.length; }), settings.seconds * 1000);
+    return () => clearInterval(id);
+  }, [state, order.length, settings.seconds]);
+  useEffect(() => { // nächstes Bild vorladen
+    if (state !== "frame" || order.length < 2) return;
+    const im = new Image(); im.src = `/api/img/${order[(idx + 1) % order.length]}`;
+  }, [state, idx, order]);
+
+  if (state === "awake") return null;
+  const wake = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); swallowUntil.current = Date.now() + 700; last.current = Date.now(); evaluate(); };
+
+  if (state === "sleep") {
+    // Uhr wandert jede Minute an eine andere Stelle (schont das Display)
+    const x = (minute * 37) % 61 + 10, y = (minute * 53) % 61 + 12;
+    return (
+      <div className="frame sleep" role="presentation" data-frame="sleep" onPointerDown={wake} onTouchStart={wake} onClick={wake}>
+        {settings.sleepMode === "clock" && <div className="sleepclock" style={{ left: `${x}%`, top: `${y}%` }}>{hhmm(minute)}</div>}
+      </div>
+    );
+  }
+  const cur = order[idx % order.length];
+  const old = prev !== null ? order[prev % order.length] : null;
+  return (
+    <div className="frame" role="presentation" data-frame="photos" onPointerDown={wake} onTouchStart={wake} onClick={wake}>
+      {old && old !== cur && <Slide key={`o${prev}`} name={old} out />}
+      <Slide key={`c${idx}`} name={cur} />
+      <div className="frameclock">{hhmm(minute)}</div>
+    </div>
+  );
+}
+
+function Slide({ name, out }: { name: string; out?: boolean }) {
+  const src = `/api/img/${name}`;
+  return (
+    <div className={`slide${out ? " out" : ""}`}>
+      <div className="slidebg" style={{ backgroundImage: `url(${src})` }} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" />
+    </div>
+  );
+}

@@ -489,3 +489,19 @@ a.btn { text-decoration: none; }
 .pack.done .pk { background: var(--strong); }
 .pack.busy { opacity: .5; }
 @media (max-width: 700px) { .mcols { grid-auto-columns: 86%; } .mclock { font-size: 2.2rem; } }
+
+/* Fotorahmen und Ruhemodus */
+.frame { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; touch-action: manipulation; cursor: none; }
+.frame .slide { position: absolute; inset: 0; animation: slidein 1.4s ease both; }
+.frame .slide.out { animation: slideout 1.4s ease both; }
+.frame .slidebg { position: absolute; inset: -5%; background-size: cover; background-position: center; filter: blur(28px) brightness(.55); }
+.frame .slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.frameclock { position: absolute; right: 2rem; bottom: 1.5rem; color: #fff; font-size: 2.6rem; font-weight: 800; text-shadow: 0 2px 12px rgba(0,0,0,.8); opacity: .9; }
+.frame.sleep { background: #000; }
+.sleepclock { position: absolute; color: #3a3d45; font-size: 4rem; font-weight: 800; transform: translate(-50%, -50%); }
+@keyframes slidein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideout { from { opacity: 1; } to { opacity: 0; } }
+.photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .5rem; margin: .6rem 0; }
+.photogrid .ph { position: relative; aspect-ratio: 1; border-radius: .7rem; overflow: hidden; background: #e8ebf2; }
+.photogrid .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photogrid .ph button { position: absolute; top: .25rem; right: .25rem; border: 0; border-radius: 999px; width: 1.8rem; height: 1.8rem; background: rgba(0,0,0,.6); color: #fff; font-weight: 800; cursor: pointer; }

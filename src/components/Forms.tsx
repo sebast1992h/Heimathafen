@@ -4,13 +4,15 @@ import { ActionButton, ActionForm } from "./ActionForm";
 import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, MinutesInput, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT } from "@/lib/dates";
 import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
 import { STATES } from "@/lib/holidays";
 import type { ViewSettings } from "@/lib/view-settings";
 import type { MorningSettings } from "@/lib/morning-core";
+import type { FrameSettings } from "@/lib/frame-core";
+import { useRouter } from "next/navigation";
 import type { lists } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
@@ -399,5 +401,70 @@ export function MorningSettingsForm({ settings }: { settings: MorningSettings })
         {pick.lat && <small className="hint">Gewählt: {q} ({Number(pick.lat).toFixed(2)}, {Number(pick.lon).toFixed(2)})</small>}
       </Field>
     </ActionForm>
+  );
+}
+
+/** Fotorahmen und Ruhemodus. */
+export function FrameSettingsForm({ settings }: { settings: FrameSettings }) {
+  return (
+    <ActionForm action={saveFrameSettings} submitLabel="Speichern">
+      <label className="check"><input type="checkbox" name="frameOn" defaultChecked={settings.frameOn} /> Fotorahmen am Wanddisplay zeigen, wenn niemand es benutzt</label>
+      <div className="row">
+        <Field label="Nach (Minuten)"><input type="number" name="idleMin" min={1} max={120} defaultValue={settings.idleMin} /></Field>
+        <Field label="Foto wechselt alle (Sekunden)"><input type="number" name="seconds" min={5} max={300} defaultValue={settings.seconds} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" name="sleepOn" defaultChecked={settings.sleepOn} /> Ruhemodus in der Nacht</label>
+      <div className="row">
+        <Field label="Von"><input type="time" name="sleepStart" required defaultValue={settings.sleepStart} /></Field>
+        <Field label="Bis"><input type="time" name="sleepEnd" required defaultValue={settings.sleepEnd} /></Field>
+      </div>
+      <Field label="Bildschirm im Ruhemodus">
+        <select name="sleepMode" defaultValue={settings.sleepMode}>
+          <option value="clock">Schwarz mit dunkler Uhr (wandert, schont das Display)</option>
+          <option value="black">Ganz schwarz</option>
+        </select>
+      </Field>
+      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Im Zeitfenster der Morgenansicht zeigt das Display keinen Fotorahmen. Der Ruhemodus hat Vorrang vor der Morgenansicht. Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
+    </ActionForm>
+  );
+}
+
+/** Fotos hochladen (jedes einzeln, damit große Bilder nicht an der Größenbegrenzung scheitern) und löschen. */
+export function FramePhotos({ photos }: { photos: { id: number; image: string }[] }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState("");
+  const [errs, setErrs] = useState<string[]>([]);
+  async function upload(list: FileList | null) {
+    const files = list ? Array.from(list) : [];
+    if (!files.length) return;
+    const bad: string[] = [];
+    for (let i = 0; i < files.length; i++) {
+      setBusy(`Lade ${i + 1} von ${files.length} hoch …`);
+      const fd = new FormData(); fd.set("photo", files[i]);
+      try { const r = await addFramePhoto(fd); if ("error" in r) bad.push(r.error); } catch { bad.push(`„${files[i].name.slice(0, 40)}“: Hochladen fehlgeschlagen.`); }
+    }
+    setBusy(""); setErrs(bad); router.refresh();
+  }
+  return (
+    <div>
+      <label className="btn primary" style={{ display: "inline-block", cursor: "pointer" }}>
+        Fotos auswählen
+        <input type="file" accept="image/*" multiple hidden disabled={!!busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+      </label>
+      {busy && <p className="hint">{busy}</p>}
+      {errs.map((e, i) => <p key={i} className="err">{e}</p>)}
+      <p className="hint">Die Fotos werden auf dem Server verkleinert, Ortsangaben und andere Bildinformationen werden entfernt. Sie sind nur nach der Anmeldung sichtbar.</p>
+      {photos.length === 0 ? <p className="hint">Noch keine Fotos.</p> : (
+        <div className="photogrid">
+          {photos.map((p) => (
+            <div className="ph" key={p.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/img/${p.image}`} alt="" loading="lazy" />
+              <ActionButton action={() => deleteFramePhoto(p.id)} className="" confirm="Dieses Foto löschen?">×</ActionButton>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
