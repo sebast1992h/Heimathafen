@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { assignBacklog, reorderBacklog, returnToBacklog, saveBacklogItem } from "@/app/actions";
 import { Avatar } from "./Avatar";
 import { BacklogForm } from "./Forms";
+import { useExpeditions } from "./PetsContext";
 import { ModalButton, ModalShell } from "./Modal";
 import { colorVars } from "@/lib/colors";
 import { addDays, dowLabel, fmtDM, isoWeekday } from "@/lib/dates";
@@ -15,7 +16,9 @@ export type BacklogLoad = Record<string, Record<number, number>>; // Tag → Per
 const SORTS: [BacklogSort, string][] = [["manual", "Meine Reihenfolge"], ["new", "Neueste"], ["short", "Kürzeste zuerst"], ["long", "Längste zuerst"], ["title", "A–Z"]];
 const TODS = [["", "Wie angelegt"], ["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const;
 
-export function BacklogView({ items, people, load, today }: { items: Chore[]; people: Person[]; load: BacklogLoad; today: string }) {
+export function BacklogView({ items, people, load, today, initialExp = null }: { items: Chore[]; people: Person[]; load: BacklogLoad; today: string; initialExp?: number | null }) {
+  const expeds = useExpeditions();
+  const [exp, setExp] = useState<number | "none" | null>(initialExp);
   const [who, setWho] = useState<number | "none" | null>(null);
   const [sort, setSort] = useState<BacklogSort>("manual");
   const [sel, setSel] = useState<number[]>([]);
@@ -33,9 +36,9 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
   const cands = (c: Chore) => c.candidateIds.split(",").filter(Boolean).map(Number);
   const manual = sortBacklog(items, "manual");
   const ordered = local ? [...manual].sort((a, b) => local.indexOf(a.id) - local.indexOf(b.id)) : manual;
-  const canReorder = sort === "manual" && who === null;
+  const canReorder = sort === "manual" && who === null && exp === null;
   const visible = (sort === "manual" ? ordered : sortBacklog(items, sort)).filter(
-    (c) => who === null || (who === "none" ? cands(c).length === 0 : cands(c).includes(who)),
+    (c) => (who === null || (who === "none" ? cands(c).length === 0 : cands(c).includes(who))) && (exp === null || (exp === "none" ? !c.expeditionId : c.expeditionId === exp)),
   );
   const total = (list: Chore[]) => list.reduce((a, c) => a + (c.estimateMinutes ?? 0), 0);
   const person = (id: number) => people.find((p) => p.id === id);
@@ -107,6 +110,7 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
     if (!title) return;
     const f = new FormData();
     f.set("title", title); f.set("emoji", "📝"); f.set("points", "1"); f.set("needsApproval", "on"); f.set("timeOfDay", "day");
+    if (typeof exp === "number") f.set("expeditionId", String(exp));
     start(async () => {
       const r = await saveBacklogItem(f);
       if ("error" in r) setErr(r.error);
@@ -148,6 +152,13 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
         <button type="button" className="pill round" disabled={wk >= 7} onClick={() => setWk(wk + 1)} aria-label="Nächste Tage">›</button>
       </div>
 
+      {expeds.length > 0 && (
+        <div className="bl-filter" aria-label="Expedition">
+          <button type="button" className={`pill${exp === null ? " on" : ""}`} onClick={() => setExp(null)}>Alle Expeditionen</button>
+          {expeds.map((x) => <button type="button" key={x.id} className={`pill${exp === x.id ? " on" : ""}`} onClick={() => setExp(exp === x.id ? null : x.id)}>{x.emoji} {x.title}</button>)}
+          <button type="button" className={`pill${exp === "none" ? " on" : ""}`} onClick={() => setExp(exp === "none" ? null : "none")}>Ohne Expedition</button>
+        </div>
+      )}
       <div className="bl-filter">
         <button type="button" className={`pill${who === null ? " on" : ""}`} onClick={() => setWho(null)}>Alle</button>
         {people.map((p) => (
@@ -176,7 +187,7 @@ export function BacklogView({ items, people, load, today }: { items: Chore[]; pe
             <span className="em">{c.emoji}</span>
             <span className="bl-t">
               <b>{c.title}</b>
-              <small className="hint">{c.points ? `+${c.points} Punkte` : "ohne Punkte"}</small>
+              <small className="hint">{c.points ? `+${c.points} Punkte` : "ohne Punkte"}{c.expeditionId && expeds.find((x) => x.id === c.expeditionId) ? ` · ${expeds.find((x) => x.id === c.expeditionId)!.emoji} ${expeds.find((x) => x.id === c.expeditionId)!.title}` : ""}</small>
             </span>
             {c.estimateMinutes && <span className="tchip">⏱ {fmtMinutes(c.estimateMinutes)}</span>}
             <span className="bl-who">{cands(c).map((id) => person(id)).filter(Boolean).map((p) => <Avatar key={p!.id} p={p!} size="sm" />)}</span>

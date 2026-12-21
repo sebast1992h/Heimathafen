@@ -6,7 +6,8 @@ import { getDb } from "@/db";
 import { notifications } from "@/db/schema";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { TargetsProvider } from "@/components/TargetsContext";
-import { PetsProvider } from "@/components/PetsContext";
+import { ExpeditionsProvider, PetsProvider } from "@/components/PetsContext";
+import { listExpeditions } from "@/lib/expeditions";
 import { listPets } from "@/lib/pets";
 import { requireCtx } from "@/lib/auth";
 import { getWriteTargets } from "@/lib/google";
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
+    <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
     <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
     <div className="app">
       <Nav />
@@ -53,6 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={getMorningSettings()} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
     </div>
     </PetsProvider>
+    </ExpeditionsProvider>
     </TargetsProvider>
   );
 }

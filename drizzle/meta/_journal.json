@@ -113,6 +113,13 @@
       "when": 1797835429570,
       "tag": "0015_regenbogenbruecke",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797856195529,
+      "tag": "0016_expeditionen",
+      "breakpoints": true
     }
   ]
 }

@@ -252,6 +252,17 @@ eigenen Tagesaufgaben erledigt sind (heute, nach der Zeitzone der Familie). Als 
 - **Geschätzte Zeit** ist bei jeder Aufgabe optional. Sie steht auf der Karte, und pro Person und Tag wird die Summe angezeigt (Desktop-Spalte und Handy-Kopf).
 - Kinder sehen den Backlog nicht und können ihn auch nicht per Direktaufruf erreichen. Am Wanddisplay nur nach PIN-Entsperrung.
 
+## Expeditionen (größere Vorhaben im Backlog)
+
+Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Kinderzimmer umgestalten“ (wie ein Epic mit seinen Teilaufgaben). Nur für Eltern bzw. entsperrt, wie der Backlog.
+
+- **Aufgaben → 🧭 Expeditionen**: Karten mit Fortschrittsbalken, Wunschtermin, Abschnitte „Geschafft 🎉“ und Archiv.
+- **Detailseite**: Aufgaben schnell eintragen (landen im Backlog), gegliedert in *Im Backlog*, *Geplant*, *Wartet auf Freigabe*, *Geschafft*. „Im Backlog planen“ öffnet den Backlog mit Filter auf die Expedition.
+- **Backlog**: Filter nach Expedition („Ohne Expedition“ inklusive), Schnell-Eingabe ordnet bei aktivem Filter automatisch zu, im Formular lässt sich die Expedition wählen. Beim Einplanen auf einen Tag bleibt die Zuordnung erhalten.
+- **Fortschritt**: Aufgaben, die erledigt sind und auf Freigabe warten, zählen schon als geschafft. Gelöschte Aufgaben zählen nicht mit.
+- **Löschen** einer Expedition behält alle Aufgaben (sie sind danach nur ohne Expedition). Archivieren blendet sie aus den Auswahlen aus.
+- Der Name steht zentral in `src/lib/expedition-core.ts` (`EXP`) und lässt sich dort ändern.
+
 ## Ansicht, Feiertage, Suche, Stundenplan, Listen
 
 - **Verwaltung → Ansicht und Feiertage** (zentral, nur Eltern): Wochenansicht „Montag bis Sonntag“ oder „rollierend“ (immer 7 Tage; ein Regler legt fest, wie viele Tage vor heute links stehen, 0 bis 6, der Rest liegt nach heute), Bundesland für die Feiertage (Standard Schleswig-Holstein) und Feiertage ein oder aus.

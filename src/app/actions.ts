@@ -31,6 +31,7 @@ import { ensureSchoolHolidays, schoolFetchedAt } from "@/lib/school-holidays";
 import { clampBack, getViewSettings } from "@/lib/view-settings";
 import { occursOn } from "@/lib/rules";
 import { isKind, resolveAssignee } from "@/lib/pet-core";
+import { getExpedition } from "@/lib/expeditions";
 import { getAbsences, getPet } from "@/lib/pets";
 import { petLogs } from "@/db/schema";
 import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
@@ -336,6 +337,8 @@ export async function saveChore(fd: FormData): Promise<Result> {
   const rotateIds = petId && !once ? [...new Set(fd.getAll("rotate").map(Number).filter((n) => ctx.people.some((p) => p.id === n)))].join(",") : "";
   const values = {
     petId, petKind, rotateIds,
+    ...(once && fd.has("expeditionId") ? { expeditionId: expeditionOf(ctx.family.id, fd.get("expeditionId")) } : {}),
+    ...(!once ? { expeditionId: null } : {}),
     title, emoji: str(fd, "emoji") || null, assigneeId: rotateIds ? null : assigneeId, days, timeOfDay, points, onceDate: once ? onceDate : null,
     estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
     remindTime: assigneeId && !rotateIds && isTime(str(fd, "remindTime")) ? str(fd, "remindTime") : null,
@@ -367,6 +370,7 @@ export async function saveBacklogItem(fd: FormData): Promise<Result> {
     points: Math.max(0, Math.min(100, Math.round(Number(fd.get("points")) || 0))),
     estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
     needsApproval: fd.get("needsApproval") === "on", backlog: true,
+    ...(fd.has("expeditionId") ? { expeditionId: expeditionOf(ctx.family.id, fd.get("expeditionId")) } : {}), // ohne Feld bleibt die Zuordnung unverändert
   };
   if (id) {
     const own = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id), eq(chores.backlog, true))).get();
@@ -375,6 +379,12 @@ export async function saveBacklogItem(fd: FormData): Promise<Result> {
   } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: nowIn(ctx.tz).date, sortOrder: nextBacklogOrder(ctx.family.id) }).run();
   refresh();
   return ok;
+}
+
+/** Nur eine Expedition der eigenen Familie, sonst keine. */
+function expeditionOf(familyId: number, raw: FormDataEntryValue | null): number | null {
+  const id = Number(raw) || 0;
+  return id && getExpedition(familyId, id) ? id : null;
 }
 
 function nextBacklogOrder(familyId: number): number {

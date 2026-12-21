@@ -544,3 +544,13 @@ a.btn { text-decoration: none; }
 .bridge { margin: 0 1.5rem 1rem; padding: .8rem 1.1rem; border-radius: 1.2rem; background: linear-gradient(90deg, #fde2e4, #fff1d6, #e2f4e1, #dbeafe, #e9ddfb); font-weight: 700; color: var(--ink); }
 .bridgebox { display: grid; gap: .6rem; padding: .8rem 1rem; border-radius: 1.2rem; background: linear-gradient(90deg, #fde2e4, #fff1d6, #e2f4e1, #dbeafe, #e9ddfb); margin-bottom: .8rem; }
 .memorial { text-decoration: none; color: var(--ink); background: var(--tint); }
+
+/* Expeditionen */
+.expgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; padding: 0 1.5rem 1rem; }
+.expcard { display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1.1rem; border-radius: 18px; background: var(--tint, var(--side)); color: var(--ink); text-decoration: none; }
+.expcard b { font-size: 1.15rem; }
+.expbar { height: .8rem; border-radius: 999px; background: rgba(0, 0, 0, .1); overflow: hidden; }
+.expfill { height: 100%; border-radius: 999px; background: var(--strong, var(--pill)); transition: width .3s; }
+.expsum { display: flex; flex-direction: column; gap: .4rem; padding: 0 1.5rem 1rem; }
+.expsum .expbar { height: 1rem; }
+@media (max-width: 767px) { .expgrid, .expsum { padding-left: 1rem; padding-right: 1rem; } }

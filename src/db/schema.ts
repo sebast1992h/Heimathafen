@@ -80,6 +80,7 @@ export const chores = sqliteTable("chores", {
   sortOrder: integer("sort_order").notNull().default(0), // Reihenfolge im Backlog (per Ziehen)
   candidateIds: text("candidate_ids").notNull().default(""), // Backlog: mögliche Personen "1,3", entschieden wird beim Zuweisen
   petId: integer("pet_id"), // Pflegeaufgabe für ein Haustier
+  expeditionId: integer("expedition_id"), // gehört zu einer Expedition (größeres Vorhaben)
   petKind: text("pet_kind"), // Art der Pflege (fed, water, walk, …): erledigen trägt ins Tier-Protokoll ein
   rotateIds: text("rotate_ids").notNull().default(""), // "2,3": wöchentlich abwechselnd (ersetzt die feste Person)
 });
@@ -478,3 +479,17 @@ export const absences = sqliteTable("absences", {
 
 export type Pet = typeof pets.$inferSelect;
 export type PetLog = typeof petLogs.$inferSelect;
+
+// ---- Expeditionen: größere Vorhaben mit vielen kleinen Aufgaben (wie ein Epic) ----
+export const expeditions = sqliteTable("expeditions", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  colorKey: text("color_key").notNull().default("sky"),
+  note: text("note"),
+  dueOn: text("due_on"), // Wunschtermin, optional
+  active: integer("active", { mode: "boolean" }).notNull().default(true), // false = archiviert
+  createdAt: createdAt(),
+});
+export type Expedition = typeof expeditions.$inferSelect;

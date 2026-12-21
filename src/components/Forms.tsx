@@ -13,7 +13,7 @@ import type { ViewSettings } from "@/lib/view-settings";
 import type { MorningSettings } from "@/lib/morning-core";
 import type { FrameSettings } from "@/lib/frame-core";
 import { useRouter } from "next/navigation";
-import { usePets } from "./PetsContext";
+import { useExpeditions, usePets } from "./PetsContext";
 import { KINDS } from "@/lib/pet-core";
 import type { lists } from "@/db/schema";
 import type { Person } from "@/lib/types";
@@ -136,6 +136,7 @@ export function ChoreForm(props: ChoreFormProps) {
 function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultTimeOfDay, asCopy, onCopy }: ChoreFormProps & { asCopy: boolean; onCopy: () => void }) {
   const chore = given;
   const pets = usePets();
+  const expeds = useExpeditions();
   const editing = !!chore && !asCopy;
   const days = (chore?.days ?? "").split(",").filter(Boolean);
   const [once, setOnce] = useState(!!chore?.onceDate);
@@ -187,7 +188,17 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
         </div>
       </Field>
       {once ? (
-        <Field label="An welchem Tag"><input type="date" name="onceDate" required defaultValue={chore?.onceDate ?? today} /></Field>
+        <>
+          <Field label="An welchem Tag"><input type="date" name="onceDate" required defaultValue={chore?.onceDate ?? today} /></Field>
+          {expeds.length > 0 && (
+            <Field label="Expedition (optional)">
+              <select name="expeditionId" defaultValue={chore?.expeditionId ?? ""}>
+                <option value="">Keine</option>
+                {expeds.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.title}</option>)}
+              </select>
+            </Field>
+          )}
+        </>
       ) : (
         <Field label="An welchen Tagen" as="div" hint="Nichts gewählt bedeutet täglich.">
           <div className="chips">
@@ -207,6 +218,7 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
 
 /** Backlog-Aufgabe: ohne Tag, mit möglichen Personen (die Entscheidung fällt beim Zuweisen). */
 export function BacklogForm({ people, chore }: { people: Person[]; chore?: Chore }) {
+  const expeds = useExpeditions();
   return (
     <ActionForm
       action={saveBacklogItem}
@@ -216,6 +228,14 @@ export function BacklogForm({ people, chore }: { people: Person[]; chore?: Chore
       {chore && <input type="hidden" name="id" value={chore.id} />}
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "📝"} /></Field>
+      {expeds.length > 0 && (
+        <Field label="Expedition (optional)">
+          <select name="expeditionId" defaultValue={chore?.expeditionId ?? ""}>
+            <option value="">Keine</option>
+            {expeds.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.title}</option>)}
+          </select>
+        </Field>
+      )}
       <Field label="Wer könnte das machen?" as="div" hint="Mehrere möglich. Beim Zuweisen auf einen Tag wählst du eine Person aus.">
         <PersonMulti name="personId" people={people} defaultValue={chore?.candidateIds ?? ""} />
       </Field>

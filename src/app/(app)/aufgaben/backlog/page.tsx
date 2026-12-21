@@ -8,7 +8,8 @@ import { requireCtx } from "@/lib/auth";
 import { addDays, nowIn } from "@/lib/dates";
 import { dayLoad } from "@/lib/backlog";
 
-export default async function BacklogPage() {
+export default async function BacklogPage({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+  const { e } = await searchParams;
   const ctx = await requireCtx();
   if (!ctx.canEdit) redirect("/aufgaben"); // nur Eltern (am Display nur entsperrt)
   const today = nowIn(ctx.tz).date;
@@ -25,8 +26,9 @@ export default async function BacklogPage() {
       <div className="toolbar">
         <Link className="pill round" href="/aufgaben" aria-label="Zurück zu den Aufgaben">‹</Link>
         <span className="pill on">Backlog</span>
+        <Link className="pill round" href="/aufgaben/expeditionen">🧭 Expeditionen</Link>
       </div>
-      <BacklogView items={items} people={people} load={load} today={today} />
+      <BacklogView items={items} people={people} load={load} today={today} initialExp={Number(e) || null} />
     </>
   );
 }

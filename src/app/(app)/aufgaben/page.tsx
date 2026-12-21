@@ -77,6 +77,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         <Link className="pill round" href={link(1)} aria-label="Nächster Tag">›</Link>
         {date !== today && <Link className="pill round" href="?">Heute</Link>}
         <div className="grow" />
+        {ctx.canEdit && <Link className="btn" href="/aufgaben/expeditionen">🧭 Expeditionen</Link>}
         {ctx.canEdit && <Link className="btn" href="/aufgaben/backlog">Backlog{backlogCount ? ` (${backlogCount})` : ""}</Link>}
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
           {pending.length === 0 && <p className="lead">Nichts offen.</p>}
