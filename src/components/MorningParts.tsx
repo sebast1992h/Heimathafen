@@ -23,7 +23,7 @@ export function MorningWatcher({ settings, tz, mode }: { settings: Pick<MorningS
       let dismissed = false;
       try { dismissed = localStorage.getItem(OFF_KEY) === n.date; } catch { /* Speicher gesperrt */ }
       if (mode === "enter") {
-        if (active && !dismissed && path !== "/morgen" && path !== "/verwaltung" && !document.querySelector("[data-modal]")) router.replace("/morgen");
+        if (active && !dismissed && path !== "/morgen" && !path.startsWith("/verwaltung") && path !== "/konto" && !document.querySelector("[data-modal]")) router.replace("/morgen");
       } else if (!active || dismissed) router.replace("/kalender");
     };
     check();

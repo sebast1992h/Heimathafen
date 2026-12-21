@@ -44,7 +44,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
         <NotifyBell unread={unread} items={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, url: n.url, kind: n.kind, at: n.createdAt, read: n.readAt !== null }))} />
-        <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
+        {ctx.canEdit
+          ? <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
+          : !ctx.isDisplay && <Link href="/konto" className="iconbtn" aria-label="Mein Gerät" title="Mein Gerät">👤</Link>}
       </header>
       <main className="page">
         {children}

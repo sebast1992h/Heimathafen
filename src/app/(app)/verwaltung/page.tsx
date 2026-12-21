@@ -1,54 +1,61 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { chores, pushSubscriptions } from "@/db/schema";
-import { NotifySettings } from "@/components/NotifySettings";
-import { ActionButton } from "@/components/ActionForm";
+import { chores } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
-import { getMorningSettings } from "@/lib/morning";
-import { getSetting } from "@/lib/settings";
-import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
-import { listFramePhotos, getFrameSettings, framePhotoUrls } from "@/lib/frame";
-import { ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
-import { checkTarget, getBackupSettings, listBackups } from "@/lib/backup";
 import { BringSection } from "@/components/BringSection";
+import { DevicePanel } from "@/components/DevicePanel";
+import { ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
 import { ModalButton } from "@/components/Modal";
-import { logout, setDisplayMode } from "@/app/actions";
-import { requireCtx } from "@/lib/auth";
+import { requireCtx, type Ctx } from "@/lib/auth";
+import { checkTarget, getBackupSettings, listBackups } from "@/lib/backup";
 import { nowIn } from "@/lib/dates";
+import { framePhotoUrls, getFrameSettings, listFramePhotos } from "@/lib/frame";
 import { STATES } from "@/lib/holidays";
+import { getMorningSettings } from "@/lib/morning";
 import { repeatLabel } from "@/lib/rules";
+import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
+import { getSetting } from "@/lib/settings";
+import type { Person } from "@/lib/types";
 import { getViewSettings } from "@/lib/view-settings";
 
 const ROLE = { admin: "Admin", parent: "Elternteil", child: "Kind" } as const;
 
-export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ google?: string; google_error?: string }> }) {
+const TABS = [
+  ["profile", "Familie"],
+  ["aufgaben", "Aufgaben"],
+  ["anzeige", "Anzeige"],
+  ["verbindungen", "Verbindungen"],
+  ["geraet", "Benachrichtigungen und Gerät"],
+  ["sicherung", "Datensicherung"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ tab?: string; google?: string; google_error?: string }> }) {
   const ctx = await requireCtx();
+  if (!ctx.canEdit) redirect(ctx.isDisplay ? "/kalender" : "/konto"); // Verwaltung nur für Eltern (am Wandtablet nach der PIN)
   const q = await searchParams;
-  const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active && !c.backlog);
+  // Rückkehr von Google/Bring!/Mealie landet bei den Verbindungen
+  const tab: Tab = (TABS.find(([k]) => k === q.tab)?.[0]) ?? (q.google || q.google_error ? "verbindungen" : "profile");
   const today = nowIn(ctx.tz).date;
-  const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
-  const vs = getViewSettings();
-  const ms = getMorningSettings();
-  const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = framePhotoUrls(ctx.family.id);
-  const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : ""}`;
-  const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
-  const schoolStatus = shErr ? "nicht geladen (wird erneut versucht)" : shAt && schoolHolidayRows("0000-01-01", "9999-12-31", vs.state).length ? "sichtbar" : "noch nicht geladen";
-  const devices = getDb().select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, ctx.user.id)).all().map((s) => s.device ?? "Gerät");
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const who = (id: number | null) => ctx.people.find((p) => p.id === id)?.name ?? "Allgemein";
 
   return (
     <div className="scroll">
-      {!ctx.canEdit && (
-        <p className="empty" style={{ paddingBottom: 0 }}>
-          {ctx.user.role === "child" ? "Bearbeiten dürfen nur Eltern." : "Zum Bearbeiten bitte oben rechts mit der PIN entsperren."}
-        </p>
-      )}
-      <h2 className="h3" style={{ paddingTop: "1rem" }}>Profile</h2>
+      <nav className="tabs" aria-label="Verwaltung">
+        {TABS.map(([k, label]) => (
+          <Link key={k} href={`/verwaltung?tab=${k}`} className={`tab${tab === k ? " on" : ""}`} aria-current={tab === k ? "page" : undefined}>{label}</Link>
+        ))}
+      </nav>
+      <div className="tabbody">
+        {tab === "profile" && (
+          <>
+      <h2 className="h3">Profile</h2>
       <div className="list">
         {ctx.people.map((p) => (
           <div className="row-item" key={p.id}>
@@ -64,8 +71,30 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         ))}
         {ctx.canEdit && <div><ModalButton label="+ Profil hinzufügen" title="Neues Profil" className="btn primary small"><UserForm /></ModalButton></div>}
       </div>
+          </>
+        )}
+        {tab === "aufgaben" && <AufgabenTab ctx={ctx} today={today} people={people} who={who} />}
+        {tab === "anzeige" && <AnzeigeTab ctx={ctx} />}
+        {tab === "verbindungen" && (
+          <>
+            <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />
+            <BringSection ctx={ctx} />
+            <MealieSection ctx={ctx} />
+          </>
+        )}
+        {tab === "geraet" && <DevicePanel ctx={ctx} />}
+        {tab === "sicherung" && <BackupSection />}
+      </div>
+    </div>
+  );
+}
 
-      <h2 className="h3">Aufgaben</h2>
+function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; people: Person[]; who: (id: number | null) => string }) {
+  const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active && !c.backlog);
+  const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
+  return (
+    <>
+      <h2 className="h3">Alle Aufgaben</h2>
       <div className="list">
         {shown.length === 0 && <p className="hint">Noch keine Aufgaben.</p>}
         {shown.map((c) => (
@@ -81,7 +110,19 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         ))}
         {ctx.canEdit && <div><ModalButton label="+ Aufgabe hinzufügen" title="Neue Aufgabe" className="btn primary small"><ChoreForm people={people} today={today} /></ModalButton></div>}
       </div>
+    </>
+  );
+}
 
+function AnzeigeTab({ ctx }: { ctx: Ctx }) {
+  const vs = getViewSettings();
+  const ms = getMorningSettings();
+  const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = framePhotoUrls(ctx.family.id);
+  const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : ""}`;
+  const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
+  const schoolStatus = shErr ? "nicht geladen (wird erneut versucht)" : shAt && schoolHolidayRows("0000-01-01", "9999-12-31", vs.state).length ? "sichtbar" : "noch nicht geladen";
+  return (
+    <>
       <h2 className="h3">Ansicht und Feiertage</h2>
       <div className="list">
         <div className="row-item">
@@ -117,36 +158,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
           )}
         </div>
       </div>
-
-      <h2 className="h3">Benachrichtigungen</h2>
-      <div className="list">
-        <NotifySettings remEventMin={ctx.user.remEventMin} remApprovals={ctx.user.remApprovals} isParent={ctx.user.role !== "child"} devices={devices} />
-      </div>
-
-      <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />
-
-      <BringSection ctx={ctx} />
-
-      <MealieSection ctx={ctx} />
-
-      {ctx.canEdit && ctx.user.role !== "child" && <BackupSection />}
-
-      <h2 className="h3">Dieses Gerät</h2>
-      <div className="list" style={{ paddingBottom: "7rem" }}>
-        <div className="row-item">
-          <span>Angemeldet als {ctx.user.name}</span>
-          <small className="hint">{ctx.isDisplay ? "Wanddisplay-Modus: Bearbeiten ist durch die PIN geschützt." : "Normales Gerät."}</small>
-        </div>
-        <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
-          {ctx.user.role !== "child" && (
-            <ActionButton action={setDisplayMode.bind(null, !ctx.isDisplay)} className="btn small">
-              {ctx.isDisplay ? "Wanddisplay-Modus beenden" : "Als Wanddisplay verwenden"}
-            </ActionButton>
-          )}
-          <ActionButton action={logout} className="btn danger small">Abmelden</ActionButton>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
 

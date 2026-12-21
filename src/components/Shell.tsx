@@ -29,7 +29,6 @@ const ITEMS = [
   { href: "/essen", label: "Essen", icon: ICONS.essen },
   { href: "/listen", label: "Listen", icon: ICONS.listen },
   { href: "/tiere", label: "Tiere", icon: ICONS.tiere },
-  { href: "/verwaltung", label: "Verwaltung", icon: ICONS.verwaltung },
 ];
 
 export function Nav() {

@@ -1045,7 +1045,7 @@ export async function getPushKey(): Promise<string> {
 
 export async function sendTestPush(): Promise<Result> {
   const ctx = await needLogin();
-  const n = await pushToUser(ctx.user.id, { title: "Heimathafen", body: "Die Benachrichtigungen funktionieren. 🎉", url: "/verwaltung", tag: "test" });
+  const n = await pushToUser(ctx.user.id, { title: "Heimathafen", body: "Die Benachrichtigungen funktionieren. 🎉", url: ctx.canEdit ? "/verwaltung?tab=geraet" : "/konto", tag: "test" });
   if (n === 0) return fail("Für dich ist noch kein Gerät angemeldet. Bitte zuerst „Auf diesem Gerät aktivieren“ antippen.");
   return ok;
 }

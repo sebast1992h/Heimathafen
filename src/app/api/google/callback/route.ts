@@ -8,7 +8,7 @@ import { CAL_SCOPE, emailFromIdToken, exchangeCode, refreshCalendarList } from "
 import { encrypt } from "@/lib/secret";
 
 export const dynamic = "force-dynamic";
-const go = (q: string) => new Response(null, { status: 302, headers: { Location: `/verwaltung?${q}#google` } });
+const go = (q: string) => new Response(null, { status: 302, headers: { Location: `/verwaltung?tab=verbindungen&${q}#google` } });
 const fail = (msg: string) => go(`google_error=${encodeURIComponent(msg)}`);
 
 export async function GET(req: NextRequest) {

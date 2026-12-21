@@ -554,3 +554,11 @@ a.btn { text-decoration: none; }
 .expsum { display: flex; flex-direction: column; gap: .4rem; padding: 0 1.5rem 1rem; }
 .expsum .expbar { height: 1rem; }
 @media (max-width: 767px) { .expgrid, .expsum { padding-left: 1rem; padding-right: 1rem; } }
+
+/* Reiter in der Verwaltung */
+.tabs { display: flex; gap: .4rem; padding: .8rem 1.5rem 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line, rgba(0, 0, 0, .1)); flex: none; position: sticky; top: 0; background: var(--bg, #fff); z-index: 2; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { padding: .6rem 1.1rem; border-radius: 12px 12px 0 0; font-weight: 700; font-size: 1.05rem; color: var(--muted); white-space: nowrap; text-decoration: none; border-bottom: 3px solid transparent; }
+.tab.on { color: var(--ink); border-bottom-color: var(--strong, var(--pillink)); background: var(--pill); }
+.tabbody { padding-bottom: 7rem; }
+@media (max-width: 767px) { .tabs { padding-left: 1rem; padding-right: 1rem; } }
