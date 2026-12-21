@@ -275,11 +275,25 @@ Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Ki
 
 ## Datensicherung
 
+Heimathafen sichert sich selbst: jeden Tag zur eingestellten Uhrzeit (Standard 03:00) entsteht eine Datei `heimathafen-JJJJMMTT-HHMMSS.tar.gz` mit der Datenbank (konsistenter Schnappschuss, auch im laufenden Betrieb), den Bildern und Dokumenten und dem Schlüssel für die gespeicherten Zugangsdaten. Nach jeder erfolgreichen neuen Sicherung werden die ältesten gelöscht, sodass nur die eingestellte Anzahl bleibt (Standard 7). Fehlgeschlagene Sicherungen löschen nichts. Verpasst der Rechner die Uhrzeit, wird die Sicherung beim nächsten Start nachgeholt.
+
+**Zielordner (z. B. Netzlaufwerk).** Der Ordner wird in der `.env` festgelegt, weil Docker ihn von außen in den Container legt:
+
 ```bash
-docker compose cp heimathafen:/data ./backup-$(date +%F)
+# .env
+BACKUP_DIR=/mnt/nas/heimathafen-backups
 ```
 
-(Am besten bei laufendem Container. Die Datei `heimathafen.db` enthält alles.)
+Das Netzlaufwerk muss auf dem Rechner eingebunden sein (Mac: im Finder verbinden, dann liegt es unter `/Volumes/<Name>`; Linux: per `mount`/`fstab`). Der Container schreibt als Benutzer mit der Nummer 1000, dieser braucht Schreibrechte (bei SMB/CIFS z. B. die Mount-Option `uid=1000,gid=1000`). Nach einer Änderung: `docker compose up -d`. Ohne `BACKUP_DIR` wird in den Ordner `./backups` neben der `docker-compose.yml` gesichert. Den Ordner vor dem ersten Start selbst anlegen (`mkdir backups`), sonst legt Docker ihn unter Linux als root an und die App kann nicht hineinschreiben (dann: `sudo chown 1000:1000 backups`). In der Verwaltung unter „Datensicherung“ siehst du, ob der Ordner beschreibbar ist, und bekommst eine Warnung, wenn er auf demselben Datenträger liegt wie die Daten.
+
+**Einstellungen** (Verwaltung → Datensicherung → Ändern): ein/aus, Uhrzeit, Anzahl der aufbewahrten Sicherungen. „Jetzt sichern“ startet sofort eine Sicherung.
+
+**Wiederherstellen.** In der Verwaltung steht hinter jeder Sicherung „Wiederherstellen“. Heimathafen prüft die Datei (kein unzulässiger Inhalt, Datenbank heil), legt eine Sicherheitskopie des jetzigen Stands an (`heimathafen-vor-restore-…`, die letzten 3 bleiben), spielt die Sicherung beim Neustart ein und startet sich dazu neu (`restart: unless-stopped` im Compose). Der bisherige Stand liegt zusätzlich im Datenordner unter `.restore-old`. Läuft die App nicht (Notfall), geht es weiterhin per Skript: `docker compose down; ./scripts/restore.sh <datei>` (die Dateien haben dasselbe Format).
+
+**Gut zu wissen:**
+- Im Archiv liegt auch der Schlüssel (`.secret`), mit dem die Zugangsdaten (Google, Bring!, Mealie) verschlüsselt sind. Wer die Sicherung lesen kann, kann diese entschlüsseln. Das Netzlaufwerk also nur für Berechtigte freigeben. Setzt du `APP_SECRET` in der `.env`, liegt der Schlüssel nicht im Archiv, dann bewahre ihn selbst sicher auf.
+- Der Fotorahmen-Ordner und der Zwischenspeicher für verkleinerte Bilder gehören nicht dazu.
+- Beim manuellen Sichern von Hand weiterhin möglich: `docker compose cp heimathafen:/data ./backup-$(date +%F)`.
 
 ## Entwicklung
 

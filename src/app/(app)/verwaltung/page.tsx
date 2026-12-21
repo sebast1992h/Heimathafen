@@ -10,6 +10,8 @@ import { getSetting } from "@/lib/settings";
 import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
 import { listFramePhotos, getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
+import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
+import { checkTarget, getBackupSettings, listBackups } from "@/lib/backup";
 import { BringSection } from "@/components/BringSection";
 import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
@@ -127,6 +129,8 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
 
       <MealieSection ctx={ctx} />
 
+      {ctx.canEdit && ctx.user.role !== "child" && <BackupSection />}
+
       <h2 className="h3">Dieses Gerät</h2>
       <div className="list" style={{ paddingBottom: "7rem" }}>
         <div className="row-item">
@@ -143,5 +147,37 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         </div>
       </div>
     </div>
+  );
+}
+
+function BackupSection() {
+  const bs = getBackupSettings(), { files, error } = listBackups(), target = checkTarget();
+  const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const dmy = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+  return (
+    <>
+      <h2 className="h3">Datensicherung</h2>
+      <div className="list">
+        <div className="row-item" data-backup-status>
+          <span>{bs.enabled ? `Täglich um ${bs.at} Uhr, die letzten ${bs.keep} bleiben` : "Automatische Sicherung aus"}</span>
+          {bs.lastAt && <small className="hint" style={bs.lastOk === false ? { color: "var(--danger, #b3261e)" } : undefined}>Zuletzt {bs.lastAt}: {bs.lastMsg}</small>}
+          {!target.ok && <small className="hint" style={{ color: "var(--danger, #b3261e)" }}>{target.message}</small>}
+          {target.ok && target.sameDisk && <small className="hint" style={{ color: "var(--danger, #b3261e)" }}>Der Sicherungsordner liegt auf demselben Datenträger wie die Daten. Das schützt nicht vor einem Defekt. Bitte ein Netzlaufwerk oder einen anderen Datenträger angeben.</small>}
+          <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
+            <BackupNowButton />
+            <ModalButton label="Ändern" title="Datensicherung" className="btn small"><BackupSettingsForm enabled={bs.enabled} at={bs.at} keep={bs.keep} /></ModalButton>
+          </span>
+        </div>
+        {error && <div className="row-item"><small className="hint">{error}</small></div>}
+        {files.map((f) => (
+          <div className="row-item" key={f.name} data-backup-file={f.name}>
+            <span>{dmy(f.date)}, {f.time} Uhr{f.safety ? " (Sicherheitskopie vor einer Wiederherstellung)" : ""}</span>
+            <small className="hint">{size(f.size)}</small>
+            <span style={{ marginLeft: "auto" }}><RestoreButton name={f.name} label={`${dmy(f.date)}, ${f.time} Uhr`} /></span>
+          </div>
+        ))}
+        {!error && files.length === 0 && <div className="row-item"><small className="hint">Noch keine Sicherung vorhanden.</small></div>}
+      </div>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { syncAllBring } from "./bring-sync";
 import { syncAll } from "./google";
+import { backupTick } from "./backup";
 import { runReminders } from "./reminder-run";
 import { ensureSchoolHolidays } from "./school-holidays";
 import { getViewSettings } from "./view-settings";
@@ -41,4 +42,8 @@ export function startScheduler() {
   };
   const runFerien = () => ferien().catch((e) => console.error("Schulferien laden fehlgeschlagen:", e));
   setTimeout(() => { runFerien(); setInterval(runFerien, 6 * 3_600_000); }, 40_000);
+  // Datensicherung: jede Minute prüfen, ob die geplante Sicherung fällig ist
+  const btick = Number(process.env.BACKUP_TICK_MS) || 60_000;
+  const runBackupTick = () => backupTick().catch((e) => console.error("Datensicherung fehlgeschlagen:", e));
+  setTimeout(() => { runBackupTick(); setInterval(runBackupTick, btick); }, Math.min(45_000, btick));
 }

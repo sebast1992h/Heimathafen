@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+mkdir -p backups
 command -v docker >/dev/null || { echo "Docker fehlt. Installation: https://docs.docker.com/engine/install/"; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "Docker Compose (Plugin v2) fehlt."; exit 1; }
 
