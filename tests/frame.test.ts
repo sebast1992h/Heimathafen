@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampInt, frameState, inSleep } from "../src/lib/frame-core";
+import { clampInt, frameState, inSleep, safeSubfolder } from "../src/lib/frame-core";
 
 const base = { sleepOn: true, sleepStart: "22:00", sleepEnd: "06:30" };
 const m = (h: number, mi = 0) => h * 60 + mi;
@@ -39,8 +39,20 @@ describe("Zustand des Displays", () => {
     expect(frameState({ ...o, sleeping: true, idleMs: 0 })).toBe("awake");
     expect(frameState({ ...o, sleeping: true, idleMs: 119_000 })).toBe("awake");
     expect(frameState({ ...o, sleeping: true, idleMs: 120_000 })).toBe("sleep");
-    expect(frameState({ ...o, sleeping: true, morning: true, idleMs: 999_999 })).toBe("sleep");
+    expect(frameState({ ...o, sleeping: true, morning: true, idleMs: 999_999 })).toBe("awake");
     expect(frameState({ ...o, sleeping: true, frameOn: false, hasPhotos: false, idleMs: 999_999 })).toBe("sleep");
+  });
+});
+
+describe("Morgenansicht hat Vorrang vor Ruhemodus und Fotorahmen", () => {
+  const o = { sleeping: true, morning: true, hasPhotos: true, frameOn: true, idleMs: 9_999_999, idleMin: 5 };
+  it("bleibt wach", () => { expect(frameState(o)).toBe("awake"); expect(frameState({ ...o, sleeping: false })).toBe("awake"); });
+});
+
+describe("Unterordner", () => {
+  it("nimmt nur relative, saubere Pfade", () => {
+    expect(safeSubfolder("")).toBe(""); expect(safeSubfolder("  Urlaub/2025/ ")).toBe("Urlaub/2025"); expect(safeSubfolder("\\Familie\\Bilder")).toBe("Familie/Bilder");
+    for (const bad of ["..", "../x", "a/../b", "a//b", "a/./b", "a\u0000b"]) expect(safeSubfolder(bad)).toBeNull();
   });
 });
 

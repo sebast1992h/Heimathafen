@@ -8,7 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { getMorningSettings } from "@/lib/morning";
 import { getSetting } from "@/lib/settings";
 import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
-import { listFramePhotos, getFrameSettings } from "@/lib/frame";
+import { listFramePhotos, getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { BringSection } from "@/components/BringSection";
 import { GoogleSection } from "@/components/GoogleSection";
@@ -31,7 +31,8 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
   const vs = getViewSettings();
   const ms = getMorningSettings();
-  const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id);
+  const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = framePhotoUrls(ctx.family.id);
+  const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : ""}`;
   const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
   const schoolStatus = shErr ? "nicht geladen (wird erneut versucht)" : shAt && schoolHolidayRows("0000-01-01", "9999-12-31", vs.state).length ? "sichtbar" : "noch nicht geladen";
   const devices = getDb().select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, ctx.user.id)).all().map((s) => s.device ?? "Gerät");
@@ -103,11 +104,12 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
       <h2 className="h3">Fotorahmen und Ruhemodus</h2>
       <div className="list">
         <div className="row-item">
-          <span>{fs.frameOn ? `Fotorahmen nach ${fs.idleMin} Min. Ruhe, ${fphotos.length} ${fphotos.length === 1 ? "Foto" : "Fotos"}` : `Fotorahmen aus (${fphotos.length} ${fphotos.length === 1 ? "Foto" : "Fotos"})`}</span>
+          <span>{fs.frameOn ? `Fotorahmen nach ${fs.idleMin} Min. Ruhe, ${photoWord}` : `Fotorahmen aus (${photoWord})`}</span>
+          {fsrc.error && <small className="hint" style={{ color: "var(--danger, #b3261e)" }}>{fsrc.error}</small>}
           <small className="hint">{fs.sleepOn ? `Ruhemodus ${fs.sleepStart}–${fs.sleepEnd} Uhr` : "Ruhemodus aus"}</small>
           {ctx.canEdit && (
             <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
-              <ModalButton label="Fotos" title="Fotos für den Fotorahmen" className="btn small"><FramePhotos photos={fphotos.map((p) => ({ id: p.id, image: p.image }))} /></ModalButton>
+              <ModalButton label="Fotos" title="Fotos für den Fotorahmen" className="btn small"><FramePhotos folderMode={fs.source === "folder"} photos={fphotos.map((p) => ({ id: p.id, image: p.image }))} /></ModalButton>
               <ModalButton label="Ändern" title="Fotorahmen und Ruhemodus" className="btn small"><FrameSettingsForm settings={fs} /></ModalButton>
             </span>
           )}

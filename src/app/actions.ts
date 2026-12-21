@@ -17,7 +17,8 @@ import { categoryFor, rememberCategory } from "@/lib/category-db";
 import { isCategory } from "@/lib/categories";
 import { buildGoogleEvent, composeTitle } from "@/lib/gcal-write";
 import { removeImage, storeAvatar, storeFramePhoto } from "@/lib/images";
-import { clampInt } from "@/lib/frame-core";
+import { clampInt, safeSubfolder } from "@/lib/frame-core";
+import { folderScan } from "@/lib/frame";
 import { addDays, isDate, isTime, nowIn, toMin } from "@/lib/dates";
 import { parseMinutes } from "@/lib/backlog";
 import { notify, pushToUser, vapid } from "@/lib/push";
@@ -1093,6 +1094,11 @@ export async function saveFrameSettings(fd: FormData): Promise<Result> {
   setSetting("sleep_start", start);
   setSetting("sleep_end", end);
   setSetting("sleep_mode", str(fd, "sleepMode") === "black" ? "black" : "clock");
+  const folder = safeSubfolder(str(fd, "folder"));
+  if (folder === null) return fail("Der Unterordner ist ungültig. Bitte nur einen relativen Pfad wie „Familie/2025“ angeben.");
+  setSetting("frame_source", str(fd, "source") === "folder" ? "folder" : "upload");
+  setSetting("frame_folder", folder);
+  folderScan(folder, true);
   refresh();
   return ok;
 }

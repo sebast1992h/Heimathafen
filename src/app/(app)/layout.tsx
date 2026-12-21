@@ -13,7 +13,7 @@ import { nowIn } from "@/lib/dates";
 import { getUpcomingBirthdays } from "@/lib/birthdays";
 import { MorningWatcher } from "@/components/MorningParts";
 import { FrameOverlay } from "@/components/FrameOverlay";
-import { getFrameSettings, listFramePhotos } from "@/lib/frame";
+import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { getMorningSettings } from "@/lib/morning";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
       <AutoRefresh />
       {ctx.isDisplay && <MorningWatcher settings={getMorningSettings()} tz={ctx.tz} mode="enter" />}
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={getMorningSettings()} photos={listFramePhotos(ctx.family.id).map((p) => p.image)} tz={ctx.tz} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={getMorningSettings()} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
     </div>
     </TargetsProvider>
   );

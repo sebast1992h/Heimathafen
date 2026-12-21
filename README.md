@@ -93,10 +93,27 @@ Oben stehen Uhr, Datum, Wetter und ein Kleidungshinweis.
 Nur für das Wanddisplay (Anmeldung im Anzeigemodus). Einrichten unter **Verwaltung → Fotorahmen und Ruhemodus**.
 
 - **Fotorahmen:** Nach einstellbarer Ruhezeit (1–120 Min, Standard 5) zeigt das Display eine Diashow (5–300 s pro Foto, Überblendung, gemischt). Jede Berührung beendet sie. Die erste Berührung bedient nichts darunter.
-- **Fotos:** Mehrere auf einmal hochladbar (JPG, PNG, WebP, bis 8 MB je Foto, höchstens 300). Sie werden auf 1920×1200 verkleinert, Ortsangaben und andere Metadaten werden entfernt. Aufrufbar nur mit Anmeldung.
 - **Ruhemodus:** Zeitfenster (z. B. 22:00–06:30, auch über Mitternacht). Das Display wird schwarz, wahlweise mit einer schwach leuchtenden, wandernden Uhr oder ganz schwarz. Eine Berührung weckt es für 2 Minuten.
-- **Vorrang:** Ruhemodus vor Morgenansicht vor Fotorahmen. Im Zeitfenster der Morgenansicht gibt es keinen Fotorahmen.
+- **Vorrang:** Morgenansicht vor Ruhemodus vor Fotorahmen. Im Zeitfenster der Morgenansicht bleibt das Display also immer an.
 - **Hinweis:** Ein Browser kann die Hintergrundbeleuchtung nicht abschalten, der Bildschirm wird nur schwarz. Auf dem Raspberry Pi geht das zusätzlich per Skript, je nach System z. B. `wlr-randr --output HDMI-A-1 --off`, `vcgencmd display_power 0` oder `xset dpms force off` (per Cron zu den Ruhezeiten).
+
+### Woher die Fotos kommen
+
+Zwei Quellen, umschaltbar unter „Ändern“:
+
+1. **Hochgeladene Fotos** („Fotos“-Knopf): mehrere auf einmal, JPG, PNG oder WebP, bis 8 MB je Foto, höchstens 300.
+2. **Bilderordner** (z. B. ein Netzwerkordner auf dem NAS). Der Ordner muss auf dem **Rechner, auf dem Docker läuft**, eingebunden sein. Heimathafen bekommt ihn nur lesend und kann nichts daran ändern.
+
+   1. Netzwerkordner auf dem Server-Rechner einbinden, z. B. unter Linux per SMB in `/etc/fstab`:
+      `//nas/Familienfotos /mnt/familienfotos cifs ro,credentials=/root/.smb,uid=1000,iocharset=utf8,vers=3.0 0 0`
+      (auf dem Mac: im Finder verbinden, der Ordner liegt dann unter `/Volumes/Familienfotos`).
+   2. In `.env` eintragen: `FRAME_PHOTOS_DIR=/mnt/familienfotos`
+   3. `docker compose up -d` (der Ordner wird als `/photos` nur lesend eingehängt).
+   4. In der Verwaltung als Quelle „Bilderordner“ wählen, optional einen Unterordner angeben (z. B. `Familie/2025`).
+
+   Es werden JPG, PNG und WebP gefunden, in Unterordnern bis 5 Ebenen tief, höchstens 1000 Bilder. Versteckte Dateien und Verknüpfungen werden ignoriert. Neue Bilder erscheinen nach spätestens einer Minute. Beschädigte Dateien werden in der Diashow übersprungen.
+
+In beiden Fällen werden die Bilder auf 1920×1200 verkleinert und alle Metadaten (auch Ortsangaben) entfernt. Verkleinerte Ordnerbilder liegen im Datenordner (`frame-cache`), damit der Raspberry Pi sie nicht jedes Mal neu berechnen muss. Alle Bilder sind nur nach der Anmeldung abrufbar. Ohne eingebundenen Ordner zeigt die Verwaltung einen Hinweis.
 
 ## Ablauf Aufgaben und Punkte
 

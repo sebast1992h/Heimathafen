@@ -5,7 +5,7 @@ import { AutoRefresh, Clock } from "@/components/Shell";
 import { Avatar } from "@/components/Avatar";
 import { ChoreCard } from "@/components/ChoreCard";
 import { FrameOverlay } from "@/components/FrameOverlay";
-import { getFrameSettings, listFramePhotos } from "@/lib/frame";
+import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { MorningEnd, MorningWatcher, PackItem } from "@/components/MorningParts";
 import { requireCtx } from "@/lib/auth";
 import { colorVars } from "@/lib/colors";
@@ -106,7 +106,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
         )}
       </div>
       <AutoRefresh />
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={set} photos={listFramePhotos(ctx.family.id).map((p) => p.image)} tz={ctx.tz} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={set} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
     </div>
   );
 }

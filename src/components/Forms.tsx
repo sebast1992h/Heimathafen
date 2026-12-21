@@ -409,6 +409,13 @@ export function FrameSettingsForm({ settings }: { settings: FrameSettings }) {
   return (
     <ActionForm action={saveFrameSettings} submitLabel="Speichern">
       <label className="check"><input type="checkbox" name="frameOn" defaultChecked={settings.frameOn} /> Fotorahmen am Wanddisplay zeigen, wenn niemand es benutzt</label>
+      <Field label="Woher kommen die Fotos?">
+        <select name="source" defaultValue={settings.source}>
+          <option value="upload">Hochgeladene Fotos</option>
+          <option value="folder">Bilderordner (z. B. Netzwerkordner)</option>
+        </select>
+      </Field>
+      <Field label="Unterordner im Bilderordner (optional)"><input name="folder" defaultValue={settings.folder} placeholder="z. B. Familie/2025" maxLength={200} /></Field>
       <div className="row">
         <Field label="Nach (Minuten)"><input type="number" name="idleMin" min={1} max={120} defaultValue={settings.idleMin} /></Field>
         <Field label="Foto wechselt alle (Sekunden)"><input type="number" name="seconds" min={5} max={300} defaultValue={settings.seconds} /></Field>
@@ -424,13 +431,13 @@ export function FrameSettingsForm({ settings }: { settings: FrameSettings }) {
           <option value="black">Ganz schwarz</option>
         </select>
       </Field>
-      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Im Zeitfenster der Morgenansicht zeigt das Display keinen Fotorahmen. Der Ruhemodus hat Vorrang vor der Morgenansicht. Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
+      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an. Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
     </ActionForm>
   );
 }
 
 /** Fotos hochladen (jedes einzeln, damit große Bilder nicht an der Größenbegrenzung scheitern) und löschen. */
-export function FramePhotos({ photos }: { photos: { id: number; image: string }[] }) {
+export function FramePhotos({ photos, folderMode }: { photos: { id: number; image: string }[]; folderMode?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
   const [errs, setErrs] = useState<string[]>([]);
@@ -447,6 +454,7 @@ export function FramePhotos({ photos }: { photos: { id: number; image: string }[
   }
   return (
     <div>
+      {folderMode && <p className="hint">Zurzeit werden die Bilder aus dem Bilderordner gezeigt. Die hier hochgeladenen Fotos werden erst wieder verwendet, wenn du die Quelle unter „Ändern“ umstellst.</p>}
       <label className="btn primary" style={{ display: "inline-block", cursor: "pointer" }}>
         Fotos auswählen
         <input type="file" accept="image/*" multiple hidden disabled={!!busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />

@@ -16,7 +16,10 @@ export function FrameOverlay({ settings, morning, photos, tz }: { settings: Fram
   useEffect(() => { stateRef.current = state; }, [state]);
   const [minute, setMinute] = useState(() => berlinNow(tz).min);
   const key = photos.join(",");
-  const order = useMemo(() => shuffle(photos), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shuffled = useMemo(() => shuffle(photos), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [broken, setBroken] = useState<string[]>([]); // nicht ladbare Bilder (z. B. beschädigte Dateien im Ordner) werden übersprungen
+  const order = useMemo(() => shuffled.filter((u) => !broken.includes(u)), [shuffled, broken]);
+  const skip = useCallback((u: string) => setBroken((b) => (b.includes(u) ? b : [...b, u])), []);
   const [idx, setIdx] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
 
@@ -49,8 +52,8 @@ export function FrameOverlay({ settings, morning, photos, tz }: { settings: Fram
   }, [state, order.length, settings.seconds]);
   useEffect(() => { // nächstes Bild vorladen
     if (state !== "frame" || order.length < 2) return;
-    const im = new Image(); im.src = `/api/img/${order[(idx + 1) % order.length]}`;
-  }, [state, idx, order]);
+    const im = new Image(); const u = order[(idx + 1) % order.length]; im.onerror = () => skip(u); im.src = u;
+  }, [state, idx, order, skip]);
 
   if (state === "awake") return null;
   const wake = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); swallowUntil.current = Date.now() + 700; last.current = Date.now(); evaluate(); };
@@ -64,24 +67,25 @@ export function FrameOverlay({ settings, morning, photos, tz }: { settings: Fram
       </div>
     );
   }
+  if (order.length === 0) return null;
   const cur = order[idx % order.length];
   const old = prev !== null ? order[prev % order.length] : null;
   return (
     <div className="frame" role="presentation" data-frame="photos" onPointerDown={wake} onTouchStart={wake} onClick={wake}>
       {old && old !== cur && <Slide key={`o${prev}`} name={old} out />}
-      <Slide key={`c${idx}`} name={cur} />
+      <Slide key={`c${idx}`} name={cur} onBad={skip} />
       <div className="frameclock">{hhmm(minute)}</div>
     </div>
   );
 }
 
-function Slide({ name, out }: { name: string; out?: boolean }) {
-  const src = `/api/img/${name}`;
+function Slide({ name, out, onBad }: { name: string; out?: boolean; onBad?: (u: string) => void }) {
+  const src = name;
   return (
     <div className={`slide${out ? " out" : ""}`}>
       <div className="slidebg" style={{ backgroundImage: `url(${src})` }} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" />
+      <img src={src} alt="" onError={() => onBad?.(name)} />
     </div>
   );
 }
