@@ -3,7 +3,7 @@ import { MealieForm } from "./MealieForm";
 import { ModalButton } from "./Modal";
 import { disconnectMealie } from "@/app/meal-actions";
 import type { Ctx } from "@/lib/auth";
-import { mealieConfig } from "@/lib/mealie";
+import { mealieConfig, mealieVersion } from "@/lib/mealie";
 
 export function MealieSection({ ctx }: { ctx: Ctx }) {
   const cfg = mealieConfig();
@@ -13,7 +13,7 @@ export function MealieSection({ ctx }: { ctx: Ctx }) {
       <h2 className="h3" id="mealie">Mealie</h2>
       <div className="list">
         <div className="row-item">
-          {cfg ? <span>Verbunden mit {cfg.url}</span> : <span>Nicht verbunden</span>}
+          {cfg ? <span>Verbunden mit {cfg.url}{mealieVersion() ? ` (Mealie ${mealieVersion()})` : ""}</span> : <span>Nicht verbunden</span>}
           <small className="hint">{cfg ? "Rezepte, Bilder und Zutaten kommen aus Mealie. Geplant wird in Heimathafen." : "Rezepte aus Mealie im Essensplan nutzen."}</small>
           {admin && (
             <span className="rowbtns">

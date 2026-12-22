@@ -1,5 +1,12 @@
 import { syncAllBring } from "./bring-sync";
 import { syncAll } from "./google";
+import { backupTick } from "./backup";
+import { runReminders } from "./reminder-run";
+import { ensureSchoolHolidays } from "./school-holidays";
+import { getViewSettings } from "./view-settings";
+import { getDb } from "@/db";
+import { families } from "@/db/schema";
+import { nowIn } from "./dates";
 
 const g = globalThis as unknown as { __hhScheduler?: boolean };
 
@@ -18,4 +25,25 @@ export function startScheduler() {
     bring();
     setInterval(bring, 60_000);
   }, 25_000);
+  // Erinnerungen: alle 30 Sekunden prüfen, was fällig ist
+  const tick = Number(process.env.REMINDER_TICK_MS) || 30_000;
+  const remind = () => runReminders().catch((e) => console.error("Erinnerungen fehlgeschlagen:", e));
+  setTimeout(() => {
+    remind();
+    setInterval(remind, tick);
+  }, Math.min(10_000, tick));
+  // Schulferien: täglich prüfen, ob die gespeicherten Termine neu geladen werden müssen (höchstens wöchentlich)
+  const ferien = async () => {
+    const vs = getViewSettings();
+    if (!vs.showSchoolHolidays) return;
+    const fam = getDb().select().from(families).get();
+    if (!fam) return;
+    await ensureSchoolHolidays(vs.state, nowIn(fam.timezone).date);
+  };
+  const runFerien = () => ferien().catch((e) => console.error("Schulferien laden fehlgeschlagen:", e));
+  setTimeout(() => { runFerien(); setInterval(runFerien, 6 * 3_600_000); }, 40_000);
+  // Datensicherung: jede Minute prüfen, ob die geplante Sicherung fällig ist
+  const btick = Number(process.env.BACKUP_TICK_MS) || 60_000;
+  const runBackupTick = () => backupTick().catch((e) => console.error("Datensicherung fehlgeschlagen:", e));
+  setTimeout(() => { runBackupTick(); setInterval(runBackupTick, btick); }, Math.min(45_000, btick));
 }

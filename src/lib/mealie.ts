@@ -1,8 +1,13 @@
 import { decrypt, encrypt } from "./secret";
 import { deleteSetting, getSetting, setSetting } from "./settings";
 import { formatQty, splitIngredient, type Ingredient } from "./ingredients";
+import { describeMealieError } from "./mealie-error";
 
-export class MealieError extends Error {}
+export class MealieError extends Error {
+  constructor(message: string, public status?: number) {
+    super(message);
+  }
+}
 export type MealieConfig = { url: string; token: string; group: string };
 
 export function mealieConfig(): MealieConfig | null {
@@ -14,13 +19,16 @@ export function mealieConfig(): MealieConfig | null {
     return null;
   }
 }
-export function saveMealieConfig(c: MealieConfig) {
+export const mealieVersion = () => getSetting("mealie_version");
+export function saveMealieConfig(c: MealieConfig, version?: string | null) {
+  if (version) setSetting("mealie_version", version);
+  else deleteSetting("mealie_version");
   setSetting("mealie_url", c.url);
   setSetting("mealie_token", encrypt(c.token));
   setSetting("mealie_group", c.group);
 }
 export function clearMealieConfig() {
-  for (const k of ["mealie_url", "mealie_token", "mealie_group"]) deleteSetting(k);
+  for (const k of ["mealie_url", "mealie_token", "mealie_group", "mealie_version"]) deleteSetting(k);
 }
 
 export { normalizeUrl } from "./url";
@@ -33,22 +41,27 @@ async function get(c: MealieConfig, path: string): Promise<any> {
     throw new MealieError(`Mealie unter ${c.url} ist nicht erreichbar. Adresse und Port prüfen.`);
   }
   if (r.status === 401 || r.status === 403) throw new MealieError("Mealie hat den Token abgelehnt.");
-  if (r.status === 404) throw new MealieError("Nicht gefunden.");
-  if (!r.ok) throw new MealieError(`Mealie antwortet mit Fehler ${r.status}.`);
+  if (r.status === 404) throw new MealieError("Nicht gefunden.", 404);
+  if (!r.ok) {
+    const detail = describeMealieError(await r.text().catch(() => ""));
+    console.error(`[mealie] GET ${path} -> ${r.status}${detail ? ` (${detail})` : ""}`);
+    throw new MealieError(`Mealie antwortet mit Fehler ${r.status}${detail ? ` (${detail})` : ""}.`, r.status);
+  }
   return r.json();
 }
 
-/** Prüft Adresse und Token. */
-export async function mealieTest(c: MealieConfig): Promise<string> {
+/** Prüft Adresse und Token. Gibt Name und (falls bekannt) die Mealie-Version zurück. */
+export async function mealieTest(c: MealieConfig): Promise<{ name: string; version: string | null }> {
   const me = await get(c, "/api/users/self");
-  return String(me?.fullName || me?.username || "Mealie");
+  const about = await get(c, "/api/app/about").catch(() => null);
+  return { name: String(me?.fullName || me?.username || "Mealie"), version: about?.version ? String(about.version) : null };
 }
 
-export type MealieHit = { id: string; slug: string; name: string };
+export type MealieHit = { id: string; slug: string; name: string; hasImage: boolean };
 
 export async function mealieSearch(c: MealieConfig, q: string): Promise<MealieHit[]> {
   const j = await get(c, `/api/recipes?search=${encodeURIComponent(q)}&page=1&perPage=12&orderBy=name&orderDirection=asc`);
-  return ((j?.items ?? []) as any[]).map((i) => ({ id: String(i.id), slug: String(i.slug), name: String(i.name) }));
+  return ((j?.items ?? []) as any[]).map((i) => ({ id: String(i.id), slug: String(i.slug), name: String(i.name), hasImage: !!i.image }));
 }
 
 function ingredientOf(i: any): Ingredient | null {
@@ -60,8 +73,23 @@ function ingredientOf(i: any): Ingredient | null {
   return text ? splitIngredient(text) : null;
 }
 
-export async function mealieRecipe(c: MealieConfig, slug: string) {
-  const j = await get(c, `/api/recipes/${encodeURIComponent(slug)}`);
+/**
+ * Rezept samt Zutaten. Antwortet Mealie beim Abruf über den Slug mit einem Serverfehler (kommt bei einzelnen Rezepten vor),
+ * wird es noch einmal über die ID versucht. Klappt auch das nicht, wird der erste Fehler weitergegeben.
+ */
+export async function mealieRecipe(c: MealieConfig, slug: string, id?: string) {
+  let j: any;
+  try {
+    j = await get(c, `/api/recipes/${encodeURIComponent(slug)}`);
+  } catch (first) {
+    const retry = id && first instanceof MealieError && (first.status === 404 || (first.status ?? 0) >= 500);
+    if (!retry) throw first;
+    try {
+      j = await get(c, `/api/recipes/${encodeURIComponent(id!)}`);
+    } catch {
+      throw first;
+    }
+  }
   return {
     id: String(j.id), slug: String(j.slug), name: String(j.name), hasImage: !!j.image,
     ingredients: ((j.recipeIngredient ?? []) as any[]).map(ingredientOf).filter((x): x is Ingredient => !!x),

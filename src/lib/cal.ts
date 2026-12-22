@@ -17,7 +17,14 @@ export type CalItem = {
   repeat: string;
   location: string | null;
   source: string | null;
-  row?: EventRow; // nur bei selbst angelegten Terminen, zum Bearbeiten
+  petId?: number | null; // Termin gehört zu einem Haustier
+  petName?: string; // Name des Haustiers (bei Terminen mit Tier)
+  petBirthday?: boolean; // Geburtstag oder „Zuhause seit“ eines Tieres (nur Anzeige)
+  colorKey?: string; // Farbe, wenn keine Person gewählt ist (Haustier)
+  holiday?: boolean; // gesetzlicher Feiertag oder Schulferien (nur Anzeige)
+  schoolHoliday?: boolean; // Schulferien
+  row?: EventRow; // zum Bearbeiten (selbst angelegt oder ein beschreibbarer Google-Termin)
+  gcal?: { sourceId: number; extId: number }; // gesetzt, wenn der Termin in Google geändert werden darf
 };
 
 import type { Person } from "./types";

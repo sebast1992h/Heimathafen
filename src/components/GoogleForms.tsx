@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ActionForm } from "./ActionForm";
-import { saveGoogleCredentials, saveGoogleSources } from "@/app/actions";
+import { saveGoogleCredentials, saveGoogleSources, setWriteTarget } from "@/app/actions";
 import type { Person } from "@/lib/types";
 
 export function GoogleCredsForm() {
@@ -58,6 +58,20 @@ export function GoogleSourcesForm({ accountId, sources, people }: { accountId: n
       </p>
       {sources.length === 0 && <p className="hint">Keine Kalender gefunden.</p>}
       {sources.map((s) => <SourceRow key={s.id} s={s} people={people} />)}
+    </ActionForm>
+  );
+}
+
+export function WriteTargetForm({ targets, current }: { targets: { value: string; label: string }[]; current: string }) {
+  return (
+    <ActionForm action={setWriteTarget} submitLabel="Speichern">
+      <label className="field">
+        <span className="lbl">Neue Termine standardmäßig speichern in</span>
+        <select name="target" defaultValue={current}>
+          {targets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </select>
+        <small className="hint">Im Terminformular kannst du das pro Termin ändern. Namen werden als „Papa: Titel“ in den Titel geschrieben, wenn der Google-Kalender ein Familienkalender ist.</small>
+      </label>
     </ActionForm>
   );
 }

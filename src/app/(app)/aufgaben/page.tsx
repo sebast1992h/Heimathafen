@@ -5,6 +5,7 @@ import { choreCompletions, chores } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { ChoreCard } from "@/components/ChoreCard";
+import { MobileChores } from "@/components/MobileChores";
 import { ModalButton } from "@/components/Modal";
 import { approveCompletion, rejectCompletion } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
@@ -12,6 +13,9 @@ import { colorVars } from "@/lib/colors";
 import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
 import { balances } from "@/lib/queries";
 import { choreActiveOn, repeatLabel } from "@/lib/rules";
+import { dayLoad, fmtMinutes } from "@/lib/backlog";
+import { applyAssignees } from "@/lib/pet-core";
+import { getAbsences, listPets } from "@/lib/pets";
 
 const SECTIONS = [
   { key: "morning", label: "☀️ Morgens" },
@@ -26,7 +30,8 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const date = isDate(d) ? d : today;
   const db = getDb();
   const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
-  const list = all.filter((c) => c.active && choreActiveOn(c, date));
+  const pets = listPets(ctx.family.id, true);
+  const list = applyAssignees(all.filter((c) => c.active && choreActiveOn(c, date)), date, getAbsences(ctx.family.id));
   const comps = list.length
     ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, date), inArray(choreCompletions.choreId, list.map((c) => c.id)))).all()
     : [];
@@ -39,8 +44,27 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
 
   const columns = [
     { id: null as number | null, name: "Allgemein", colorKey: "grey", emoji: null as string | null },
-    ...ctx.people.map((p) => ({ id: p.id as number | null, name: p.name, colorKey: p.colorKey, emoji: p.emoji })),
+    ...ctx.people.map((p) => ({ id: p.id as number | null, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })),
   ].filter((c) => ctx.filterId === null || c.id === null || c.id === ctx.filterId);
+
+  // Handy: eine Person (gewählt oder die angemeldete) mit ihren und den allgemeinen Aufgaben
+  const mp = ctx.people.find((p) => p.id === (ctx.filterId ?? ctx.user.id)) ?? ctx.people[0];
+  const byMe = (id: number) => { const c = comps.find((x) => x.choreId === id); return !!c && !!mp && (c.doneBy === mp.id || c.pointsUserId === mp.id); };
+  const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
+
+  const subOf = (c: (typeof all)[number]) =>
+    `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
+  const mobileItems = mp
+    ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
+        .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
+        .map((c) => ({
+          id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id,
+          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id),
+        }))
+    : [];
+
+  const load = dayLoad(list, date);
+  const backlogCount = ctx.canEdit ? all.filter((c) => c.active && c.backlog).length : 0;
 
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
@@ -53,6 +77,8 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         <Link className="pill round" href={link(1)} aria-label="Nächster Tag">›</Link>
         {date !== today && <Link className="pill round" href="?">Heute</Link>}
         <div className="grow" />
+        {ctx.canEdit && <Link className="btn" href="/aufgaben/expeditionen">🧭 Expeditionen</Link>}
+        {ctx.canEdit && <Link className="btn" href="/aufgaben/backlog">Backlog{backlogCount ? ` (${backlogCount})` : ""}</Link>}
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
           {pending.length === 0 && <p className="lead">Nichts offen.</p>}
           {!ctx.canEdit && pending.length > 0 && <p className="lead">Zum Freigeben bitte erst entsperren (Schloss oben rechts).</p>}
@@ -75,10 +101,18 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           </div>
         </ModalButton>
       </div>
+      {mp && (
+        <MobileChores
+          key={`${mp.id}-${date}`} person={{ id: mp.id, name: mp.name, colorKey: mp.colorKey, emoji: mp.emoji, photoName: mp.photoName }}
+          newChore={{ mode: ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied", today, people: ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })) }}
+          balance={bal[mp.id] ?? 0} minutes={load[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
+          hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
+        />
+      )}
       {list.length === 0 ? (
-        <p className="empty">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
+        <p className="empty desk">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
       ) : (
-        <div className="cols">
+        <div className="cols desk">
           {columns.map((col) => {
             const mine = list.filter((c) => (c.assigneeId ?? null) === col.id);
             const done = mine.filter((c) => comps.some((x) => x.choreId === c.id)).length;
@@ -88,6 +122,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                   {col.id !== null && <Avatar p={col} size="md" />}
                   <span>{col.name}</span>
                   {mine.length > 0 && <small>{done}/{mine.length}</small>}
+                  {load[col.id ?? 0] > 0 && <small className="tchip" title="Geschätzte Zeit an diesem Tag">⏱ {fmtMinutes(load[col.id ?? 0])}</small>}
                   {col.id !== null && <span className="coins"><i className="coin" />{bal[col.id] ?? 0}</span>}
                 </div>
                 {SECTIONS.map((s) => {
@@ -101,7 +136,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                         return (
                           <ChoreCard
                             key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={date}
-                            sub={`${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}`}
+                            sub={subOf(c)}
                             state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
                             disabled={date !== today && !ctx.canEdit}
                           />

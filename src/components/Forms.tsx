@@ -1,16 +1,24 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
-import { ColorPicker, EmojiPicker, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
+import { useWriteTargets } from "./TargetsContext";
+import { ColorPicker, EmojiPicker, MinutesInput, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, deleteEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT } from "@/lib/dates";
-import type { Chore, EventRow, Reward, User } from "@/db/schema";
+import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
+import { STATES } from "@/lib/holidays";
+import type { ViewSettings } from "@/lib/view-settings";
+import type { MorningSettings } from "@/lib/morning-core";
+import type { FrameSettings } from "@/lib/frame-core";
+import { useRouter } from "next/navigation";
+import { useExpeditions, usePets } from "./PetsContext";
+import { KINDS } from "@/lib/pet-core";
 import type { lists } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
-function Field({ label, hint, as = "label", children }: { label: string; hint?: string; as?: "label" | "div"; children: ReactNode }) {
+export function Field({ label, hint, as = "label", children }: { label: string; hint?: string; as?: "label" | "div"; children: ReactNode }) {
   const Tag = as;
   return (
     <Tag className="field">
@@ -21,18 +29,59 @@ function Field({ label, hint, as = "label", children }: { label: string; hint?: 
   );
 }
 
-export function EventForm({ people, ev, today }: { people: Person[]; ev?: EventRow; today: string }) {
+type EventFormProps = { people: Person[]; ev?: EventRow; today: string; google?: { sourceId: number; extId: number } };
+
+/** Termin anlegen oder bearbeiten. Bei vorhandenem Termin gibt es "Duplizieren": gleiche Angaben als neuer Termin. */
+export function EventForm(props: EventFormProps) {
+  const [copy, setCopy] = useState(false);
+  return <EventFormInner key={copy ? "copy" : "edit"} {...props} asCopy={copy} onCopy={() => setCopy(true)} />;
+}
+
+function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: EventFormProps & { asCopy: boolean; onCopy: () => void }) {
+  const ev = given;
+  const pets = usePets();
+  const editing = !!ev && !asCopy;
   const [allDay, setAllDay] = useState(ev?.allDay ?? false);
+  const { targets, defaultTarget } = useWriteTargets();
+  const [target, setTarget] = useState(defaultTarget);
   return (
     <ActionForm
       action={saveEvent}
-      submitLabel={ev ? "Speichern" : "Termin anlegen"}
-      extra={ev && <ActionButton action={() => deleteEvent(ev.id)} className="btn danger" confirm="Diesen Termin löschen?">Löschen</ActionButton>}
+      submitLabel={editing ? "Speichern" : asCopy ? "Kopie anlegen" : "Termin anlegen"}
+      extra={editing && <><button type="button" className="btn" onClick={onCopy}>Duplizieren</button><ActionButton action={() => (google ? deleteGoogleEvent(google.extId) : deleteEvent(ev.id))} className="btn danger" confirm={google ? "Diesen Termin auch in Google löschen? Bei Serien nur diesen einen." : "Diesen Termin löschen?"}>Löschen</ActionButton></>}
     >
-      {ev && <input type="hidden" name="id" value={ev.id} />}
+      {asCopy && <p className="hint" style={{ marginTop: 0 }}>Kopie von „{ev?.title}“. Ändere bei Bedarf Datum und Uhrzeit, dann „Kopie anlegen“.</p>}
+      {editing && !google && <input type="hidden" name="id" value={ev!.id} />}
+      {google && editing ? (
+        <>
+          <input type="hidden" name="target" value={`g:${google.sourceId}`} />
+          <input type="hidden" name="extId" value={google.extId} />
+          <p className="hint" style={{ marginTop: 0 }}>Dieser Termin liegt in Google. Änderungen werden dorthin geschrieben, bei Serien gelten sie nur für diesen Termin.</p>
+        </>
+      ) : google ? (
+        <input type="hidden" name="target" value={`g:${google.sourceId}`} />
+      ) : editing ? (
+        <input type="hidden" name="target" value="local" />
+      ) : (
+        targets.length > 1 && (
+          <Field label="Speichern in">
+            <select name="target" value={target} onChange={(e) => setTarget(e.target.value)}>
+              {targets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+          </Field>
+        )
+      )}
       <Field label="Titel"><input name="title" required defaultValue={ev?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={ev?.emoji ?? "📅"} /></Field>
       <Field label="Wer" as="div" hint="Mehrere möglich. Nichts gewählt bedeutet ganze Familie."><PersonMulti name="personId" people={people} defaultValue={ev?.personIds ?? ""} /></Field>
+      {pets.length > 0 && !google && (
+        <Field label="Haustier (optional)" hint="z. B. für Tierarzttermine. Der Termin erscheint dann auch beim Tier.">
+          <select name="petId" defaultValue={ev?.petId ?? ""}>
+            <option value="">Kein Tier</option>
+            {pets.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+          </select>
+        </Field>
+      )}
       <div className="row">
         <Field label={allDay ? "Von" : "Datum"}><input type="date" name="date" required defaultValue={ev?.date ?? today} /></Field>
         {allDay && <Field label="Bis"><input type="date" name="endDate" defaultValue={ev?.endDate ?? ""} /></Field>}
@@ -44,7 +93,7 @@ export function EventForm({ people, ev, today }: { people: Person[]; ev?: EventR
           <Field label="Ende"><input type="time" name="endTime" required defaultValue={ev?.endTime ?? "10:00"} /></Field>
         </div>
       )}
-      <Field label="Wiederholung">
+      {!google && <Field label="Wiederholung">
         <select name="repeat" defaultValue={ev?.repeat ?? "none"}>
           <option value="none">Einmalig</option>
           <option value="daily">Täglich</option>
@@ -52,29 +101,83 @@ export function EventForm({ people, ev, today }: { people: Person[]; ev?: EventR
           <option value="monthly">Monatlich</option>
           <option value="yearly">Jährlich</option>
         </select>
-      </Field>
+      </Field>}
       <Field label="Ort (optional)"><input name="location" defaultValue={ev?.location ?? ""} /></Field>
+      {!google && allDay && (
+        <label className="check"><input type="checkbox" name="noSchool" defaultChecked={ev?.noSchool ?? false} /> Kein Unterricht oder Kita zu (Stundenplan und Schultasche entfallen). Für bewegliche Ferientage, Brückentage, Schließtage.</label>
+      )}
+      {!google && !(allDay) && (
+        <Field label="Erinnerung" hint="Standard ist die Einstellung der jeweiligen Person (Verwaltung → Benachrichtigungen).">
+          <select name="remindMin" defaultValue={ev?.remindMin == null ? "" : ev.remindMin === -1 ? "none" : String(ev.remindMin)}>
+            <option value="">Standard</option>
+            <option value="none">Keine Erinnerung</option>
+            <option value="0">Bei Beginn</option>
+            <option value="5">5 Minuten vorher</option>
+            <option value="15">15 Minuten vorher</option>
+            <option value="30">30 Minuten vorher</option>
+            <option value="60">1 Stunde vorher</option>
+            <option value="120">2 Stunden vorher</option>
+            <option value="1440">1 Tag vorher</option>
+          </select>
+        </Field>
+      )}
     </ActionForm>
   );
 }
 
-export function ChoreForm({ people, chore, today }: { people: Person[]; chore?: Chore; today: string }) {
+type ChoreFormProps = { people: Person[]; chore?: Chore; today: string; defaultAssignee?: number; defaultTimeOfDay?: string };
+
+/** Aufgabe anlegen oder bearbeiten, mit "Duplizieren" für eine Kopie. */
+export function ChoreForm(props: ChoreFormProps) {
+  const [copy, setCopy] = useState(false);
+  return <ChoreFormInner key={copy ? "copy" : "edit"} {...props} asCopy={copy} onCopy={() => setCopy(true)} />;
+}
+
+function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultTimeOfDay, asCopy, onCopy }: ChoreFormProps & { asCopy: boolean; onCopy: () => void }) {
+  const chore = given;
+  const pets = usePets();
+  const expeds = useExpeditions();
+  const editing = !!chore && !asCopy;
   const days = (chore?.days ?? "").split(",").filter(Boolean);
   const [once, setOnce] = useState(!!chore?.onceDate);
   return (
     <ActionForm
       action={saveChore}
-      submitLabel={chore ? "Speichern" : "Aufgabe anlegen"}
-      extra={chore && <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>}
+      submitLabel={editing ? "Speichern" : asCopy ? "Kopie anlegen" : "Aufgabe anlegen"}
+      extra={editing && chore && (
+        <>
+          <button type="button" className="btn" onClick={onCopy}>Duplizieren</button>
+          <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>
+          {chore.onceDate && <ActionButton action={() => returnToBacklog(chore.id)} className="btn">Zurück ins Backlog</ActionButton>}
+        </>
+      )}
     >
-      {chore && <input type="hidden" name="id" value={chore.id} />}
+      {asCopy && <p className="hint" style={{ marginTop: 0 }}>Kopie von „{chore?.title}“. Ändere bei Bedarf Person, Tag oder Zeit.</p>}
+      {editing && chore && <input type="hidden" name="id" value={chore.id} />}
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "🧹"} /></Field>
-      <Field label="Wer" as="div"><PersonPicker name="assigneeId" people={people} defaultValue={String(chore?.assigneeId ?? "")} noneLabel="Allgemein" /></Field>
+      <Field label="Wer" as="div"><PersonPicker name="assigneeId" people={people} defaultValue={String(chore ? chore.assigneeId ?? "" : defaultAssignee ?? "")} noneLabel="Allgemein" /></Field>
+      {pets.length > 0 && (
+        <>
+          <Field label="Haustier (optional)">
+            <select name="petId" defaultValue={chore?.petId ?? ""}>
+              <option value="">Kein Tier</option>
+              {pets.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Pflegeart (nur mit Tier)" hint="Beim Erledigen wird es automatisch im Tierprotokoll eingetragen („schon gefüttert?“).">
+            <select name="petKind" defaultValue={chore?.petKind ?? ""}>
+              <option value="">Keine</option>
+              {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.emoji} {v.label}</option>)}
+            </select>
+          </Field>
+          {!once && <Field label="Abwechselnd (nur mit Tier, jede Woche der Nächste)" as="div" hint="Ist hier jemand gewählt, gilt der Wechsel statt der festen Person."><PersonMulti name="rotate" people={people} defaultValue={chore?.rotateIds ?? ""} /></Field>}
+        </>
+      )}
       <Field label="Wann am Tag" as="div">
         <div className="chips">
           {([["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const).map(([v, l]) => (
-            <label className="opt" key={v}><input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? "day") === v} />{l}</label>
+            <label className="opt" key={v}><input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? defaultTimeOfDay ?? "day") === v} />{l}</label>
           ))}
         </div>
       </Field>
@@ -85,7 +188,17 @@ export function ChoreForm({ people, chore, today }: { people: Person[]; chore?: 
         </div>
       </Field>
       {once ? (
-        <Field label="An welchem Tag"><input type="date" name="onceDate" required defaultValue={chore?.onceDate ?? today} /></Field>
+        <>
+          <Field label="An welchem Tag"><input type="date" name="onceDate" required defaultValue={chore?.onceDate ?? today} /></Field>
+          {expeds.length > 0 && (
+            <Field label="Expedition (optional)">
+              <select name="expeditionId" defaultValue={chore?.expeditionId ?? ""}>
+                <option value="">Keine</option>
+                {expeds.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.title}</option>)}
+              </select>
+            </Field>
+          )}
+        </>
       ) : (
         <Field label="An welchen Tagen" as="div" hint="Nichts gewählt bedeutet täglich.">
           <div className="chips">
@@ -95,7 +208,46 @@ export function ChoreForm({ people, chore, today }: { people: Person[]; chore?: 
           </div>
         </Field>
       )}
+      <Field label="Geschätzte Zeit" as="div" hint="Optional. Die Summe pro Person und Tag wird in der Aufgabenansicht gezeigt."><MinutesInput name="estimateMinutes" defaultValue={chore?.estimateMinutes ?? null} /></Field>
+      <Field label="Erinnerung um (optional)" hint="Die Person bekommt zu dieser Uhrzeit eine Meldung, wenn die Aufgabe dann noch offen ist. Nur bei Aufgaben für eine Person."><input type="time" name="remindTime" defaultValue={chore?.remindTime ?? ""} /></Field>
       <Field label="Punkte" as="div" hint="So viele Punkte gibt es, wenn die Aufgabe erledigt und freigegeben ist."><PointsInput name="points" defaultValue={chore?.points ?? 1} /></Field>
+      <label className="check"><input type="checkbox" name="needsApproval" defaultChecked={chore?.needsApproval ?? true} /> Eltern müssen freigeben</label>
+    </ActionForm>
+  );
+}
+
+/** Backlog-Aufgabe: ohne Tag, mit möglichen Personen (die Entscheidung fällt beim Zuweisen). */
+export function BacklogForm({ people, chore }: { people: Person[]; chore?: Chore }) {
+  const expeds = useExpeditions();
+  return (
+    <ActionForm
+      action={saveBacklogItem}
+      submitLabel={chore ? "Speichern" : "Ins Backlog legen"}
+      extra={chore && <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>}
+    >
+      {chore && <input type="hidden" name="id" value={chore.id} />}
+      <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
+      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "📝"} /></Field>
+      {expeds.length > 0 && (
+        <Field label="Expedition (optional)">
+          <select name="expeditionId" defaultValue={chore?.expeditionId ?? ""}>
+            <option value="">Keine</option>
+            {expeds.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.title}</option>)}
+          </select>
+        </Field>
+      )}
+      <Field label="Wer könnte das machen?" as="div" hint="Mehrere möglich. Beim Zuweisen auf einen Tag wählst du eine Person aus.">
+        <PersonMulti name="personId" people={people} defaultValue={chore?.candidateIds ?? ""} />
+      </Field>
+      <Field label="Geschätzte Zeit" as="div" hint="Optional."><MinutesInput name="estimateMinutes" defaultValue={chore?.estimateMinutes ?? null} /></Field>
+      <Field label="Wann am Tag" as="div">
+        <div className="chips">
+          {([["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const).map(([v, l]) => (
+            <label className="opt" key={v}><input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? "day") === v} />{l}</label>
+          ))}
+        </div>
+      </Field>
+      <Field label="Punkte" as="div"><PointsInput name="points" defaultValue={chore?.points ?? 1} /></Field>
       <label className="check"><input type="checkbox" name="needsApproval" defaultChecked={chore?.needsApproval ?? true} /> Eltern müssen freigeben</label>
     </ActionForm>
   );
@@ -127,6 +279,10 @@ export function UserForm({ user, canDelete }: { user?: User; canDelete?: boolean
       <Field label="Name"><input name="name" required defaultValue={user?.name} /></Field>
       <Field label="Farbe" as="div"><ColorPicker name="colorKey" defaultValue={user?.colorKey ?? "teal"} /></Field>
       <Field label="Symbol statt Initiale" as="div"><EmojiPicker name="emoji" defaultValue={user?.emoji ?? ""} allowNone /></Field>
+      <Field label="Foto (optional)" hint="Ersetzt Symbol und Initiale. Am besten JPG oder PNG, es wird quadratisch zugeschnitten.">
+        <input type="file" name="photo" accept="image/*" />
+      </Field>
+      {user?.photoName && <label className="check"><input type="checkbox" name="removePhoto" /> Foto entfernen</label>}
       {user?.role !== "admin" && (
         <Field label="Rolle">
           <select name="role" defaultValue={user?.role === "parent" ? "parent" : "child"}>
@@ -134,6 +290,9 @@ export function UserForm({ user, canDelete }: { user?: User; canDelete?: boolean
             <option value="parent">Elternteil</option>
           </select>
         </Field>
+      )}
+      {user?.role !== "parent" && user?.role !== "admin" && (
+        <label className="check"><input type="checkbox" name="inSchool" defaultChecked={user?.inSchool ?? false} /> Schulkind (Stundenplan und Schultasche anzeigen)</label>
       )}
       <Field label="Weitere Namen im Google-Kalender (optional)" hint="Zum Beispiel „Mami, Mutti“, wenn Termine so beginnen (Mami: Friseur). Der Profilname gilt immer.">
         <input name="aliases" defaultValue={user?.aliases ?? ""} autoComplete="off" />
@@ -161,6 +320,15 @@ export function ListForm({ list }: { list?: typeof lists.$inferSelect }) {
       {list && <input type="hidden" name="id" value={list.id} />}
       <Field label="Name"><input name="title" required defaultValue={list?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={list?.emoji ?? "🛒"} /></Field>
+      <label className="check"><input type="checkbox" name="grouped" defaultChecked={list?.grouped ?? true} /> Nach Kategorien gruppieren (Obst, Milch, Vorrat …)</label>
+      <Field label="Sortierung" as="div" hint="Bei „Eigene Reihenfolge“ ziehst du die Einträge am Griff ⠿ an die richtige Stelle.">
+        <div className="chips">
+          {([["new", "Neueste zuerst"], ["alpha", "A–Z"], ["manual", "Eigene Reihenfolge"]] as const).map(([v, l]) => (
+            <label className="opt" key={v}><input type="radio" name="sortMode" value={v} defaultChecked={(list?.sortMode ?? "new") === v} />{l}</label>
+          ))}
+        </div>
+      </Field>
+      <label className="check"><input type="checkbox" name="hidden" defaultChecked={list?.hidden ?? false} /> 🎁 Versteckte Liste: nur Eltern sehen sie (z. B. Geschenke)</label>
     </ActionForm>
   );
 }
@@ -180,5 +348,183 @@ export function RedeemForm({ rewardId, people, defaultPerson }: { rewardId: numb
       <p className="lead">Ein Elternteil bestätigt die Anfrage. Erst dann werden die Punkte abgezogen.</p>
       <Field label="Wer löst ein?" as="div"><PersonPicker name="personId" people={people} defaultValue={String(defaultPerson ?? "")} /></Field>
     </ActionForm>
+  );
+}
+
+/** Zentrale Ansicht: Wochenansicht, Feiertage. */
+export function ViewSettingsForm({ settings }: { settings: ViewSettings }) {
+  const [mode, setMode] = useState(settings.weekMode);
+  const [back, setBack] = useState(settings.weekBack);
+  return (
+    <ActionForm action={saveViewSettings} submitLabel="Speichern">
+      <Field label="Wochenansicht im Kalender" as="div" hint="Immer 7 Tage. Rollierend verschiebt sich die Woche mit dem Datum statt bei Montag zu beginnen.">
+        <div className="chips">
+          <label className="opt"><input type="radio" name="weekMode" value="calendar" checked={mode === "calendar"} onChange={() => setMode("calendar")} />Montag bis Sonntag</label>
+          <label className="opt"><input type="radio" name="weekMode" value="rolling" checked={mode === "rolling"} onChange={() => setMode("rolling")} />Rollierend</label>
+        </div>
+      </Field>
+      {mode === "rolling" && (
+        <Field label="Rollierend: Tage vor und nach heute" as="div" hint="Der Regler bestimmt, wie viele vergangene Tage links von heute stehen. Die übrigen Tage der 7 liegen nach heute.">
+          <input type="range" name="weekBack" min={0} max={6} step={1} value={back} onChange={(e) => setBack(Number(e.target.value))} aria-label="Tage vor heute" aria-valuetext={`${back} Tage zurück, ${6 - back} Tage voraus`} />
+          <div className="rollprev" aria-hidden>
+            {Array.from({ length: 7 }, (_, i) => (
+              <span key={i} className={i < back ? "past" : i === back ? "now" : ""}>{i === back ? "heute" : i < back ? `−${back - i}` : `+${i - back}`}</span>
+            ))}
+          </div>
+          <b>{back === 0 ? "Ab heute" : `${back} ${back === 1 ? "Tag" : "Tage"} zurück`} · heute · {6 - back} {6 - back === 1 ? "Tag" : "Tage"} voraus</b>
+        </Field>
+      )}
+      <Field label="Bundesland für Feiertage und Schulferien">
+        <select name="state" defaultValue={settings.state}>
+          {Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </Field>
+      <label className="check"><input type="checkbox" name="showHolidays" defaultChecked={settings.showHolidays} /> Feiertage im Kalender anzeigen</label>
+      <label className="check"><input type="checkbox" name="showSchoolHolidays" defaultChecked={settings.showSchoolHolidays} /> Schulferien des Bundeslands anzeigen</label>
+      <small className="hint">Die Ferientermine kommen von openholidaysapi.org und werden auf dem Server gespeichert. Ohne schulpflichtige Kinder einfach ausschalten.</small>
+    </ActionForm>
+  );
+}
+
+/** Eine Stunde im Stundenplan. Mehrere Wochentage auf einmal wählbar. */
+export function LessonForm({ people, lesson, personId, weekday }: { people: Person[]; lesson?: Lesson; personId?: number; weekday?: number }) {
+  return (
+    <ActionForm
+      action={saveLesson}
+      submitLabel={lesson ? "Speichern" : "Stunde anlegen"}
+      extra={lesson && <ActionButton action={() => deleteLesson(lesson.id)} className="btn danger" confirm="Diese Stunde löschen?">Löschen</ActionButton>}
+    >
+      {lesson && <input type="hidden" name="id" value={lesson.id} />}
+      <Field label="Wer" as="div"><PersonPicker name="personId" people={people} defaultValue={String(lesson?.personId ?? personId ?? "")} /></Field>
+      <Field label="Fach oder Titel"><input name="subject" required defaultValue={lesson?.subject} placeholder="z. B. Mathe" /></Field>
+      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={lesson?.emoji ?? "📚"} /></Field>
+      <Field label="Wochentage" as="div" hint="Mehrere möglich, die Stunde wird für jeden Tag angelegt.">
+        <div className="chips">
+          {DAY_SHORT.slice(0, 7).map((d, i) => (
+            <label className="opt" key={d}><input type="checkbox" name="day" value={i + 1} defaultChecked={lesson ? lesson.weekday === i + 1 : weekday === i + 1} />{d}</label>
+          ))}
+        </div>
+      </Field>
+      <div className="row">
+        <Field label="Beginn"><input type="time" name="startTime" required defaultValue={lesson?.startTime ?? "08:00"} /></Field>
+        <Field label="Ende"><input type="time" name="endTime" required defaultValue={lesson?.endTime ?? "08:45"} /></Field>
+      </div>
+      <Field label="Raum (optional)"><input name="room" defaultValue={lesson?.room ?? ""} /></Field>
+      <Field label="Notiz (optional)"><input name="note" defaultValue={lesson?.note ?? ""} /></Field>
+      <Field label="Mitnehmen (optional)" hint="Durch Komma trennen, z. B. Sportbeutel, Flöte. Erscheint morgens in der Schultasche-Liste."><input name="bring" defaultValue={lesson?.bring ?? ""} placeholder="Sportbeutel, Trinkflasche" /></Field>
+    </ActionForm>
+  );
+}
+
+/** Morgenansicht: Zeiten und Ort für das Wetter. */
+export function MorningSettingsForm({ settings }: { settings: MorningSettings }) {
+  const [q, setQ] = useState(settings.placeName);
+  const [pick, setPick] = useState<{ lat: string; lon: string }>({ lat: settings.lat !== null ? String(settings.lat) : "", lon: settings.lon !== null ? String(settings.lon) : "" });
+  const [found, setFound] = useState<{ name: string; detail: string; lat: number; lon: number }[]>([]);
+  const [msg, setMsg] = useState("");
+  async function search() {
+    setMsg("");
+    const r = await findPlaces(q);
+    if ("error" in r) { setMsg(r.error); setFound([]); return; }
+    setFound(r.places); if (!r.places.length) setMsg("Nichts gefunden.");
+  }
+  return (
+    <ActionForm action={saveMorningSettings} submitLabel="Speichern">
+      <label className="check"><input type="checkbox" name="on" defaultChecked={settings.on} /> Morgenansicht automatisch zeigen (nur am Wanddisplay)</label>
+      <div className="row">
+        <Field label="Beginn"><input type="time" name="start" required defaultValue={settings.start} /></Field>
+        <Field label="Ende"><input type="time" name="end" required defaultValue={settings.end} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" name="weekend" defaultChecked={settings.weekend} /> Auch am Wochenende</label>
+      <Field label="Ort für das Wetter" as="div" hint="Zuerst suchen, dann in der Liste auswählen. Leer lassen für kein Wetter.">
+        <div style={{ display: "flex", gap: ".5rem" }}>
+          <input name="place" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setPick({ lat: "", lon: "" }); }} placeholder="z. B. Kiel" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} />
+          <button type="button" className="btn" onClick={search}>Suchen</button>
+        </div>
+        <input type="hidden" name="lat" value={pick.lat} /><input type="hidden" name="lon" value={pick.lon} />
+        {msg && <small className="err">{msg}</small>}
+        {found.length > 0 && (
+          <div className="chips">
+            {found.map((p, i) => (
+              <button type="button" key={i} className="opt" onClick={() => { setQ(p.name); setPick({ lat: String(p.lat), lon: String(p.lon) }); setFound([]); }}>{p.name}{p.detail ? `, ${p.detail}` : ""}</button>
+            ))}
+          </div>
+        )}
+        {pick.lat && <small className="hint">Gewählt: {q} ({Number(pick.lat).toFixed(2)}, {Number(pick.lon).toFixed(2)})</small>}
+      </Field>
+    </ActionForm>
+  );
+}
+
+/** Fotorahmen und Ruhemodus. */
+export function FrameSettingsForm({ settings }: { settings: FrameSettings }) {
+  return (
+    <ActionForm action={saveFrameSettings} submitLabel="Speichern">
+      <label className="check"><input type="checkbox" name="frameOn" defaultChecked={settings.frameOn} /> Fotorahmen am Wanddisplay zeigen, wenn niemand es benutzt</label>
+      <Field label="Woher kommen die Fotos?">
+        <select name="source" defaultValue={settings.source}>
+          <option value="upload">Hochgeladene Fotos</option>
+          <option value="folder">Bilderordner (z. B. Netzwerkordner)</option>
+        </select>
+      </Field>
+      <Field label="Unterordner im Bilderordner (optional)"><input name="folder" defaultValue={settings.folder} placeholder="z. B. Familie/2025" maxLength={200} /></Field>
+      <div className="row">
+        <Field label="Nach (Minuten)"><input type="number" name="idleMin" min={1} max={120} defaultValue={settings.idleMin} /></Field>
+        <Field label="Foto wechselt alle (Sekunden)"><input type="number" name="seconds" min={5} max={300} defaultValue={settings.seconds} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" name="sleepOn" defaultChecked={settings.sleepOn} /> Ruhemodus in der Nacht</label>
+      <div className="row">
+        <Field label="Von"><input type="time" name="sleepStart" required defaultValue={settings.sleepStart} /></Field>
+        <Field label="Bis"><input type="time" name="sleepEnd" required defaultValue={settings.sleepEnd} /></Field>
+      </div>
+      <Field label="Bildschirm im Ruhemodus">
+        <select name="sleepMode" defaultValue={settings.sleepMode}>
+          <option value="clock">Schwarz mit dunkler Uhr (wandert, schont das Display)</option>
+          <option value="black">Ganz schwarz</option>
+        </select>
+      </Field>
+      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an. Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
+    </ActionForm>
+  );
+}
+
+/** Fotos hochladen (jedes einzeln, damit große Bilder nicht an der Größenbegrenzung scheitern) und löschen. */
+export function FramePhotos({ photos, folderMode }: { photos: { id: number; image: string }[]; folderMode?: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState("");
+  const [errs, setErrs] = useState<string[]>([]);
+  async function upload(list: FileList | null) {
+    const files = list ? Array.from(list) : [];
+    if (!files.length) return;
+    const bad: string[] = [];
+    for (let i = 0; i < files.length; i++) {
+      setBusy(`Lade ${i + 1} von ${files.length} hoch …`);
+      const fd = new FormData(); fd.set("photo", files[i]);
+      try { const r = await addFramePhoto(fd); if ("error" in r) bad.push(r.error); } catch { bad.push(`„${files[i].name.slice(0, 40)}“: Hochladen fehlgeschlagen.`); }
+    }
+    setBusy(""); setErrs(bad); router.refresh();
+  }
+  return (
+    <div>
+      {folderMode && <p className="hint">Zurzeit werden die Bilder aus dem Bilderordner gezeigt. Die hier hochgeladenen Fotos werden erst wieder verwendet, wenn du die Quelle unter „Ändern“ umstellst.</p>}
+      <label className="btn primary" style={{ display: "inline-block", cursor: "pointer" }}>
+        Fotos auswählen
+        <input type="file" accept="image/*" multiple hidden disabled={!!busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+      </label>
+      {busy && <p className="hint">{busy}</p>}
+      {errs.map((e, i) => <p key={i} className="err">{e}</p>)}
+      <p className="hint">Die Fotos werden auf dem Server verkleinert, Ortsangaben und andere Bildinformationen werden entfernt. Sie sind nur nach der Anmeldung sichtbar.</p>
+      {photos.length === 0 ? <p className="hint">Noch keine Fotos.</p> : (
+        <div className="photogrid">
+          {photos.map((p) => (
+            <div className="ph" key={p.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/img/${p.image}`} alt="" loading="lazy" />
+              <ActionButton action={() => deleteFramePhoto(p.id)} className="" confirm="Dieses Foto löschen?">×</ActionButton>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -79,6 +79,22 @@ export function PointsInput({ name, defaultValue = 1 }: { name: string; defaultV
   );
 }
 
+/** Geschätzte Dauer in Minuten: Schnellwahl plus freie Eingabe, leer = keine Angabe. */
+export function MinutesInput({ name, defaultValue = null }: { name: string; defaultValue?: number | null }) {
+  const [v, setV] = useState(defaultValue ? String(defaultValue) : "");
+  const quick: [number, string][] = [[5, "5 Min"], [15, "15 Min"], [30, "30 Min"], [60, "1 Std"], [120, "2 Std"]];
+  return (
+    <div className="pts">
+      <div className="chips">
+        {quick.map(([n, l]) => (
+          <button type="button" key={n} className={`opt${v === String(n) ? " on" : ""}`} onClick={() => setV(v === String(n) ? "" : String(n))}>{l}</button>
+        ))}
+      </div>
+      <input type="number" name={name} min={1} max={1440} value={v} placeholder="Min" onChange={(e) => setV(e.target.value)} aria-label="Geschätzte Minuten" />
+    </div>
+  );
+}
+
 export function ColorPicker({ name, defaultValue = "teal" }: { name: string; defaultValue?: string }) {
   return (
     <div className="chips">

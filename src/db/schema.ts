@@ -23,7 +23,11 @@ export const users = sqliteTable("users", {
   email: text("email").unique(),
   passwordHash: text("password_hash"),
   pinHash: text("pin_hash"),
+  photoName: text("photo_name"), // Profilfoto (Dateiname im Bilderordner)
   aliases: text("aliases"), // weitere Namen, unter denen die Person im Google-Kalender vorkommt
+  remEventMin: integer("rem_event_min").notNull().default(30), // Termine: so viele Minuten vorher erinnern, 0 = aus
+  remApprovals: integer("rem_approvals", { mode: "boolean" }).notNull().default(true), // Eltern: Freigaben und Schatz-Anfragen melden
+  inSchool: integer("in_school", { mode: "boolean" }).notNull().default(false), // Schulkind: Stundenplan und Schultasche werden angezeigt
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
 });
@@ -53,6 +57,9 @@ export const events = sqliteTable("events", {
     .default("none"),
   location: text("location"),
   createdBy: integer("created_by"),
+  petId: integer("pet_id"), // Termin gehört zu einem Haustier (z. B. Tierarzt)
+  noSchool: integer("no_school", { mode: "boolean" }).notNull().default(false), // ganztägig: kein Unterricht/Kita zu (Stundenplan und Schultasche entfallen)
+  remindMin: integer("remind_min"), // leer = Standard der Person, -1 = keine Erinnerung, sonst Minuten vorher (0 = bei Beginn)
 });
 
 export const chores = sqliteTable("chores", {
@@ -68,6 +75,15 @@ export const chores = sqliteTable("chores", {
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   startsOn: text("starts_on").notNull(),
   onceDate: text("once_date"), // gesetzt = einmalige Aufgabe an genau diesem Tag
+  estimateMinutes: integer("estimate_minutes"), // geschätzte Dauer, optional
+  remindTime: text("remind_time"), // "HH:MM": erinnert die Person, wenn die Aufgabe dann noch offen ist
+  backlog: integer("backlog", { mode: "boolean" }).notNull().default(false), // true = ohne Tag im Backlog (nur Eltern)
+  sortOrder: integer("sort_order").notNull().default(0), // Reihenfolge im Backlog (per Ziehen)
+  candidateIds: text("candidate_ids").notNull().default(""), // Backlog: mögliche Personen "1,3", entschieden wird beim Zuweisen
+  petId: integer("pet_id"), // Pflegeaufgabe für ein Haustier
+  expeditionId: integer("expedition_id"), // gehört zu einer Expedition (größeres Vorhaben)
+  petKind: text("pet_kind"), // Art der Pflege (fed, water, walk, …): erledigen trägt ins Tier-Protokoll ein
+  rotateIds: text("rotate_ids").notNull().default(""), // "2,3": wöchentlich abwechselnd (ersetzt die feste Person)
 });
 
 export const choreCompletions = sqliteTable(
@@ -128,6 +144,7 @@ export const googleAccounts = sqliteTable(
     ownerUserId: integer("owner_user_id").notNull(),
     email: text("email").notNull(),
     refreshTokenEnc: text("refresh_token_enc").notNull(),
+    scope: text("scope"), // gewährte Berechtigungen; mit "calendar.events" darf Heimathafen schreiben
     status: text("status", { enum: ["ok", "reconnect"] }).notNull().default("ok"),
     lastError: text("last_error"),
     createdAt: createdAt(),
@@ -143,6 +160,7 @@ export const calendarSources = sqliteTable(
     accountId: integer("account_id").notNull(),
     googleCalendarId: text("google_calendar_id").notNull(),
     name: text("name").notNull(),
+    accessRole: text("access_role"), // owner, writer, reader …
     color: text("color"),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
     mode: text("mode", { enum: ["family", "person"] }).notNull().default("family"),
@@ -178,6 +196,9 @@ export const lists = sqliteTable("lists", {
   familyId: integer("family_id").notNull(),
   title: text("title").notNull(),
   emoji: text("emoji"),
+  grouped: integer("grouped", { mode: "boolean" }).notNull().default(true), // nach Kategorien gruppieren
+  sortMode: text("sort_mode", { enum: ["new", "alpha", "manual"] }).notNull().default("new"), // neueste zuerst, A–Z oder eigene Reihenfolge
+  hidden: integer("hidden", { mode: "boolean" }).notNull().default(false), // versteckt: nur Eltern sehen die Liste (Geschenke)
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
 });
@@ -193,6 +214,9 @@ export const listItems = sqliteTable(
     deleted: integer("deleted", { mode: "boolean" }).notNull().default(false), // gelöscht, wartet auf Abgleich mit Bring!
     bringUuid: text("bring_uuid"),
     bringState: text("bring_state", { enum: ["purchase", "recently"] }), // Stand beim letzten Abgleich
+    bringSpec: text("bring_spec"), // Menge beim letzten Abgleich
+    category: text("category"),
+    sortOrder: integer("sort_order").notNull().default(0), // eigene Reihenfolge (nur bei sortMode "manual")
     createdAt: createdAt(),
   },
   (t) => [index("list_items_list").on(t.listId)],
@@ -256,8 +280,217 @@ export const mealPlan = sqliteTable(
   (t) => [uniqueIndex("meal_slot").on(t.familyId, t.date, t.slot)],
 );
 
+// Gemerkte Kategorie je Artikelname (wenn jemand sie von Hand ändert), gilt künftig auch für Zutaten und Bring!-Einträge.
+export const itemCategories = sqliteTable(
+  "item_categories",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    name: text("name").notNull(), // kleingeschrieben
+    category: text("category").notNull(),
+  },
+  (t) => [uniqueIndex("item_category_name").on(t.familyId, t.name)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Family = typeof families.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type Chore = typeof chores.$inferSelect;
 export type Reward = typeof rewards.$inferSelect;
+
+// Stundenplan: eine Unterrichtsstunde pro Person und Wochentag
+export const timetable = sqliteTable("timetable", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  personId: integer("person_id").notNull(),
+  weekday: integer("weekday").notNull(), // Mo=1 … So=7
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  subject: text("subject").notNull(),
+  emoji: text("emoji"),
+  room: text("room"),
+  note: text("note"),
+  bring: text("bring"), // Packliste für die Schultasche, durch Komma getrennt
+});
+export type Lesson = typeof timetable.$inferSelect;
+
+// Schulferien (aus OpenHolidays geladen und lokal gespeichert)
+export const schoolHolidays = sqliteTable(
+  "school_holidays",
+  {
+    id: pk(),
+    state: text("state").notNull(), // Kürzel wie "SH"
+    name: text("name").notNull(),
+    startDate: text("start_date").notNull(),
+    endDate: text("end_date").notNull(),
+  },
+  (t) => [uniqueIndex("school_holidays_uq").on(t.state, t.name, t.startDate)],
+);
+
+// Fotorahmen: Bilder für die Diashow am Wanddisplay
+export const framePhotos = sqliteTable("frame_photos", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  image: text("image").notNull(), // Dateiname im Bilderordner
+  createdAt: createdAt(),
+});
+export type FramePhoto = typeof framePhotos.$inferSelect;
+
+// Morgenansicht: eingepackte Dinge pro Person und Tag
+export const packChecks = sqliteTable(
+  "pack_checks",
+  {
+    id: pk(),
+    personId: integer("person_id").notNull(),
+    date: text("date").notNull(),
+    item: text("item").notNull(),
+  },
+  (t) => [uniqueIndex("pack_checks_uq").on(t.personId, t.date, t.item)],
+);
+
+// Benachrichtigungen: erst als Eintrag in der App (Glocke), zusätzlich als Push auf angemeldete Geräte
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    userId: integer("user_id").notNull(),
+    kind: text("kind").notNull(), // event, chore, approval, approved, redemption, test
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    url: text("url").notNull().default("/"),
+    dedupeKey: text("dedupe_key").notNull(), // verhindert doppelte Erinnerungen für dasselbe Ereignis
+    createdAt: createdAt(),
+    readAt: integer("read_at"),
+    pushedAt: integer("pushed_at"),
+  },
+  (t) => [uniqueIndex("notification_unique").on(t.userId, t.dedupeKey), index("notification_user").on(t.userId, t.createdAt)],
+);
+
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  id: pk(),
+  userId: integer("user_id").notNull(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  device: text("device"),
+  createdAt: createdAt(),
+});
+export type NotificationRow = typeof notifications.$inferSelect;
+
+// ---- Haustiere ----
+export const pets = sqliteTable("pets", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  name: text("name").notNull(),
+  species: text("species").notNull().default("other"),
+  breed: text("breed"),
+  emoji: text("emoji"),
+  colorKey: text("color_key").notNull().default("orange"),
+  photoName: text("photo_name"),
+  birthday: text("birthday"), // YYYY-MM-DD
+  homeSince: text("home_since"),
+  chip: text("chip"),
+  insurance: text("insurance"),
+  vetName: text("vet_name"),
+  vetPhone: text("vet_phone"),
+  vetAddress: text("vet_address"),
+  foodItem: text("food_item"), // was auf die Einkaufsliste kommt
+  foodStartedOn: text("food_started_on"), // Packung angebrochen am
+  foodDays: integer("food_days"), // reicht etwa so viele Tage
+  notes: text("notes"), // Allergien, Besonderheiten (nur Eltern)
+  sitterNote: text("sitter_note"), // Hinweise für den Tiersitter
+  sitterContact: text("sitter_contact"), // Notfallkontakt für den Tiersitter
+  active: integer("active", { mode: "boolean" }).notNull().default(true), // false = archiviert
+  passedOn: text("passed_on"), // gesetzt = Regenbogenbrücke (Datum des Abschieds)
+  createdAt: createdAt(),
+});
+
+// Protokoll: gefüttert, Gassi, Katzenklo, Medikament gegeben …
+export const petLogs = sqliteTable(
+  "pet_logs",
+  {
+    id: pk(),
+    petId: integer("pet_id").notNull(),
+    kind: text("kind").notNull(),
+    userId: integer("user_id"), // wer es gemacht hat
+    day: text("day").notNull(), // YYYY-MM-DD
+    at: integer("at").notNull(), // ms
+    medId: integer("med_id"),
+    slot: text("slot"), // Uhrzeit der Medikamentengabe "08:00"
+  },
+  (t) => [index("pet_logs_pet_day").on(t.petId, t.day)],
+);
+
+export const petHealth = sqliteTable("pet_health", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  title: text("title").notNull(),
+  lastOn: text("last_on"),
+  everyDays: integer("every_days"), // leer = einmalig
+  dueOn: text("due_on"), // nächster Termin
+});
+
+export const petMeds = sqliteTable("pet_meds", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  name: text("name").notNull(),
+  dose: text("dose"),
+  times: text("times").notNull().default("08:00"), // "08:00,20:00"
+  startsOn: text("starts_on").notNull(),
+  endsOn: text("ends_on"),
+  stock: integer("stock"), // Vorrat in Gaben, leer = nicht gezählt
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+});
+
+export const petWeights = sqliteTable("pet_weights", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  date: text("date").notNull(),
+  grams: integer("grams").notNull(),
+});
+
+export const petCosts = sqliteTable("pet_costs", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  date: text("date").notNull(),
+  cents: integer("cents").notNull(),
+  category: text("category").notNull().default("Sonstiges"),
+  note: text("note"),
+});
+
+export const petDocs = sqliteTable("pet_docs", {
+  id: pk(),
+  petId: integer("pet_id").notNull(),
+  title: text("title").notNull(),
+  file: text("file").notNull(), // Dateiname im Datenordner pet-docs
+  mime: text("mime").notNull(),
+  createdAt: createdAt(),
+});
+
+// Wer ist wann nicht da, und wer übernimmt die Tieraufgaben?
+export const absences = sqliteTable("absences", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  userId: integer("user_id").notNull(),
+  fromDate: text("from_date").notNull(),
+  toDate: text("to_date").notNull(),
+  substituteId: integer("substitute_id"),
+});
+
+export type Pet = typeof pets.$inferSelect;
+export type PetLog = typeof petLogs.$inferSelect;
+
+// ---- Expeditionen: größere Vorhaben mit vielen kleinen Aufgaben (wie ein Epic) ----
+export const expeditions = sqliteTable("expeditions", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  colorKey: text("color_key").notNull().default("sky"),
+  note: text("note"),
+  dueOn: text("due_on"), // Wunschtermin, optional
+  active: integer("active", { mode: "boolean" }).notNull().default(true), // false = archiviert
+  createdAt: createdAt(),
+});
+export type Expedition = typeof expeditions.$inferSelect;

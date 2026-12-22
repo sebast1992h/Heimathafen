@@ -11,8 +11,10 @@ const TOKEN_URL = () => process.env.GOOGLE_TOKEN_URL ?? "https://oauth2.googleap
 const REVOKE_URL = () => process.env.GOOGLE_REVOKE_URL ?? "https://oauth2.googleapis.com/revoke";
 const API_URL = () => process.env.GOOGLE_API_URL ?? "https://www.googleapis.com/calendar/v3";
 
-export const SCOPES = "openid email https://www.googleapis.com/auth/calendar.readonly";
-export const CAL_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+// Lesen und Schreiben von Terminen (calendar.events) plus die Kalenderliste. Ältere, nur lesende Verbindungen bleiben nutzbar.
+export const SCOPES = "openid email https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events";
+export const CAL_SCOPE = "https://www.googleapis.com/auth/calendar.events";
+export const accountCanWrite = (acc: { scope: string | null }) => (acc.scope ?? "").includes("calendar.events");
 export const baseUrl = () => (process.env.BASE_URL ?? "http://localhost:3010").replace(/\/$/, "");
 export const redirectUri = () => `${baseUrl()}/api/google/callback`;
 
@@ -118,8 +120,8 @@ export async function refreshCalendarList(accountId: number) {
     for (const i of items) {
       const name = String(i.summaryOverride || i.summary || i.id);
       tx.insert(calendarSources)
-        .values({ accountId, googleCalendarId: String(i.id), name, color: i.backgroundColor ?? null, ownerUserId: acc.ownerUserId })
-        .onConflictDoUpdate({ target: [calendarSources.accountId, calendarSources.googleCalendarId], set: { name, color: i.backgroundColor ?? null } })
+        .values({ accountId, googleCalendarId: String(i.id), name, accessRole: i.accessRole ?? null, color: i.backgroundColor ?? null, ownerUserId: acc.ownerUserId })
+        .onConflictDoUpdate({ target: [calendarSources.accountId, calendarSources.googleCalendarId], set: { name, accessRole: i.accessRole ?? null, color: i.backgroundColor ?? null } })
         .run();
     }
     const gone = tx.select().from(calendarSources).where(eq(calendarSources.accountId, accountId)).all().filter((s) => !seen.includes(s.googleCalendarId));
@@ -214,4 +216,74 @@ export async function disconnectAccount(accountId: number) {
     tx.delete(googleAccounts).where(eq(googleAccounts.id, accountId)).run();
   });
   tokens.delete(accountId);
+}
+
+// ---------- Schreiben ----------
+export class WriteError extends Error {}
+
+type Source = typeof calendarSources.$inferSelect;
+export const sourceWritable = (s: Source, a: Account) =>
+  accountCanWrite(a) && (s.accessRole === "owner" || s.accessRole === "writer") && s.kind === "regular";
+
+function loadSource(sourceId: number) {
+  const db = getDb();
+  const src = db.select().from(calendarSources).where(eq(calendarSources.id, sourceId)).get();
+  const acc = src && db.select().from(googleAccounts).where(eq(googleAccounts.id, src.accountId)).get();
+  if (!src || !acc) throw new WriteError("Der Google-Kalender wurde nicht gefunden.");
+  if (!accountCanWrite(acc)) throw new WriteError("Für dieses Google-Konto fehlt der Schreibzugriff. Bitte unter Verwaltung neu verbinden.");
+  if (!sourceWritable(src, acc)) throw new WriteError("In diesen Google-Kalender darf nicht geschrieben werden.");
+  return { src, acc };
+}
+
+async function write(acc: Account, method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<Record<string, any> | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const url = new URL(API_URL() + path);
+    url.searchParams.set("sendUpdates", "none"); // keine E-Mails an Teilnehmer
+    const r = await fetch(url, {
+      method, signal: AbortSignal.timeout(20_000),
+      headers: { authorization: `Bearer ${await accessToken(acc)}`, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (r.status === 401 && attempt === 0) { tokens.delete(acc.id); continue; }
+    if (r.status === 403) throw new WriteError("Google verweigert das Schreiben. Bitte das Konto unter Verwaltung neu verbinden und dabei alle Häkchen gesetzt lassen.");
+    if (r.status === 404 || r.status === 410) throw new WriteError("Dieser Termin existiert in Google nicht mehr. Bitte abgleichen.");
+    if (!r.ok) throw new WriteError(`Google-API antwortet mit Fehler ${r.status}`);
+    return r.status === 204 ? null : ((await r.json()) as Record<string, any>);
+  }
+  throw new WriteError("Die Anmeldung bei Google ist fehlgeschlagen.");
+}
+
+const calPath = (s: Source) => `/calendars/${encodeURIComponent(s.googleCalendarId)}/events`;
+
+export async function createGoogleEvent(sourceId: number, body: Record<string, unknown>) {
+  const { src, acc } = loadSource(sourceId);
+  await write(acc, "POST", calPath(src), body);
+  await syncSource(sourceId); // gleich anzeigen
+}
+export async function updateGoogleEvent(sourceId: number, googleId: string, body: Record<string, unknown>) {
+  const { src, acc } = loadSource(sourceId);
+  await write(acc, "PATCH", `${calPath(src)}/${encodeURIComponent(googleId)}`, body);
+  await syncSource(sourceId);
+}
+export async function deleteGoogleEvent(sourceId: number, googleId: string) {
+  const { src, acc } = loadSource(sourceId);
+  await write(acc, "DELETE", `${calPath(src)}/${encodeURIComponent(googleId)}`);
+  await syncSource(sourceId);
+}
+
+// ---------- Ziele für neue Termine ----------
+export type WriteTarget = { value: string; label: string };
+
+export function getWriteTargets(familyId: number): { targets: WriteTarget[]; defaultTarget: string } {
+  const db = getDb();
+  const targets: WriteTarget[] = [{ value: "local", label: "Nur in Heimathafen" }];
+  const rows = db.select({ s: calendarSources, a: googleAccounts }).from(calendarSources)
+    .innerJoin(googleAccounts, eq(calendarSources.accountId, googleAccounts.id))
+    .where(and(eq(googleAccounts.familyId, familyId), eq(calendarSources.enabled, true))).all()
+    .filter(({ s, a }) => sourceWritable(s, a));
+  for (const { s } of rows) targets.push({ value: `g:${s.id}`, label: `${s.name} (Google)` });
+  const saved = getSetting("calendar_write_target");
+  const first = rows.find(({ s }) => s.mode === "family");
+  const defaultTarget = saved && targets.some((t) => t.value === saved) ? saved : first ? `g:${first.s.id}` : "local";
+  return { targets, defaultTarget };
 }

@@ -3,10 +3,10 @@ import { useState, useTransition } from "react";
 import { toggleChore } from "@/app/actions";
 
 export function ChoreCard({
-  choreId, emoji, title, sub, date, state, disabled,
+  choreId, emoji, title, sub, date, state, disabled, asUserId,
 }: {
   choreId: number; emoji: string | null; title: string; sub: string; date: string;
-  state: "open" | "pending" | "done"; disabled: boolean;
+  state: "open" | "pending" | "done"; disabled: boolean; asUserId?: number;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -18,7 +18,7 @@ export function ChoreCard({
       aria-pressed={state !== "open"}
       onClick={() =>
         start(async () => {
-          const r = await toggleChore(choreId, date);
+          const r = await toggleChore(choreId, date, asUserId);
           setError("error" in r ? r.error : "");
         })
       }

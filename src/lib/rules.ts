@@ -20,7 +20,8 @@ export function occursOn(ev: Ev, d: string): boolean {
 }
 
 /** Gilt die Aufgabe an diesem Tag? days = "1,3,5" oder "" (täglich). */
-export function choreActiveOn(c: { days: string; startsOn: string; onceDate?: string | null }, d: string): boolean {
+export function choreActiveOn(c: { days: string; startsOn: string; onceDate?: string | null; backlog?: boolean }, d: string): boolean {
+  if (c.backlog) return false; // Backlog-Aufgaben haben keinen Tag
   if (c.onceDate) return d === c.onceDate;
   if (d < c.startsOn) return false;
   return c.days === "" || c.days.split(",").includes(String(isoWeekday(d)));
@@ -28,18 +29,20 @@ export function choreActiveOn(c: { days: string; startsOn: string; onceDate?: st
 
 /** Nebeneinander-Anordnung überlappender Termine eines Tages. s/e in Minuten. */
 export function layoutDay<T extends { s: number; e: number }>(items: T[]) {
-  type Out = T & { lane: number; lanes: number };
+  type Out = T & { lane: number; lanes: number; cluster: number };
   const sorted = [...items].sort((a, b) => a.s - b.s || b.e - a.e);
   const out: Out[] = [];
   let cluster: Out[] = [];
   let laneEnds: number[] = [];
   let clusterEnd = -1;
+  let clusterNo = 0;
   const flush = () => {
     for (const c of cluster) c.lanes = laneEnds.length;
     out.push(...cluster);
     cluster = [];
     laneEnds = [];
     clusterEnd = -1;
+    clusterNo++;
   };
   for (const it of sorted) {
     if (cluster.length && it.s >= clusterEnd) flush();
@@ -48,7 +51,7 @@ export function layoutDay<T extends { s: number; e: number }>(items: T[]) {
       lane = laneEnds.length;
       laneEnds.push(it.e);
     } else laneEnds[lane] = it.e;
-    cluster.push({ ...it, lane, lanes: 1 });
+    cluster.push({ ...it, lane, lanes: 1, cluster: clusterNo });
     clusterEnd = Math.max(clusterEnd, it.e);
   }
   flush();

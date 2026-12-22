@@ -4,3 +4,7 @@ data
 *.tsbuildinfo
 next-env.d.ts
 .env
+backups/
+certs/*
+!certs/.gitkeep
+photos/

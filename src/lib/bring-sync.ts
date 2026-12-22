@@ -1,9 +1,10 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { bringAccounts, bringLinks, listItems } from "@/db/schema";
+import { bringAccounts, bringLinks, listItems, lists } from "@/db/schema";
 import { BringAuthError, getBringList, pushBringChanges, type Change } from "./bring";
 import { planSync } from "./bring-plan";
+import { categoryFor } from "./category-db";
 
 const OP = { add: "TO_PURCHASE", complete: "TO_RECENTLY", remove: "REMOVE" } as const;
 const gs = globalThis as unknown as { __hhBringBusy?: Set<number> };
@@ -25,17 +26,19 @@ export async function syncLink(linkId: number): Promise<string | null> {
     const local = db.select().from(listItems).where(eq(listItems.listId, link.listId)).all();
     const plan = planSync(local, remote.purchase, remote.recently, () => crypto.randomUUID());
 
+    const familyId = db.select().from(lists).where(eq(lists.id, link.listId)).get()?.familyId ?? 0;
+    const cats = new Map(plan.insert.map((i) => [i.bringUuid, categoryFor(familyId, i.text)]));
     await pushBringChanges(acc, link.bringListUuid, plan.push.map((p): Change => ({ itemId: p.name, spec: p.spec, uuid: p.uuid, operation: OP[p.kind] })));
 
     db.transaction((tx) => {
       for (const p of plan.push) {
         if (p.after.deleteLocal) tx.delete(listItems).where(eq(listItems.id, p.localId)).run();
-        else tx.update(listItems).set({ bringUuid: p.uuid, bringState: p.after.bringState }).where(eq(listItems.id, p.localId)).run();
+        else tx.update(listItems).set({ bringUuid: p.uuid, bringState: p.after.bringState, ...(p.after.bringSpec !== undefined ? { bringSpec: p.after.bringSpec } : {}) }).where(eq(listItems.id, p.localId)).run();
       }
       for (const p of plan.patch) tx.update(listItems).set(p.set).where(eq(listItems.id, p.localId)).run();
       for (const id of plan.removeLocal) tx.delete(listItems).where(eq(listItems.id, id)).run();
       for (const i of plan.insert)
-        tx.insert(listItems).values({ listId: link.listId, text: i.text, spec: i.spec, bringUuid: i.bringUuid, bringState: "purchase" }).run();
+        tx.insert(listItems).values({ listId: link.listId, text: i.text, spec: i.spec, bringUuid: i.bringUuid, bringState: "purchase", bringSpec: i.spec, category: cats.get(i.bringUuid) ?? null }).run();
       tx.update(bringLinks).set({ lastSyncedAt: Date.now(), lastError: null }).where(eq(bringLinks.id, linkId)).run();
       tx.update(bringAccounts).set({ status: "ok", lastError: null }).where(eq(bringAccounts.id, acc.id)).run();
     });

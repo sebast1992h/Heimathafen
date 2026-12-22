@@ -4,7 +4,7 @@ import { planSync, type LocalItem } from "../src/lib/bring-plan";
 let n = 0;
 const uuid = () => `new-${++n}`;
 const item = (o: Partial<LocalItem> & { id: number }): LocalItem => ({
-  bringUuid: null, text: "Milch", spec: "", checked: false, deleted: false, bringState: null, ...o,
+  bringUuid: null, text: "Milch", spec: "", checked: false, deleted: false, bringState: null, bringSpec: null, ...o,
 });
 const r = (u: string, name = "Milch", spec = "") => ({ uuid: u, name, spec });
 
@@ -27,7 +27,7 @@ describe("Bring!-Abgleich", () => {
   });
   it("in Bring! wieder auf die Liste gesetzt wird lokal wieder offen", () => {
     const p = planSync([item({ id: 1, bringUuid: "a", checked: true, bringState: "recently" })], [r("a", "Milch", "2 l")], [], uuid);
-    expect(p.patch[0].set).toEqual({ checked: false, bringState: "purchase", spec: "2 l" });
+    expect(p.patch[0].set).toEqual({ checked: false, bringState: "purchase", spec: "2 l", bringSpec: "2 l" });
   });
   it("in Bring! gelöscht wird lokal gelöscht", () => {
     const p = planSync([item({ id: 1, bringUuid: "a", bringState: "purchase" })], [], [], uuid);
@@ -60,11 +60,21 @@ describe("Bring!-Abgleich", () => {
   });
   it("geänderte Menge in Bring! wird übernommen", () => {
     const p = planSync([item({ id: 1, bringUuid: "a", spec: "1 l", bringState: "purchase" })], [r("a", "Milch", "2 l")], [], uuid);
-    expect(p.patch).toEqual([{ localId: 1, set: { spec: "2 l" } }]);
+    expect(p.patch).toEqual([{ localId: 1, set: { spec: "2 l", bringSpec: "2 l" } }]);
+  });
+  it("in Heimathafen geänderte Menge wird an Bring! gesendet", () => {
+    const p = planSync([item({ id: 1, bringUuid: "a", spec: "2 l", bringSpec: "1 l", bringState: "purchase" })], [r("a", "Milch", "1 l")], [], uuid);
+    expect(p.push[0]).toMatchObject({ kind: "add", uuid: "a", spec: "2 l", after: { bringState: "purchase", bringSpec: "2 l" } });
+    expect(p.patch).toEqual([]);
+  });
+  it("Menge in beiden Listen geändert: Bring! gewinnt", () => {
+    const p = planSync([item({ id: 1, bringUuid: "a", spec: "2 l", bringSpec: "1 l", bringState: "purchase" })], [r("a", "Milch", "3 l")], [], uuid);
+    expect(p.patch).toEqual([{ localId: 1, set: { spec: "3 l", bringSpec: "3 l" } }]);
+    expect(p.push).toEqual([]);
   });
   it("nichts zu tun, wenn beide Seiten übereinstimmen", () => {
     const p = planSync(
-      [item({ id: 1, bringUuid: "a", bringState: "purchase" }), item({ id: 2, bringUuid: "b", checked: true, bringState: "recently" })],
+      [item({ id: 1, bringUuid: "a", bringState: "purchase", bringSpec: "" }), item({ id: 2, bringUuid: "b", checked: true, bringState: "recently" })],
       [r("a")], [r("b")], uuid);
     expect(p).toEqual({ push: [], patch: [], insert: [], removeLocal: [] });
   });

@@ -2,17 +2,17 @@ import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { calendarSources, googleAccounts } from "@/db/schema";
 import { ActionButton } from "./ActionForm";
-import { GoogleCredsForm, GoogleSourcesForm } from "./GoogleForms";
+import { GoogleCredsForm, GoogleSourcesForm, WriteTargetForm } from "./GoogleForms";
 import { ModalButton } from "./Modal";
 import { disconnectGoogle, refreshGoogleCalendars, syncGoogleNow } from "@/app/actions";
 import type { Ctx } from "@/lib/auth";
-import { getCredentials, redirectUri } from "@/lib/google";
+import { accountCanWrite, getCredentials, getWriteTargets, redirectUri } from "@/lib/google";
 
 export function GoogleSection({ ctx, flash }: { ctx: Ctx; flash: { ok?: boolean; error?: string } }) {
   const db = getDb();
   const creds = getCredentials();
   const accounts = db.select().from(googleAccounts).where(eq(googleAccounts.familyId, ctx.family.id)).all();
-  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji }));
+  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const stamp = (t: number | null) =>
     t ? new Intl.DateTimeFormat("de-DE", { timeZone: ctx.tz, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(t) : null;
   const isAdmin = ctx.user.role === "admin";
@@ -45,9 +45,10 @@ export function GoogleSection({ ctx, flash }: { ctx: Ctx; flash: { ok?: boolean;
             <div className="row-item" key={a.id}>
               <span>{a.email}</span>
               <small className="hint">
-                {owner ? `verbunden von ${owner}, ` : ""}{active.length} von {sources.length} Kalendern aktiv{last ? `, Stand ${stamp(last)} Uhr` : ""}
+                {owner ? `verbunden von ${owner}, ` : ""}{accountCanWrite(a) ? "Lesen und schreiben, " : "nur lesend, "}{active.length} von {sources.length} Kalendern aktiv{last ? `, Stand ${stamp(last)} Uhr` : ""}
               </small>
               {a.status === "reconnect" && <small className="form-error">Bitte neu verbinden. {a.lastError}</small>}
+              {!accountCanWrite(a) && ctx.canEdit && <a className="btn small" href="/api/google/connect">Schreibzugriff aktivieren</a>}
               {ctx.canEdit && (
                 <span className="rowbtns">
                   <ModalButton label="Kalender auswählen" title={`Kalender von ${a.email}`} className="btn small">
@@ -74,6 +75,11 @@ export function GoogleSection({ ctx, flash }: { ctx: Ctx; flash: { ok?: boolean;
           </div>
         )}
 
+        {(() => {
+          const wt = getWriteTargets(ctx.family.id);
+          return wt.targets.length > 1 && ctx.canEdit ? <WriteTargetForm targets={wt.targets} current={wt.defaultTarget} /> : null;
+        })()}
+
         <details className="howto" open={!creds}>
           <summary>Einrichtung in der Google Cloud Console (einmalig)</summary>
           <ol>
@@ -81,7 +87,7 @@ export function GoogleSection({ ctx, flash }: { ctx: Ctx; flash: { ok?: boolean;
             <li>In der „Google Auth Platform“ die App anlegen (Zielgruppe: Extern, Name und deine E-Mail). Danach unter „Zielgruppe“ auf <b>App veröffentlichen</b> klicken. Bleibt sie im Status „Testing“, läuft die Verbindung nach 7 Tagen ab.</li>
             <li>Unter „Clients“ einen Client vom Typ <b>Webanwendung</b> erstellen. Als autorisierte Weiterleitungs-URI eintragen: <code>{redirectUri()}</code></li>
             <li>Client-ID und Client-Secret hier eintragen.</li>
-            <li>Heimathafen unter <code>{new URL(redirectUri()).origin}</code> öffnen (am Rechner, auf dem Docker läuft), anmelden und „Google-Konto verbinden“ wählen. Die Warnung „nicht verifiziert“ mit „Erweitert“ und „Weiter“ bestätigen.</li>
+            <li>Heimathafen unter <code>{new URL(redirectUri()).origin}</code> öffnen (am Rechner, auf dem Docker läuft), anmelden und „Google-Konto verbinden“ wählen. Die Warnung „nicht verifiziert“ mit „Erweitert“ und „Weiter“ bestätigen. Heimathafen fragt Lese- und Schreibzugriff auf Termine an, damit neue Termine auch nach Google geschrieben werden können.</li>
           </ol>
         </details>
       </div>

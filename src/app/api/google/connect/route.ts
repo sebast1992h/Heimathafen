@@ -5,7 +5,7 @@ import { cookieOpts, getContext } from "@/lib/auth";
 import { authUrl, baseUrl, getCredentials } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
-const back = (msg: string) => new Response(null, { status: 302, headers: { Location: `/verwaltung?google_error=${encodeURIComponent(msg)}#google` } });
+const back = (msg: string) => new Response(null, { status: 302, headers: { Location: `/verwaltung?tab=verbindungen&google_error=${encodeURIComponent(msg)}#google` } });
 
 export async function GET(req: NextRequest) {
   const ctx = await getContext();

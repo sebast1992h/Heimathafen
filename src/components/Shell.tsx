@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { Avatar } from "./Avatar";
 import { ModalButton, ModalShell } from "./Modal";
 import { ActionButton } from "./ActionForm";
 import { ChoreForm, EventForm, RewardForm, UnlockForm } from "./Forms";
 import { lock, setFilter } from "@/app/actions";
+import { colorVars } from "@/lib/colors";
 import type { Person } from "@/lib/types";
 
 const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" aria-hidden>{d}</svg>;
@@ -15,23 +16,26 @@ const ICONS = {
   aufgaben: svg(<><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16 9.5" /></>),
   schaetze: svg(<><path d="M6 4h12l4 6-10 11L2 10z" /><path d="M2 10h20M9 4l-2 6 5 11 5-11-2-6" /></>),
   essen: svg(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /></>),
+  stundenplan: svg(<><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
   listen: svg(<><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>),
+  tiere: svg(<><circle cx="6.5" cy="10" r="1.8" /><circle cx="10.5" cy="5.8" r="1.8" /><circle cx="15.5" cy="5.8" r="1.8" /><circle cx="19" cy="10" r="1.8" /><path d="M12.8 11c-2.7 0-5.6 3.2-5.6 5.6 0 1.7 1.3 2.5 2.7 2.5 1 0 1.9-.5 2.9-.5s1.9.5 2.9.5c1.4 0 2.7-.8 2.7-2.5 0-2.4-2.9-5.6-5.6-5.6z" /></>),
   verwaltung: svg(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>),
 };
 const ITEMS = [
   { href: "/kalender", label: "Kalender", icon: ICONS.kalender },
   { href: "/aufgaben", label: "Aufgaben", icon: ICONS.aufgaben },
+  { href: "/stundenplan", label: "Stundenplan", icon: ICONS.stundenplan },
   { href: "/schaetze", label: "Schätze", icon: ICONS.schaetze },
   { href: "/essen", label: "Essen", icon: ICONS.essen },
   { href: "/listen", label: "Listen", icon: ICONS.listen },
-  { href: "/verwaltung", label: "Verwaltung", icon: ICONS.verwaltung },
+  { href: "/tiere", label: "Tiere", icon: ICONS.tiere },
 ];
 
-export function Nav() {
+export function Nav({ showTimetable = true }: { showTimetable?: boolean }) {
   const path = usePathname();
   return (
     <nav className="side" aria-label="Bereiche">
-      {ITEMS.map((i) => (
+      {ITEMS.filter((i) => showTimetable || i.href !== "/stundenplan").map((i) => (
         <Link key={i.href} href={i.href} className="nav" aria-current={path.startsWith(i.href) ? "page" : undefined}>
           {i.icon}
           <span>{i.label}</span>
@@ -53,22 +57,34 @@ export function Clock({ tz, initial }: { tz: string; initial: string }) {
   return <span>{t}</span>;
 }
 
-export function PersonFilter({ people, filterId }: { people: Person[]; filterId: number | null }) {
+export function PersonFilter({ people, filterId, meId, progress }: { people: Person[]; filterId: number | null; meId: number; progress: Record<number, { done: number; total: number }> }) {
   const [, start] = useTransition();
+  // Am Handy zeigt "Aufgaben" ohne Auswahl die angemeldete Person: dann deren Avatar hervorheben
+  const meMode = filterId === null && usePathname().startsWith("/aufgaben");
   const set = (id: number | null) => start(async () => { await setFilter(id); });
   return (
-    <div className="avatars">
+    <div className={`avatars${meMode ? " has-me" : ""}`}>
       <button type="button" className={`allbtn${filterId === null ? " on" : ""}`} onClick={() => set(null)} aria-label="Alle anzeigen">
         <svg viewBox="0 0 24 24" aria-hidden><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14c3 0 6 1.4 6 4.5" /></svg>
       </button>
       {people.map((p) => (
         <button
           key={p.id} type="button"
-          className={`avbtn${filterId === p.id ? " on" : ""}${filterId !== null && filterId !== p.id ? " dim" : ""}`}
+          className={`avbtn${filterId === p.id ? " on" : ""}${filterId !== null && filterId !== p.id ? " dim" : ""}${meMode && p.id === meId ? " me" : ""}`}
           onClick={() => set(filterId === p.id ? null : p.id)}
           aria-label={p.name} aria-pressed={filterId === p.id}
         >
-          <Avatar p={p} size="lg" />
+          {progress[p.id]?.total ? (
+            // Ring um das Bild: schließt sich in der Personenfarbe, je mehr Tagesaufgaben erledigt sind
+            <span
+              className="pring" style={{ ...colorVars(p.colorKey), "--p": Math.round((progress[p.id].done / progress[p.id].total) * 100) } as CSSProperties}
+              title={`${p.name}: ${progress[p.id].done} von ${progress[p.id].total} Aufgaben erledigt`}
+            >
+              <Avatar p={p} size="lg" />
+            </span>
+          ) : (
+            <Avatar p={p} size="lg" />
+          )}
         </button>
       ))}
     </div>
@@ -112,15 +128,32 @@ export function Fab({ mode, people, today }: { mode: "edit" | "unlock" | "denied
   );
 }
 
-export function AutoRefresh({ seconds = 8 }: { seconds?: number }) {
+/** Lädt die Seite neu, sobald der Server eine Änderung meldet (Server-Sent Events). Zur Sicherheit zusätzlich alle 60 Sekunden. */
+export function AutoRefresh({ fallbackSeconds = 60 }: { fallbackSeconds?: number }) {
   const router = useRouter();
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending = false;
     const go = () => {
-      if (!document.hidden && !document.querySelector("[data-modal]")) router.refresh();
+      if (document.hidden) { pending = true; return; }
+      if (document.querySelector("[data-modal]")) { timer = setTimeout(go, 2000); return; } // offene Formulare nicht stören
+      pending = false;
+      router.refresh();
     };
-    const id = setInterval(go, seconds * 1000);
-    window.addEventListener("focus", go);
-    return () => { clearInterval(id); window.removeEventListener("focus", go); };
-  }, [router, seconds]);
+    const soon = () => { clearTimeout(timer); timer = setTimeout(go, 250); };
+    let es: EventSource | null = null;
+    let wasDown = false;
+    if (typeof EventSource !== "undefined") {
+      es = new EventSource("/api/live");
+      es.addEventListener("change", soon);
+      es.onopen = () => { if (wasDown) { wasDown = false; soon(); } }; // nach Verbindungsabbruch nachholen
+      es.onerror = () => { wasDown = true; };
+    }
+    const poll = setInterval(() => go(), fallbackSeconds * 1000);
+    const back = () => { if (!document.hidden && pending) soon(); else if (!document.hidden) soon(); };
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    return () => { es?.close(); clearInterval(poll); clearTimeout(timer); window.removeEventListener("focus", back); document.removeEventListener("visibilitychange", back); };
+  }, [router, fallbackSeconds]);
   return null;
 }

@@ -19,7 +19,7 @@ export function MonthGrid({
       {weeks.flat().map((d) => {
         const list = rows
           .filter((e) => occursOn(e, d))
-          .sort((a, b) => Number(b.allDay) - Number(a.allDay) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
+          .sort((a, b) => Number(!!b.holiday) - Number(!!a.holiday) || Number(b.allDay) - Number(a.allDay) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
         const shown = list.slice(0, MAX);
         const more = list.length - shown.length;
         return (
@@ -33,7 +33,7 @@ export function MonthGrid({
                 variant="mini" time={e.allDay ? undefined : e.startTime ?? undefined}
               />
             ))}
-            {more > 0 && <Link href={dayHref(d)} className="more">+{more} weitere</Link>}
+            {more > 0 && <Link href={dayHref(d)} className="more">+{more}</Link>}
           </div>
         );
       })}

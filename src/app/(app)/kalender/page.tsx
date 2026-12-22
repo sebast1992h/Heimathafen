@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { and, eq, gte, lte, sql } from "drizzle-orm";
-import { getDb } from "@/db";
-import { calendarSources, events, extEvents, googleAccounts } from "@/db/schema";
+import { EventSearch } from "@/components/EventSearch";
 import { MonthGrid } from "@/components/MonthGrid";
 import { TimeGrid } from "@/components/TimeGrid";
 import { requireCtx } from "@/lib/auth";
-import type { CalItem } from "@/lib/cal";
-import { addDays, addMonths, dowLabel, fmtDM, isDate, isoWeek, monthGrid, monthLabel, nowIn, toMin, weekStart } from "@/lib/dates";
-import { parseTitle } from "@/lib/prefix";
+import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
+import { addDays, addMonths, dowLabel, fmtDM, isDate, isoWeek, monthGrid, monthLabel, nowIn, toMin, weekDays, weekStart } from "@/lib/dates";
+import { getViewSettings } from "@/lib/view-settings";
 
 type View = "day" | "week" | "month";
 const VIEWS: [View, string][] = [["day", "Tag"], ["week", "Woche"], ["month", "Monat"]];
@@ -21,33 +19,22 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   let anchor = isDate(q.d) ? addDays(q.d, 0) : addDays(today, (Math.trunc(Number(q.w)) || 0) * 7); // ?w=… stammt aus der ersten Version
   if (anchor < "2000-01-01" || anchor > "2100-12-31") anchor = today;
 
+  const set = getViewSettings();
+  const rolling = set.weekMode === "rolling";
   const days =
     view === "day" ? [anchor]
-    : view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(weekStart(anchor), i))
+    : view === "week" ? weekDays(anchor, rolling, set.weekBack)
     : monthGrid(anchor).flat();
   const from = days[0], to = days[days.length - 1];
 
-  const db = getDb();
-  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji }));
-  const named = ctx.people.map((p) => ({ id: p.id, name: p.name, aliases: p.aliases }));
-  const local: CalItem[] = db.select().from(events)
-    .where(and(eq(events.familyId, ctx.family.id), lte(events.date, to))).all()
-    .map((e) => ({ ...e, key: `l${e.id}`, readOnly: false, rawTitle: null, personIds: e.personIds ? e.personIds.split(",").map(Number) : [], source: null, row: e }));
-  const google: CalItem[] = db.select({ e: extEvents, s: calendarSources }).from(extEvents)
-    .innerJoin(calendarSources, eq(extEvents.sourceId, calendarSources.id))
-    .innerJoin(googleAccounts, eq(calendarSources.accountId, googleAccounts.id))
-    .where(and(eq(googleAccounts.familyId, ctx.family.id), eq(calendarSources.enabled, true), lte(extEvents.date, to),
-      gte(sql`coalesce(${extEvents.endDate}, ${extEvents.date})`, from))).all()
-    .map(({ e, s }) => {
-      const parsed = s.mode === "family" ? parseTitle(e.rawTitle, named) : { title: e.rawTitle, personIds: s.ownerUserId ? [s.ownerUserId] : [] };
-      return { id: e.id, key: `g${e.id}`, readOnly: true, title: parsed.title, rawTitle: e.rawTitle, emoji: null, personIds: parsed.personIds,
-        date: e.date, endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay, repeat: "none", location: e.location, source: s.name };
-    });
-  const rows = [...local, ...google].filter((e) => ctx.filterId === null || e.personIds.length === 0 || e.personIds.includes(ctx.filterId));
+  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
+  const items = [...loadCalItems(ctx, from, to), ...allHolidayItems(from, to, set)];
+  const rows = items.filter((e) => ctx.filterId === null || e.personIds.length === 0 || e.personIds.includes(ctx.filterId));
 
   const href = (v: View, d: string) => `?v=${v}&d=${d}`;
   const step = (n: number) => (view === "day" ? addDays(anchor, n) : view === "week" ? addDays(anchor, 7 * n) : addMonths(anchor, n));
-  const range = (d: string) => `${fmtDM(weekStart(d))} – ${fmtDM(addDays(weekStart(d), 6))}`;
+  const first = (d: string) => (rolling ? addDays(d, -set.weekBack) : weekStart(d));
+  const range = (d: string) => `${fmtDM(first(d))} – ${fmtDM(addDays(first(d), 6))}`;
 
   return (
     <>
@@ -63,7 +50,8 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
         {view === "month" && <span className="pill on">{monthLabel(anchor)}</span>}
         <Link className="pill round" href={href(view, step(1))} aria-label="Weiter">›</Link>
         {!days.includes(today) && <Link className="pill round" href={href(view, today)}>Heute</Link>}
-        {view === "week" && <span className="kw">KW {isoWeek(weekStart(anchor))}</span>}
+        {view === "week" && !rolling && <span className="kw">KW {isoWeek(weekStart(anchor))}</span>}
+        <EventSearch />
         <div className="grow" />
         <div className="viewswitch" role="tablist" aria-label="Ansicht">
           {VIEWS.map(([v, label]) => (

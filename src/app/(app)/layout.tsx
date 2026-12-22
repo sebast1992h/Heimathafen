@@ -1,35 +1,63 @@
 import Link from "next/link";
 import { AutoRefresh, Clock, Fab, LockButton, Nav, PersonFilter } from "@/components/Shell";
 import { BirthdayStrip } from "@/components/BirthdayStrip";
+import { NotifyBell } from "@/components/NotifyBell";
+import { getDb } from "@/db";
+import { notifications } from "@/db/schema";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { TargetsProvider } from "@/components/TargetsContext";
+import { ExpeditionsProvider, PetsProvider } from "@/components/PetsContext";
+import { listExpeditions } from "@/lib/expeditions";
+import { listPets } from "@/lib/pets";
 import { requireCtx } from "@/lib/auth";
+import { getWriteTargets } from "@/lib/google";
+import { choreProgress } from "@/lib/queries";
 import { nowIn } from "@/lib/dates";
 import { getUpcomingBirthdays } from "@/lib/birthdays";
+import { MorningWatcher } from "@/components/MorningParts";
+import { FrameOverlay } from "@/components/FrameOverlay";
+import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
+import { getMorningSettings } from "@/lib/morning";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireCtx();
   const now = nowIn(ctx.tz);
-  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, role: p.role }));
+  const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName, role: p.role }));
   const birthdays = getUpcomingBirthdays(ctx.family.id, now.date);
+  const wt = getWriteTargets(ctx.family.id);
+  const notes = getDb().select().from(notifications).where(eq(notifications.userId, ctx.user.id)).orderBy(desc(notifications.createdAt)).limit(25).all();
+  const unread = Number(getDb().select({ n: sql<number>`count(*)` }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))).get()?.n ?? 0);
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
+    <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
+    <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
+    <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
     <div className="app">
-      <Nav />
+      <Nav showTimetable={ctx.people.some((p) => p.inSchool)} />
       <header className="top">
         <div className="title">
           <Clock tz={ctx.tz} initial={now.time} />
         </div>
         <BirthdayStrip birthdays={birthdays} />
-        <PersonFilter people={people} filterId={ctx.filterId} />
+        <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
-        <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
+        <NotifyBell unread={unread} items={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, url: n.url, kind: n.kind, at: n.createdAt, read: n.readAt !== null }))} />
+        {ctx.canEdit
+          ? <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
+          : !ctx.isDisplay && <Link href="/konto" className="iconbtn" aria-label="Mein Gerät" title="Mein Gerät">👤</Link>}
       </header>
       <main className="page">
         {children}
         <Fab mode={mode} people={people} today={now.date} />
       </main>
       <AutoRefresh />
+      {ctx.isDisplay && <MorningWatcher settings={getMorningSettings()} tz={ctx.tz} mode="enter" />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={getMorningSettings()} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
     </div>
+    </PetsProvider>
+    </ExpeditionsProvider>
+    </TargetsProvider>
   );
 }

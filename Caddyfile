@@ -1,0 +1,40 @@
+# HTTPS-Proxy für Heimathafen (Caddy). Wird über docker-compose.yml (Profil "https") gestartet.
+# Einstellungen kommen aus der .env: SITE_ADDRESS, TLS_ARG, ACME_EMAIL
+{
+	email {$ACME_EMAIL:}
+}
+
+{$SITE_ADDRESS:localhost} {
+	# TLS_ARG: "internal" (eigene Zertifizierungsstelle, Heimnetz),
+	#          eine E-Mail-Adresse (Let's Encrypt, öffentlicher Name),
+	#          oder "/certs/name.crt /certs/name.key" (eigene Zertifikate, z. B. Tailscale)
+	tls {$TLS_ARG:internal}
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Bild-Uploads bis 8 MB plus Reserve
+	request_body {
+		max_size 12MB
+	}
+
+	reverse_proxy heimathafen:3000 {
+		flush_interval -1 # Live-Aktualisierung (Server-Sent Events) sofort durchreichen
+		health_uri /api/health
+		health_interval 30s
+	}
+
+	# Wurzelzertifikat zum Installieren auf Handys (nur bei TLS_ARG=internal vorhanden)
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+}

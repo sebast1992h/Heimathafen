@@ -10,12 +10,19 @@ export const DAY_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 export const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 export const isTime = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
+/** Tage seit 1970 (für Wanduhr-Rechnungen). */
+export const dayIndex = (d: string) => Math.round(toUTC(d) / DAY);
 export const addDays = (d: string, n: number) => fromUTC(toUTC(d) + n * DAY);
 export function isoWeekday(d: string): number {
   const w = new Date(toUTC(d)).getUTCDay();
   return w === 0 ? 7 : w;
 }
 export const weekStart = (d: string) => addDays(d, 1 - isoWeekday(d));
+/** Die 7 Tage der Wochenansicht: Montag bis Sonntag oder rollierend: `back` Tage vor dem Tag, dann der Tag selbst und der Rest bis 7 Tage. */
+export const weekDays = (d: string, rolling: boolean, back = 0): string[] => {
+  const first = rolling ? addDays(d, -back) : weekStart(d);
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+};
 export function isoWeek(d: string): number {
   const t = new Date(toUTC(d));
   t.setUTCDate(t.getUTCDate() + 4 - isoWeekday(d));
