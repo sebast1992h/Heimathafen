@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appSecret } from "./secret";
+import { nowIn } from "./dates";
+import { rollOverChores } from "./overdue";
 import { families, sessions, users, type Family, type User } from "@/db/schema";
 
 const DAY_MS = 86_400_000;
@@ -107,6 +109,7 @@ export const getContext = cache(async (): Promise<Ctx | null> => {
   if (!user) return null;
   const family = db.select().from(families).where(eq(families.id, user.familyId)).get();
   if (!family) return null;
+  rollOverChores(family.id, nowIn(family.timezone).date); // vor jeder Seite, damit „heute“ Liegengebliebenes enthält
   const people = db
     .select()
     .from(users)

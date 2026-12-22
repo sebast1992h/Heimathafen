@@ -7,6 +7,7 @@ import { getAbsences } from "@/lib/pets";
 import { applyAssignees } from "@/lib/pet-core";
 import { choreActiveOn } from "@/lib/rules";
 import { nowIn } from "@/lib/dates";
+import { rollOverChores } from "@/lib/overdue";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
   }
 
   const today = nowIn(family.timezone).date;
+  rollOverChores(familyId, today);
   // Ab hier ohne await: Prüfen und Anlegen können sich bei gleichzeitigen Aufrufen nicht überholen.
   const sameTitle = applyAssignees(
     db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all()

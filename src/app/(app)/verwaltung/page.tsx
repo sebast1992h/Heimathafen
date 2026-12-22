@@ -102,7 +102,7 @@ function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; peo
         {shown.map((c) => (
           <div className="row-item" key={c.id}>
             <span>{c.emoji} {c.title}</span>
-            <small className="hint">{who(c.assigneeId)}, {repeatLabel(c.days, c.onceDate)}, +{c.points}{c.needsApproval ? ", mit Freigabe" : ""}</small>
+            <small className="hint">{who(c.assigneeId)}, {repeatLabel(c.days, c.onceDate, c.overdueSince)}, +{c.points}{c.needsApproval ? ", mit Freigabe" : ""}</small>
             {ctx.canEdit && (
               <span style={{ marginLeft: "auto" }}>
                 <ModalButton label="Bearbeiten" title={c.title} className="btn small"><ChoreForm people={people} chore={c} today={today} /></ModalButton>

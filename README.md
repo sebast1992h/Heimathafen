@@ -149,6 +149,8 @@ Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entspe
 erst dann werden Punkte gebucht. Einlösen von Schätzen funktioniert genauso (Anfrage, Bestätigung, Abzug).
 Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre eigenen Aufgaben keine Freigabe.
 
+Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. Wiederkehrende Aufgaben werden nicht mitgenommen.
+
 ## Home Assistant: Aufgaben anlegen
 
 Home Assistant (oder jedes andere Programm) kann eine einmalige Aufgabe für heute anlegen, etwa „Wäsche aufhängen“, wenn die Waschmaschine fertig ist.
