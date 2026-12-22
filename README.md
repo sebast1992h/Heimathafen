@@ -230,6 +230,8 @@ bleiben in Heimathafen (Bring! sortiert in der App nach eigenen Kategorien).
 **Punkte-Verlauf:** Unter „Schätze“ der Reiter „Verlauf“: alle Buchungen nach Tagen, filterbar nach Person, mit Stand nach jeder Buchung,
 Gesamtstand und Wochensumme (+ / −).
 
+**Mehrere Gänge je Mahlzeit:** Tippe auf eine geplante Mahlzeit → „+ Gang hinzufügen“. Als Gang stehen Vorspeise, Hauptgericht, Beilage, Dessert oder ein eigener Name zur Wahl; die Zelle zeigt alle Gänge in Essensreihenfolge. Jeder Gang lässt sich einzeln ändern, ersetzen oder entfernen. Kopieren nimmt immer die ganze Mahlzeit mit, „überschreiben“ ersetzt die ganze Zielmahlzeit.
+
 **Essensplan kopieren:** Tippe auf eine Mahlzeit → „Kopieren …“ (anderer Tag und andere Mahlzeit möglich), auf einen Tageskopf → ganzen Tag
 kopieren, oder oben „Woche kopieren …“ (die Zielwoche ergibt sich aus dem gewählten Datum). Schon geplante Mahlzeiten im Ziel werden
 übersprungen, außer „überschreiben“ ist angekreuzt. Zutaten werden beim Kopieren nicht auf die Einkaufsliste gesetzt.

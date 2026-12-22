@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { listItems, lists, mealPlan, recipes } from "@/db/schema";
 import { getContext } from "@/lib/auth";
 import { addDays, isDate, weekStart } from "@/lib/dates";
+import { cleanCourse, MAX_DISHES } from "@/lib/courses";
 import { planCopy, weekShift, type MealRow, type Target } from "@/lib/meal-copy";
 import { categoryFor } from "@/lib/category-db";
 import { splitIngredient, type Ingredient } from "@/lib/ingredients";
@@ -225,6 +226,7 @@ export async function addIngredientsToList(recipeId: number, listId: number, ind
 
 export async function saveMeal(input: {
   date: string; slot: string; recipeId: number | null; leftover: boolean; addToList: boolean; listId: number | null; indexes: number[];
+  course?: string; mealId?: number; // mealId: dieses Gericht ersetzen, sonst kommt ein Gericht dazu
 }): Promise<{ ok: true; added: number; skipped: number } | { error: string }> {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
@@ -233,12 +235,16 @@ export async function saveMeal(input: {
   const slot = input.slot as "breakfast" | "lunch" | "dinner";
   const r = input.recipeId ? db.select().from(recipes).where(and(eq(recipes.id, input.recipeId), eq(recipes.familyId, ctx.family.id))).get() : undefined;
   if (!r && !input.leftover) return fail("Bitte ein Gericht wählen.");
-  db.transaction((tx) => {
-    tx.delete(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), eq(mealPlan.date, input.date), eq(mealPlan.slot, slot))).run();
-    tx.insert(mealPlan).values({
-      familyId: ctx.family.id, date: input.date, slot, recipeId: r?.id ?? null, title: r?.title ?? "Reste", emoji: r ? r.emoji : "♻️", leftover: !r,
-    }).run();
-  });
+  const inSlot = db.select().from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), eq(mealPlan.date, input.date), eq(mealPlan.slot, slot))).all();
+  const old = input.mealId ? inSlot.find((m) => m.id === input.mealId) : undefined;
+  if (input.mealId && !old) return fail("Dieses Gericht gibt es nicht mehr. Bitte neu öffnen.");
+  if (!old && inSlot.length >= MAX_DISHES) return fail(`Mehr als ${MAX_DISHES} Gerichte je Mahlzeit gehen nicht.`);
+  const values = {
+    familyId: ctx.family.id, date: input.date, slot, recipeId: r?.id ?? null, title: r?.title ?? "Reste", emoji: r ? r.emoji : "♻️", leftover: !r,
+    course: cleanCourse(input.course ?? old?.course),
+  };
+  if (old) db.update(mealPlan).set(values).where(eq(mealPlan.id, old.id)).run();
+  else db.insert(mealPlan).values(values).run();
   let res = { added: 0, skipped: 0 };
   if (input.addToList && r && input.listId) {
     if (!visibleList(ctx, input.listId)) return fail("Liste nicht gefunden.");
@@ -287,13 +293,21 @@ export async function copyMeals(input: {
   if (!sources.length) return fail("Hier ist nichts zum Kopieren.");
   const plan = planCopy(sources, map, range(...target), input.overwrite);
   db.transaction((tx) => {
+    for (const t of plan.clear) tx.delete(mealPlan).where(and(eq(mealPlan.familyId, fam), eq(mealPlan.date, t.date), eq(mealPlan.slot, t.slot as SlotKey))).run();
     for (const m of plan.insert) {
-      tx.delete(mealPlan).where(and(eq(mealPlan.familyId, fam), eq(mealPlan.date, m.date), eq(mealPlan.slot, m.slot as SlotKey))).run();
-      tx.insert(mealPlan).values({ familyId: fam, date: m.date, slot: m.slot as SlotKey, recipeId: m.recipeId, title: m.title, emoji: m.emoji, leftover: m.leftover }).run();
+      tx.insert(mealPlan).values({ familyId: fam, date: m.date, slot: m.slot as SlotKey, recipeId: m.recipeId, title: m.title, emoji: m.emoji, leftover: m.leftover, course: m.course }).run();
     }
   });
   refresh();
-  return { ok: true, copied: plan.insert.length, skipped: plan.skipped, replaced: plan.replaced };
+  return { ok: true, copied: plan.copied, skipped: plan.skipped, replaced: plan.replaced };
+}
+
+export async function setMealCourse(id: number, course: string): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().update(mealPlan).set({ course: cleanCourse(course) }).where(and(eq(mealPlan.id, id), eq(mealPlan.familyId, ctx.family.id))).run();
+  refresh();
+  return ok;
 }
 
 export async function deleteMeal(id: number): Promise<Result> {

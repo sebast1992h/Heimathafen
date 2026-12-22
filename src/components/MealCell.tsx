@@ -2,33 +2,48 @@
 import { useState } from "react";
 import { CopyDialog } from "./CopyDialog";
 import { MealDialog, Thumb } from "./MealDialog";
+import { MealMenu, type Dish } from "./MealMenu";
 import { ModalShell } from "./Modal";
 import { colorVars } from "@/lib/colors";
+import { MAIN_COURSE } from "@/lib/courses";
 import type { ListOpt, RecipeInfo } from "@/lib/types";
 
-type Meal = { id: number; title: string; emoji: string | null; leftover: boolean };
 type Common = { canEdit: boolean; lists: ListOpt[]; defaultListId: number | null };
 
 export function MealCell({
-  date, slot, color, heading, meal, recipe, ...c
-}: { date: string; slot: string; color: string; heading: string; meal: Meal | null; recipe: RecipeInfo | null } & Common) {
+  date, slot, color, heading, dishes, ...c
+}: { date: string; slot: string; color: string; heading: string; dishes: Dish[] } & Common) {
   const [open, setOpen] = useState(false);
-  const clickable = c.canEdit || !!meal;
+  const clickable = c.canEdit || dishes.length > 0;
+  const one = dishes.length === 1 ? dishes[0] : null;
+  const main = dishes.find((d) => d.course === MAIN_COURSE);
+  const thumb = (d: Dish) => <Thumb imageName={d.recipe?.imageName ?? null} emoji={d.leftover ? "♻️" : d.recipe?.emoji ?? d.emoji} size="lg" />;
+  const label = dishes.length ? `${dishes.map((d) => (one && d === main ? d.title : `${d.course}: ${d.title}`)).join(", ")}, ${heading}` : `${heading}: nichts geplant`;
   return (
     <>
-      <button type="button" className={`meal${meal ? "" : " empty"}`} style={colorVars(color)} disabled={!clickable} onClick={() => setOpen(true)} aria-label={meal ? `${meal.title}, ${heading}` : `${heading}: nichts geplant`}>
-        {meal ? (
+      <button type="button" className={`meal${dishes.length ? "" : " empty"}`} style={colorVars(color)} disabled={!clickable} onClick={() => setOpen(true)} aria-label={label}>
+        {one ? (
           <>
-            <span className="mimg"><Thumb imageName={recipe?.imageName ?? null} emoji={meal.leftover ? "♻️" : recipe?.emoji ?? meal.emoji} size="lg" /></span>
-            <span className="mtitle">{meal.title}</span>
+            <span className="mimg">{thumb(one)}</span>
+            {one.course !== MAIN_COURSE && <span className="mcourse">{one.course}</span>}
+            <span className="mtitle">{one.title}</span>
           </>
+        ) : dishes.length ? (
+          <span className="mcourses">
+            {dishes.map((d) => (
+              <span key={d.id} className={`mline${d === main ? " main" : ""}`}>
+                <span className="mcourse">{d.course}</span>
+                <span className="mname">{d.title}</span>
+              </span>
+            ))}
+          </span>
         ) : (
           c.canEdit && <span className="madd">+</span>
         )}
       </button>
       {open && (
         <ModalShell title={heading} onClose={() => setOpen(false)}>
-          <MealDialog mode="meal" date={date} slot={slot} meal={meal} recipe={recipe} {...c} />
+          <MealMenu date={date} slot={slot} dishes={dishes} {...c} />
         </ModalShell>
       )}
     </>

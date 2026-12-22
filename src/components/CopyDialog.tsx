@@ -53,7 +53,7 @@ export function CopyDialog({ mode, fromDate, fromSlot }: { mode: "meal" | "day" 
           </select>
         </label>
       )}
-      <label className="check"><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /> Schon geplante Mahlzeiten im Ziel überschreiben</label>
+      <label className="check"><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /> Schon geplante Mahlzeiten im Ziel überschreiben (mit allen Gängen)</label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="btn" onClick={close} disabled={busy}>Abbrechen</button>

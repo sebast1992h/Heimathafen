@@ -193,7 +193,6 @@ input:not([type=checkbox]):not([type=radio]), select { border: 2px solid var(--l
 }
 @media (min-width: 768px) { .only-mobile { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-@media (max-width: 767px) { .top a.iconbtn { display: none; } }
 
 .wk:not(.wkhead) { padding-top: .7rem; }
 
@@ -261,7 +260,7 @@ a.btn { text-decoration: none; }
 @media (max-width: 767px) { .listpane { padding: 0 1rem; } }
 
 /* ---------- Essen ---------- */
-.meals { display: grid; grid-template-columns: 5.5rem repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(3, minmax(8rem, 1fr)); min-width: 46rem; height: 100%; gap: .5rem; padding: 0 1.5rem 1.5rem; }
+.meals { display: grid; grid-template-columns: 5.5rem repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(3, minmax(8rem, 1fr)); min-width: 46rem; min-height: 100%; gap: .5rem; padding: 0 1.5rem 1.5rem; }
 .meals .dh { border: 0; padding: .3rem .4rem; }
 .mlabel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; font-size: .85rem; color: var(--muted); }
 .mlabel span { font-size: 1.5rem; }
@@ -298,6 +297,7 @@ a.btn { text-decoration: none; }
 .rcard .rimg .thumb { width: 100%; height: 100%; }
 .rcard b { font-weight: 800; line-height: 1.15; }
 .rcard small { color: var(--muted); font-weight: 700; }
+@media (max-width: 767px) { .top .iconbtn { width: 3rem; height: 3rem; font-size: 1.3rem; } }
 @media (max-width: 767px) { .recipes { padding: 0 1rem 6rem; grid-template-columns: repeat(2, 1fr); } .meals { padding: 0 1rem 5rem; } }
 
 /* ---------- Profilfotos, Kategorien, Verlauf ---------- */
@@ -562,3 +562,11 @@ a.btn { text-decoration: none; }
 .tab.on { color: var(--ink); border-bottom-color: var(--strong, var(--pillink)); background: var(--pill); }
 .tabbody { padding-bottom: 7rem; }
 @media (max-width: 767px) { .tabs { padding-left: 1rem; padding-right: 1rem; } }
+
+/* Gänge im Essensplan */
+.mcourses { display: flex; flex-direction: column; gap: .35rem; width: 100%; }
+.mline { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.mcourse { font-size: .7rem; font-weight: 700; color: var(--muted); }
+.mname { font-size: .85rem; overflow-wrap: anywhere; }
+.mline.main .mname { font-weight: 800; font-size: .95rem; }
+.menulist { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
