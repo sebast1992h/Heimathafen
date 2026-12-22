@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { HeaderWeather } from "@/components/HeaderWeather";
 import { AutoRefresh, Clock, Fab, LockButton, Nav, PersonFilter } from "@/components/Shell";
 import { BirthdayStrip } from "@/components/BirthdayStrip";
 import { NotifyBell } from "@/components/NotifyBell";
@@ -40,6 +42,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="title">
           <Clock tz={ctx.tz} initial={now.time} />
         </div>
+        {/* Suspense: ein langsamer Wetterdienst hält die Seite nicht auf */}
+        <Suspense fallback={null}><HeaderWeather tz={ctx.tz} /></Suspense>
         <BirthdayStrip birthdays={birthdays} />
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}

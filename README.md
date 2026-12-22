@@ -216,6 +216,10 @@ holt die Zutaten nach, sobald Mealie sie wieder liefert.
 
 Webadressen für Rezepte werden nur aus dem Internet geladen, nie aus dem Heimnetz (Schutz vor Missbrauch). Mealie ist davon ausgenommen.
 
+## Wetter mit Kleidungsempfehlung
+
+Sobald unter **Verwaltung → Anzeige → Morgenansicht** ein Ort eingestellt ist, stehen Wetter und Kleidungsempfehlung in der Kopfzeile jeder Seite, auch wenn die Morgenansicht ausgeschaltet ist. Antippen zeigt Tiefst- und Höchstwert, Regenrisiko und die ganze Empfehlung. Auf schmaleren Tablets erscheint in der Kopfzeile nur die Temperatur. Die Daten kommen von Open-Meteo und werden 30 Minuten zwischengespeichert.
+
 ## Profilfotos, Listen, Punkteverlauf, Essensplan kopieren, Google schreiben
 
 **Profilfotos:** Beim Bearbeiten eines Profils (Verwaltung) ein Foto hochladen. Es wird quadratisch auf 256 px zugeschnitten und überall statt

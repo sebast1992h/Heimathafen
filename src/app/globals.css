@@ -570,3 +570,14 @@ a.btn { text-decoration: none; }
 .mname { font-size: .85rem; overflow-wrap: anywhere; }
 .mline.main .mname { font-weight: 800; font-size: .95rem; }
 .menulist { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+
+/* Wetter in der Kopfzeile */
+.wchip { display: flex; align-items: center; gap: .5rem; border: 0; border-radius: 1.2rem; background: var(--side); color: var(--ink); padding: .4rem .9rem; min-height: 3.6rem; flex: 0 1 19rem; min-width: 0; text-align: left; }
+.wchip .we { font-size: 1.8rem; }
+.wchip b { font-size: 1.4rem; }
+.wchip .wc { font-size: .85rem; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; }
+.wdetail { text-align: center; }
+.wdetail .wbig { font-size: 3rem; font-weight: 800; margin: 0; }
+.wdetail .wwear { font-size: 1.2rem; font-weight: 800; }
+@media (min-width: 768px) and (max-width: 1100px) { .wchip { flex: 0 0 auto; } .wchip .wc { display: none; } }
+@media (max-width: 767px) { .wchip { order: 4; flex: 0 0 100%; min-height: 2.6rem; padding: .3rem .8rem; } .wchip .we { font-size: 1.3rem; } .wchip b { font-size: 1.1rem; } }
