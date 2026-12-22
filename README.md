@@ -12,6 +12,7 @@ Der Familienplaner für zu Hause: ein gemeinsamer Kalender, Aufgaben mit Punkten
 - **Haustiere** als eigene Mitgliedsart: Pflege, Gesundheit, Futtervorrat, Tiersitter-Seite, Regenbogenbrücke.
 - **Wanddisplay:** Morgenansicht mit Wetter, Fotorahmen, Ruhemodus, Live-Aktualisierung.
 - **Erinnerungen und Push** aufs Handy, Benachrichtigungen in der App.
+- **Home Assistant:** Aufgaben automatisch anlegen, etwa wenn die Waschmaschine fertig ist.
 - **Verwaltung** mit Profilen, Einstellungen und automatischer **Datensicherung** auf ein Netzlaufwerk.
 
 ## Starten
@@ -147,6 +148,63 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entsperrt und gibt unter „Freigaben“ frei,
 erst dann werden Punkte gebucht. Einlösen von Schätzen funktioniert genauso (Anfrage, Bestätigung, Abzug).
 Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre eigenen Aufgaben keine Freigabe.
+
+## Home Assistant: Aufgaben anlegen
+
+Home Assistant (oder jedes andere Programm) kann eine einmalige Aufgabe für heute anlegen, etwa „Wäsche aufhängen“, wenn die Waschmaschine fertig ist.
+
+1. Unter **Verwaltung → Verbindungen → Home Assistant** auf **Schlüssel erzeugen** tippen und den Schlüssel kopieren. Er wird nur einmal angezeigt. Er darf ausschließlich Aufgaben anlegen und lässt sich jederzeit widerrufen.
+2. In Home Assistant in `secrets.yaml` eintragen: `heimathafen_token: "Bearer hh_…"`
+3. In `configuration.yaml` ergänzen (Adresse anpassen) und Home Assistant neu starten:
+
+```yaml
+rest_command:
+  heimathafen_aufgabe:
+    url: "http://192.168.1.20:3010/api/v1/aufgaben"
+    method: post
+    headers:
+      authorization: !secret heimathafen_token
+    content_type: "application/json"
+    payload: >-
+      {"titel": {{ titel | to_json }},
+       "person": {{ person | default("") | to_json }},
+       "emoji": {{ emoji | default("") | to_json }},
+       "schaetze": {{ schaetze | default(1) | to_json }},
+       "tageszeit": {{ tageszeit | default("tagsueber") | to_json }},
+       "freigabe": {{ freigabe | default(true) | to_json }}}
+```
+
+4. Beispiel für eine Automation mit einer Steckdose, die den Verbrauch misst (Name des Sensors anpassen):
+
+```yaml
+automation:
+  - alias: "Waschmaschine fertig"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.waschmaschine_leistung
+        below: 5
+        for: "00:03:00"
+    actions:
+      - action: rest_command.heimathafen_aufgabe
+        data:
+          titel: "Wäsche aufhängen"
+          emoji: "🧺"
+```
+
+Manche Maschinen ziehen mitten im Programm kurz wenig Strom. Dann die Wartezeit verlängern.
+
+| Feld | Bedeutung | ohne Angabe |
+| --- | --- | --- |
+| `titel` | Name der Aufgabe (Pflicht, bis 100 Zeichen) | |
+| `person` | Name wie im Profil | Allgemein |
+| `emoji` | Symbol | keines |
+| `schaetze` | 0 bis 100 | 1 |
+| `tageszeit` | `morgens`, `tagsueber`, `abends` | `tagsueber` |
+| `freigabe` | Eltern müssen freigeben | `true` |
+
+Ist eine Aufgabe mit demselben Titel heute schon offen, entsteht keine zweite (mit `person` zählen nur die Aufgaben dieser Person). Antworten: `201` angelegt, `200` war schon offen, `400` Angaben falsch (mit Erklärung), `401` Schlüssel ungültig.
+
+Home Assistant muss Heimathafen im Netzwerk erreichen. Läuft nur noch HTTPS mit selbst signiertem Zertifikat, `https://…` eintragen und `verify_ssl: false` ergänzen.
 
 ## Google-Kalender anbinden
 

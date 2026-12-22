@@ -1,3 +1,4 @@
+import { ApiSection } from "@/components/ApiSection";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -80,6 +81,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
             <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />
             <BringSection ctx={ctx} />
             <MealieSection ctx={ctx} />
+            <ApiSection tz={ctx.tz} />
           </>
         )}
         {tab === "geraet" && <DevicePanel ctx={ctx} />}
