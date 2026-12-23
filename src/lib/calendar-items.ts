@@ -9,6 +9,7 @@ import { parseTitle } from "@/lib/prefix";
 import { schoolHolidayItems } from "@/lib/school-holidays";
 import type { ViewSettings } from "@/lib/view-settings";
 import { listPets } from "@/lib/pets";
+import { attachTrips, eventRef, googleRef } from "@/lib/trips";
 
 type Full = Awaited<ReturnType<typeof requireCtx>>;
 /** Das, was zum Laden gebraucht wird (der Erinnerungsdienst hat keine Sitzung). */
@@ -22,7 +23,7 @@ export function loadCalItems(ctx: Ctx, from: string, to: string): CalItem[] {
   const petOf = (id: number | null) => (id ? pets.find((p) => p.id === id) : undefined);
   const local: CalItem[] = db.select().from(events)
     .where(and(eq(events.familyId, ctx.family.id), lte(events.date, to))).all()
-    .map((e) => ({ ...e, key: `l${e.id}`, readOnly: false, rawTitle: null, personIds: e.personIds ? e.personIds.split(",").map(Number) : [], source: null, row: e, petName: petOf(e.petId)?.name, colorKey: petOf(e.petId)?.colorKey }));
+    .map((e) => ({ ...e, key: `l${e.id}`, readOnly: false, rawTitle: null, personIds: e.personIds ? e.personIds.split(",").map(Number) : [], source: null, row: e, petName: petOf(e.petId)?.name, colorKey: petOf(e.petId)?.colorKey, tripRef: e.repeat === "none" ? eventRef(e.id) : undefined }));
   // Geburtstage und „Zuhause seit“ der Tiere (jährlich, nur Anzeige)
   const petDays: CalItem[] = pets.flatMap((p, i) => ([
     p.birthday && { d: p.birthday, t: `${p.emoji ?? "🐾"} Geburtstag: ${p.name}`, k: "b" },
@@ -53,9 +54,10 @@ export function loadCalItems(ctx: Ctx, from: string, to: string): CalItem[] {
     return {
       id: e.id, key: `g${e.id}`, readOnly: !editable, row, gcal: editable ? { sourceId: s.id, extId: e.id } : undefined, title: parsed.title, rawTitle: e.rawTitle, emoji: null,
       personIds: parsed.personIds, date: e.date, endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay, repeat: "none", location: e.location, source: s.name,
+      tripRef: s.kind === "birthday" || e.eventType === "birthday" ? undefined : googleRef(s.id, e.googleId),
     };
   });
-  return [...local, ...petDays, ...google];
+  return attachTrips(ctx.family.id, [...local, ...petDays, ...google]);
 }
 
 /** Feiertage als ganztägige, schreibgeschützte Einträge. */

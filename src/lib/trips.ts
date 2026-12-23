@@ -1,9 +1,11 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { tripBags, tripCategories, tripGear, tripGearTypes, tripItems, trips, tripTravelers, tripTypes, type Trip, type TripBag, type TripCategory, type TripItem, type TripType, type User } from "@/db/schema";
+import { calendarSources, events, extEvents, googleAccounts, tripBags, tripCategories, tripGear, tripGearTypes, tripItems, trips, tripTravelers, tripTypes, type Trip, type TripBag, type TripCategory, type TripItem, type TripType, type User } from "@/db/schema";
 import { parseIds } from "./backlog";
+import { addDays } from "./dates";
+import type { CalItem } from "./cal";
 import { listPets } from "./pets";
-import { ageGroup, generate, isGroup, itemKey, normName, planUpdate, type Count, type GearRule, type GenItem, type TripInput, type TripUpdate } from "./trip-core";
+import { ageGroup, countdownText, COUNTDOWN_DAYS, generate, isGroup, itemKey, normName, planUpdate, type Count, type GearRule, type GenItem, type TripInput, type TripUpdate } from "./trip-core";
 import { SEED_CATEGORIES, SEED_GEAR, SEED_TYPES } from "./trip-seed";
 
 export type Db = ReturnType<typeof getDb>;
@@ -153,4 +155,47 @@ export function dropTraveler(tx: Tx, familyId: number, who: { userId: number } |
     tx.delete(tripItems).where(and(inArray(tripItems.tripId, ids), ic, isNull(tripItems.checkedAt))).run();
   }
   if ("userId" in who) tx.update(tripBags).set({ userId: null }).where(and(eq(tripBags.familyId, familyId), eq(tripBags.userId, who.userId))).run();
+}
+
+// ---- Verknüpfung mit Terminen ----
+// Kennung eines Termins: "e12" (eigener) oder "g5~abc" (Google: Kalender und Google-Kennung, weil ext_events.id bei jedem Abgleich neu ist)
+export const eventRef = (id: number) => `e${id}`;
+export const googleRef = (sourceId: number, googleId: string) => `g${sourceId}~${googleId}`;
+export const refOf = (t: Pick<Trip, "eventId" | "googleSourceId" | "googleEventId">): string | null =>
+  t.eventId ? eventRef(t.eventId) : t.googleSourceId && t.googleEventId ? googleRef(t.googleSourceId, t.googleEventId) : null;
+
+export type LinkedEvent = { from: string; to: string; title: string; emoji: string | null; location: string | null; personIds: string; petId: number | null; google: { sourceId: number; googleId: string; mode: "family" | "person"; ownerUserId: number | null } | null; eventId: number | null };
+/** Sucht den Termin zur Kennung (nur eigene Familie, keine Serien). */
+export function findEvent(familyId: number, ref: string): LinkedEvent | null {
+  const db = getDb();
+  if (ref[0] === "e") {
+    const e = db.select().from(events).where(and(eq(events.id, Number(ref.slice(1)) || 0), eq(events.familyId, familyId))).get();
+    return e && e.repeat === "none" ? { from: e.date, to: e.endDate ?? e.date, title: e.title, emoji: e.emoji, location: e.location, personIds: e.personIds, petId: e.petId, google: null, eventId: e.id } : null;
+  }
+  const cut = ref.indexOf("~"), sourceId = Number(ref.slice(1, cut)) || 0, googleId = ref.slice(cut + 1);
+  if (ref[0] !== "g" || cut < 2 || !googleId) return null;
+  // Termine über Mitternacht liegen in mehreren Zeilen vor
+  const rows = db.select({ e: extEvents, s: calendarSources }).from(extEvents).innerJoin(calendarSources, eq(extEvents.sourceId, calendarSources.id)).innerJoin(googleAccounts, eq(calendarSources.accountId, googleAccounts.id))
+    .where(and(eq(googleAccounts.familyId, familyId), eq(extEvents.sourceId, sourceId), eq(extEvents.googleId, googleId))).orderBy(asc(extEvents.date)).all();
+  if (!rows.length) return null;
+  const { e, s } = rows[0];
+  return {
+    from: e.date, to: rows.map((r) => r.e.endDate ?? r.e.date).sort().at(-1)!, title: e.rawTitle, emoji: null, location: e.location, personIds: "", petId: null, eventId: null,
+    google: { sourceId, googleId, mode: s.mode, ownerUserId: s.ownerUserId },
+  };
+}
+
+/** Ergänzt Termine um ihre Packliste und deren Fortschritt. */
+export function attachTrips(familyId: number, items: CalItem[]): CalItem[] {
+  const byRef = new Map(listTrips(familyId).map((t) => [refOf(t), t.id] as const).filter(([r]) => r));
+  if (!byRef.size) return items;
+  const ids = items.map((i) => (i.tripRef ? byRef.get(i.tripRef) : undefined)).filter((n) => n !== undefined);
+  const counts = tripCounts([...new Set(ids)]);
+  return items.map((i) => { const id = i.tripRef ? byRef.get(i.tripRef) : undefined; return id === undefined ? i : { ...i, trip: { id, ...counts.get(id)! } }; });
+}
+
+/** Nächste Reise für den Countdown in der Kopfzeile: ab 30 Tage vorher bis zum Abreisetag. */
+export function nextTrip(familyId: number, today: string): { id: number; title: string; text: string } | null {
+  const t = listTrips(familyId).find((x) => !x.archivedAt && x.fromDate >= today && x.fromDate <= addDays(today, COUNTDOWN_DAYS));
+  return t ? { id: t.id, title: t.title, text: countdownText(t.fromDate, today)! } : null;
 }

@@ -690,3 +690,23 @@ a.btn { text-decoration: none; }
   .tbar i { display: block; height: 100%; background: var(--strong); border-radius: 999px; transition: width .3s; }
   .ti { min-height: 3.2rem; } .tn { min-height: 3.2rem; font-size: 1.08rem; }
 }
+
+/* Packlisten: Kalender und Kopfzeile */
+.tripchip { display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; background: #cfe3f8; color: #1f4b80; font-weight: 700; padding: .55rem 1rem; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
+.tripchip i { font-style: normal; }
+.top:has(.tripchip) .title { flex-shrink: 0; } /* die Uhr nie abschneiden, eher den Reisenamen */
+.tripchip b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; max-width: 12rem; }
+.ev .evtrip { font-weight: 800; opacity: .9; }
+.ev.mini .evtrip { display: none; }
+.triplink { display: flex; align-items: center; gap: .8rem; background: #cfe3f8; color: #1f4b80; border-radius: 1.1rem; padding: .6rem 1rem; margin-bottom: 1rem; font-weight: 800; }
+.triplink.new { background: var(--side); color: var(--ink); }
+.triplink .big { font-size: 1.6rem; }
+.triplink span:nth-child(2) { flex: 1; display: grid; }
+.triplink small { font-weight: 600; opacity: .8; }
+.tbanner { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 0 1.5rem .7rem; padding: .55rem 1rem; border-radius: 1.2rem; background: #eef3ff; font-weight: 700; flex: none; }
+.tbanner > span { flex: 1; min-width: 12rem; }
+@media (max-width: 767px) {
+  .tripchip { padding: .4rem .7rem; font-size: .8rem; }
+  .tripchip b, .tripchip i { display: none; }
+  .tbanner { margin: 0 1rem .6rem; }
+}

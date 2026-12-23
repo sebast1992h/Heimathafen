@@ -155,6 +155,7 @@ export function rangeText(from: string, to: string, today: string): string {
   return `${from.slice(0, 7) === to.slice(0, 7) ? `${from.slice(8)}.` : fmtDM(from)}–${fmtDM(to)}${year}`;
 }
 
+export const COUNTDOWN_DAYS = 30; // ab so vielen Tagen vorher zeigt die Kopfzeile den Countdown
 export const REVIEW_DAYS = 14; // so lange wird nach der Reise zum Rückblick eingeladen, danach Archiv
 export type TripState = "planned" | "review" | "archive";
 export function tripState(t: { toDate: string; reviewedAt: number | null; archivedAt: number | null }, today: string): TripState {

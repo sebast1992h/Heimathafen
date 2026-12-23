@@ -7,7 +7,7 @@ import { requireCtx } from "@/lib/auth";
 import { parseIds } from "@/lib/backlog";
 import { dowLabel, nowIn } from "@/lib/dates";
 import { countdownText, rangeText, tripDays, tripState } from "@/lib/trip-core";
-import { getTrip, itemsOf, listTripCategories, travelersOf } from "@/lib/trips";
+import { findEvent, getTrip, itemsOf, listTripCategories, refOf, travelersOf } from "@/lib/trips";
 import { everyoneOf, FOR_ALL, tripFormOpts } from "@/lib/trip-view";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,10 @@ export default async function PacklistePage({ params, searchParams }: { params: 
   const focus = q.p && keys.includes(q.p) ? q.p : only ?? (!ctx.isDisplay && keys.includes(me) ? me : keys[0] ?? "");
   const items = itemsOf(t.id).map((i) => ({ id: i.id, name: i.name, qty: i.qty, phase: i.phase, userId: i.userId, petId: i.petId, categoryId: i.categoryId, bagId: i.bagId, checked: !!i.checkedAt, byChild: i.byChild }));
   const days = tripDays(t.fromDate, t.toDate), soon = countdownText(t.fromDate, today);
+  const form = { id: t.id, title: t.title, emoji: t.emoji ?? "", from: t.fromDate, to: t.toDate, place: t.placeName ?? "", typeIds: parseIds(t.typeIds), bagIds, userIds: who.userIds, petIds: who.petIds };
+  // Termin im Kalender verschoben? Nur fragen, nie von allein ändern. Gibt es ihn nicht mehr, bleibt die Packliste einfach bestehen.
+  const ref = refOf(t), ev = ref && state === "planned" ? findEvent(ctx.family.id, ref) : null;
+  const moved = ev && (ev.from !== t.fromDate || ev.to !== t.toDate) ? ev : null;
   return (
     <>
       <div className="toolbar">
@@ -41,11 +45,16 @@ export default async function PacklistePage({ params, searchParams }: { params: 
           <>
             <ModalButton label="Gepäckstücke" title="Gepäckstücke" className="btn small"><BagManager tripId={t.id} bags={opts.bags} bagIds={bagIds} people={opts.people} /></ModalButton>
             <ModalButton label="Bearbeiten" title="Reise bearbeiten" className="btn small">
-              <TripForm opts={opts} trip={{ id: t.id, title: t.title, emoji: t.emoji ?? "", from: t.fromDate, to: t.toDate, place: t.placeName ?? "", typeIds: parseIds(t.typeIds), bagIds, userIds: who.userIds, petIds: who.petIds }} />
+              <TripForm opts={opts} trip={form} />
             </ModalButton>
           </>
         )}
       </div>
+      {moved && (
+        <div className="tbanner"><span>📅 Der Termin im Kalender ist jetzt {rangeText(moved.from, moved.to, today)}</span>
+          {ctx.canEdit && <ModalButton label="Übernehmen" title="Reise bearbeiten" className="btn primary small"><TripForm opts={opts} trip={{ ...form, from: moved.from, to: moved.to }} note={`Neuer Zeitraum aus dem Termin: ${rangeText(moved.from, moved.to, today)}`} /></ModalButton>}
+        </div>
+      )}
       {readOnly && <p className="bridge">Diese Packliste ist im Archiv und lässt sich nur ansehen.</p>}
       <TripView
         tripId={t.id} items={items} owners={owners} everyone={everyone} cats={listTripCategories(ctx.family.id).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }))}

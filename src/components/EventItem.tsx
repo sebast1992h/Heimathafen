@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { ModalShell } from "./Modal";
 import { EventForm } from "./Forms";
@@ -26,10 +27,16 @@ export function EventItem({
       <button type="button" className={`ev ${variant}${item.holiday ? " holiday" : ""}`} style={{ ...colorVars(persons[0]?.colorKey ?? item.colorKey), ...style }} onClick={() => setOpen(true)}>
         <b>{label}</b>
         {time && <small>{time}</small>}
+        {item.trip && <small className="evtrip">🧳 {item.trip.done}/{item.trip.total}</small>}
         {badge && <i className="badge">{badge}</i>}
       </button>
       {open && (
         <ModalShell title={label} onClose={() => setOpen(false)}>
+          {item.trip ? (
+            <Link className="triplink" href={`/listen/packen/${item.trip.id}`}><span className="big">🧳</span><span><b>Packliste öffnen</b><small>{item.trip.done} von {item.trip.total} erledigt</small></span><span aria-hidden>›</span></Link>
+          ) : canEdit && item.tripRef && (item.endDate ?? item.date) >= today && (
+            <Link className="triplink new" href={`/listen/packen?neu=${encodeURIComponent(item.tripRef)}`}><span className="big">🧳</span><span><b>Packliste anlegen</b><small>Zeitraum, Ort und Personen werden übernommen</small></span><span aria-hidden>›</span></Link>
+          )}
           {item.holiday ? (
             <div className="details">
               <p>{item.endDate ? `${fmtDM(item.date)} bis ${fmtDM(item.endDate)}` : fmtDM(item.date)} · {item.source}</p>

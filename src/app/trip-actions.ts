@@ -11,7 +11,7 @@ import { COLOR_KEYS } from "@/lib/colors";
 import { addDays, isDate, nowIn } from "@/lib/dates";
 import { listPets } from "@/lib/pets";
 import { countItems, generate, isPhase, tripDays, tripState } from "@/lib/trip-core";
-import { getTrip, insertItems, listBags, listGear, listTrips, listTripCategories, listTripTypes, planTripUpdate, travelersOf, tripInput, type TripDraft } from "@/lib/trips";
+import { findEvent, getTrip, insertItems, listBags, listGear, listTrips, listTripCategories, listTripTypes, planTripUpdate, refOf, travelersOf, tripInput, type TripDraft } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
@@ -93,6 +93,10 @@ export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } |
   const bags = listBags(fam);
   const emoji = str(fd, "emoji").slice(0, 8) || listTripTypes(fam).find((t) => d.typeIds.includes(t.id))?.emoji || "🧳";
   const values = { title, emoji, fromDate: d.from, toDate: d.to, placeName: str(fd, "place").slice(0, 80) || null, typeIds: d.typeIds.join(","), bagIds: d.bagIds.join(",") };
+  const link = !d.id && str(fd, "link") ? findEvent(fam, str(fd, "link")) : null;
+  if (!d.id && str(fd, "link") && !link) return fail("Der Termin wurde nicht gefunden. Bitte im Kalender noch einmal öffnen.");
+  const linked = link ? { eventId: link.eventId, googleSourceId: link.google?.sourceId ?? null, googleEventId: link.google?.googleId ?? null } : {};
+  if (link && listTrips(fam).some((t) => refOf(t) === str(fd, "link"))) return fail("Zu diesem Termin gibt es schon eine Packliste.");
   const desired = generate(listGear(fam), tripInput(fam, ctx.people, d));
   const id = db.transaction((tx) => {
     let tid = d.id;
@@ -108,7 +112,7 @@ export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } |
         if (i.bagId && !d.bagIds.includes(i.bagId)) tx.update(tripItems).set({ bagId: null }).where(eq(tripItems.id, i.id)).run();
     } else {
       const colors = COLOR_KEYS.filter((c) => c !== "grey");
-      tid = tx.insert(trips).values({ ...values, familyId: fam, colorKey: colors[(listTrips(fam).length + 5) % colors.length] }).returning().get().id;
+      tid = tx.insert(trips).values({ ...values, ...linked, familyId: fam, colorKey: colors[(listTrips(fam).length + 5) % colors.length] }).returning().get().id;
       insertItems(tx, tid, desired, bags, d.bagIds);
     }
     for (const userId of d.userIds) tx.insert(tripTravelers).values({ tripId: tid, userId }).run();

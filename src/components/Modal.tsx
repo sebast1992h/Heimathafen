@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 const CloseCtx = createContext<() => void>(() => {});
@@ -21,6 +22,13 @@ export function ModalShell({ title, onClose, children }: { title: string; onClos
       </div>
     </div>
   );
+}
+
+/** Dialog, der beim Laden der Seite offen ist (z. B. aus einem Link heraus). Beim Schließen verschwindet der Zusatz aus der Adresse. */
+export function OpenModal({ title, back, children }: { title: string; back: string; children: ReactNode }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(true);
+  return open && <ModalShell title={title} onClose={() => { setOpen(false); router.replace(back); }}>{children}</ModalShell>;
 }
 
 export function ModalButton({

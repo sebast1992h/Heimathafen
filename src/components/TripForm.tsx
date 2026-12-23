@@ -13,7 +13,7 @@ import type { Person } from "@/lib/types";
 
 export type BagOpt = { id: number; name: string; emoji: string | null; userId: number | null };
 export type TripFormOpts = { types: Meta[]; bags: BagOpt[]; people: Person[]; pets: Person[]; hasGear: boolean };
-export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[] };
+export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[]; link?: string };
 
 const names = (l: string[]) => { const u = [...new Set(l)]; return u.slice(0, 6).join(", ") + (u.length > 6 ? ` und ${u.length - 6} weitere` : ""); };
 
@@ -67,6 +67,7 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
       });
     }}>
       {trip.id && <input type="hidden" name="id" value={trip.id} />}
+      {trip.link && <input type="hidden" name="link" value={trip.link} />}
       {note && <div className="tripnote">📅 {note}</div>}
       <Field label="Name"><input name="title" required maxLength={60} defaultValue={trip.title} placeholder="z. B. Ostsee" autoComplete="off" /></Field>
       <div className="row">
