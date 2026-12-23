@@ -4,7 +4,9 @@ import { ModalButton } from "@/components/Modal";
 import { GearForm, GearStart, GearView, MetaList } from "@/components/TripGearParts";
 import { TripImport } from "@/components/TripImport";
 import { requireCtx } from "@/lib/auth";
-import { listGear, listTripCategories, listTripTypes } from "@/lib/trips";
+import { nowIn } from "@/lib/dates";
+import { tripState } from "@/lib/trip-core";
+import { listGear, listTripCategories, listTrips, listTripTypes } from "@/lib/trips";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,9 @@ export default async function VorlagenPage() {
   const types = listTripTypes(fam).map((t) => ({ id: t.id, name: t.name, emoji: t.emoji }));
   const cats = listTripCategories(fam).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }));
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name }));
-  const opts = { types, cats, people };
+  const today = nowIn(ctx.tz).date;
+  const trips = listTrips(fam).filter((t) => tripState(t, today) === "planned").map((t) => t.title);
+  const opts = { types, cats, people, trips };
   if (!gear.length && !types.length && !cats.length)
     return (
       <>

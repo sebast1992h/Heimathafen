@@ -4,241 +4,279 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { tripCategories, tripGear, tripGearTypes, tripItems, tripTypes } from "@/db/schema";
-import { getContext } from "@/lib/auth";
-import { isGroup, isPhase, isScope, isWeatherKey, normName } from "@/lib/trip-core";
-import { parseOldData, planImport, suggestPerson, suggestTarget, type ExistingGear, type Mapping, type OldItem, type OldRef } from "@/lib/trip-import";
-import { SPECIES } from "@/lib/pet-core";
-import { applySeed, listTripCategories, listTripTypes, nextSort, ownGearIds } from "@/lib/trips";
+import { tripBags, tripItems, trips, tripTravelers, type Trip, type TripItem } from "@/db/schema";
+import { getContext, type Ctx } from "@/lib/auth";
+import { parseIds } from "@/lib/backlog";
+import { COLOR_KEYS } from "@/lib/colors";
+import { addDays, isDate, nowIn } from "@/lib/dates";
+import { listPets } from "@/lib/pets";
+import { countItems, generate, isPhase, tripDays, tripState } from "@/lib/trip-core";
+import { getTrip, insertItems, listBags, listGear, listTrips, listTripCategories, listTripTypes, planTripUpdate, travelersOf, tripInput, type TripDraft } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
 const fail = (error: string) => ({ error });
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const refresh = () => revalidatePath("/", "layout");
+const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
+const MAX_DAYS = 370;
 
-async function needEdit() {
+async function needLogin() {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
+  return ctx;
+}
+async function needEdit() {
+  const ctx = await needLogin();
   return ctx.canEdit ? ctx : null;
 }
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 
-// ============ Vorlagen ============
-/** Erster Start: Startvorlage übernehmen oder nur Reisearten und Kategorien anlegen. Auch später, um Fehlendes zu ergänzen. */
-export async function startTemplates(withGear: boolean): Promise<Result> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  applySeed(ctx.family.id, withGear);
-  refresh();
-  return ok;
+/** Packliste der Familie, die noch geändert werden darf (nicht im Archiv). */
+function openTrip(ctx: Ctx, id: number): Trip | { error: string } {
+  const t = getTrip(ctx.family.id, id);
+  if (!t) return fail("Packliste nicht gefunden.");
+  return tripState(t, nowIn(ctx.tz).date) === "archive" ? fail("Diese Packliste ist im Archiv.") : t;
+}
+function openItem(ctx: Ctx, id: number): { item: TripItem; trip: Trip } | { error: string } {
+  const item = getDb().select().from(tripItems).where(and(eq(tripItems.id, id), eq(tripItems.dismissed, false))).get();
+  if (!item) return fail("Eintrag nicht gefunden.");
+  const trip = openTrip(ctx, item.tripId);
+  return "error" in trip ? trip : { item, trip };
 }
 
-/** "1,5" oder "1.5" → 1.5; Unsinn → null */
-function parseAmount(s: string): number | null {
-  const n = Number(s.replace(",", "."));
-  return s && Number.isFinite(n) && n > 0 && n <= 999 ? Math.round(n * 100) / 100 : null;
+// ============ Reise anlegen und ändern ============
+type Parsed = TripDraft & { id: number; bagIds: number[] };
+/** Liest Zeitraum, Reisearten, Mitreisende und Gepäck; nur Nummern der eigenen Familie zählen. */
+function parseTrip(ctx: Ctx, fd: FormData): Parsed | { error: string } {
+  const fam = ctx.family.id, id = Number(fd.get("id")) || 0;
+  const from = str(fd, "from"), to = str(fd, "to") || from;
+  const valid = (d: string) => isDate(d) && addDays(d, 0) === d;
+  if (!valid(from) || !valid(to)) return fail("Bitte Beginn und Ende wählen.");
+  if (to < from) return fail("Das Ende liegt vor dem Beginn.");
+  if (tripDays(from, to) > MAX_DAYS) return fail("Die Reise ist zu lang.");
+  const nums = (k: string) => [...new Set(fd.getAll(k).map(Number))];
+  const pick = (k: string, rows: { id: number }[]) => nums(k).filter((n) => rows.some((r) => r.id === n));
+  const userIds = pick("userId", ctx.people);
+  if (!userIds.length) return fail("Bitte wählen, wer mitkommt.");
+  return { id, from, to, userIds, petIds: pick("petId", listPets(fam)), typeIds: pick("typeId", listTripTypes(fam)), bagIds: pick("bagId", listBags(fam)) };
 }
 
-export async function saveGear(fd: FormData): Promise<Result> {
+export type TripPreview = { total: number; before: number; pack: number; last: number; update: { add: string[]; qty: number; remove: string[] } | null };
+/** Was käme heraus? Ändert nichts. */
+export async function previewTrip(fd: FormData): Promise<{ preview: TripPreview } | { error: string }> {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
-  const db = getDb(), fam = ctx.family.id;
-  const id = Number(fd.get("id")) || 0;
-  if (id && !ownGearIds(fam, [id]).length) return fail("Eintrag nicht gefunden.");
-  const name = str(fd, "name").slice(0, 80);
-  if (!name) return fail("Bitte einen Namen eingeben.");
-  const scope = str(fd, "scope"), phase = str(fd, "phase"), weather = str(fd, "weather");
-  if (!isScope(scope) || !isPhase(phase)) return fail("Bitte die Auswahl prüfen.");
-  const amount = parseAmount(str(fd, "amount"));
-  if (amount === null) return fail("Bitte eine Menge größer als 0 eingeben.");
-  const perDay = str(fd, "amountMode") === "day";
-  const maxRaw = str(fd, "maxQty"), max = Math.round(Number(maxRaw));
-  if (perDay && maxRaw && !(max >= 1 && max <= 999)) return fail("Die Obergrenze muss eine Zahl ab 1 sein.");
-  const persons = scope === "each" || scope === "once";
-  const always = fd.get("always") === "on";
-  const typeIds = always ? [] : fd.getAll("typeId").map(Number).filter((n) => listTripTypes(fam).some((t) => t.id === n));
-  if (!always && !typeIds.length) return fail("Bitte mindestens eine Reiseart wählen oder „Immer dabei“.");
-  const cat = Number(fd.get("categoryId")) || null;
-  const values = {
-    name, scope, phase, amount, perDay, maxQty: perDay && maxRaw ? max : null, always,
-    categoryId: cat && listTripCategories(fam).some((c) => c.id === cat) ? cat : null,
-    groups: persons ? fd.getAll("group").map(String).filter(isGroup).join(",") : "",
-    userIds: persons ? fd.getAll("userId").map(Number).filter((n) => ctx.people.some((p) => p.id === n)).join(",") : "",
-    species: persons ? "" : fd.getAll("species").map(String).filter((s) => s in SPECIES).join(","),
-    overnight: fd.get("overnight") === "on",
-    weather: isWeatherKey(weather) ? weather : null,
-  };
-  db.transaction((tx) => {
-    const gid = id || tx.insert(tripGear).values({ ...values, familyId: fam }).returning().get().id;
-    if (id) tx.update(tripGear).set(values).where(eq(tripGear.id, id)).run();
-    tx.delete(tripGearTypes).where(eq(tripGearTypes.gearId, gid)).run();
-    for (const typeId of new Set(typeIds)) tx.insert(tripGearTypes).values({ gearId: gid, typeId }).run();
-  });
-  refresh();
-  return ok;
-}
-
-export async function deleteGear(ids: number[]): Promise<Result> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  const own = ownGearIds(ctx.family.id, ids);
-  if (!own.length) return fail("Eintrag nicht gefunden.");
-  getDb().transaction((tx) => {
-    tx.delete(tripGearTypes).where(inArray(tripGearTypes.gearId, own)).run();
-    tx.delete(tripGear).where(inArray(tripGear.id, own)).run();
-  });
-  refresh();
-  return ok;
-}
-
-/** Sammelaktion für markierte Einträge: Reiseart zuordnen oder entfernen, zur Grundausstattung machen, Kategorie setzen. */
-export async function bulkGear(ids: number[], op: "addType" | "removeType" | "always" | "category", value: number): Promise<Result> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  const fam = ctx.family.id, own = ownGearIds(fam, ids);
-  if (!own.length) return fail("Bitte zuerst Einträge markieren.");
-  if ((op === "addType" || op === "removeType") && !listTripTypes(fam).some((t) => t.id === value)) return fail("Reiseart nicht gefunden.");
-  if (op === "category" && !listTripCategories(fam).some((c) => c.id === value)) return fail("Kategorie nicht gefunden.");
-  getDb().transaction((tx) => {
-    if (op === "addType") {
-      // Grundausstattung ist schon bei jeder Reiseart dabei, dort ändert sich nichts
-      const some = tx.select({ id: tripGear.id }).from(tripGear).where(and(inArray(tripGear.id, own), eq(tripGear.always, false))).all();
-      for (const g of some) tx.insert(tripGearTypes).values({ gearId: g.id, typeId: value }).onConflictDoNothing().run();
-    } else if (op === "removeType") tx.delete(tripGearTypes).where(and(inArray(tripGearTypes.gearId, own), eq(tripGearTypes.typeId, value))).run();
-    else if (op === "always") {
-      tx.update(tripGear).set({ always: true }).where(inArray(tripGear.id, own)).run();
-      tx.delete(tripGearTypes).where(inArray(tripGearTypes.gearId, own)).run();
-    } else tx.update(tripGear).set({ categoryId: value }).where(inArray(tripGear.id, own)).run();
-  });
-  refresh();
-  return ok;
-}
-
-// ============ Reisearten und Kategorien ============
-type Kind = "type" | "category";
-const metaTable = (k: Kind) => (k === "type" ? tripTypes : tripCategories);
-const metaRows = (fam: number, k: Kind) => (k === "type" ? listTripTypes(fam) : listTripCategories(fam));
-
-export async function saveTripMeta(kind: Kind, fd: FormData): Promise<Result> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  const fam = ctx.family.id, id = Number(fd.get("id")) || 0, name = str(fd, "name").slice(0, 40), emoji = str(fd, "emoji").slice(0, 8) || null;
-  if (!name) return fail("Bitte einen Namen eingeben.");
-  const rows = metaRows(fam, kind), t = metaTable(kind);
-  if (rows.some((r) => r.id !== id && r.name.toLowerCase() === name.toLowerCase())) return fail("Diesen Namen gibt es schon.");
-  if (id) {
-    if (!rows.some((r) => r.id === id)) return fail("Nicht gefunden.");
-    getDb().update(t).set({ name, emoji }).where(eq(t.id, id)).run();
-  } else getDb().insert(t).values({ familyId: fam, name, emoji, sortOrder: nextSort(rows) }).run();
-  refresh();
-  return ok;
-}
-
-/** Einen Platz nach oben oder unten. */
-export async function moveTripMeta(kind: Kind, id: number, dir: -1 | 1): Promise<Result> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  const ids = metaRows(ctx.family.id, kind).map((r) => r.id), i = ids.indexOf(id), j = i + (dir === -1 ? -1 : 1);
-  if (i < 0 || j < 0 || j >= ids.length) return ok;
-  [ids[i], ids[j]] = [ids[j], ids[i]];
-  const t = metaTable(kind);
-  getDb().transaction((tx) => ids.forEach((x, n) => tx.update(t).set({ sortOrder: n + 1 }).where(eq(t.id, x)).run()));
-  refresh();
-  return ok;
-}
-
-/** Löschen: Einträge bleiben. Gehörten sie nur zu dieser Reiseart, stehen sie danach unter „Ohne Reiseart“ und werden nie vorgeschlagen. */
-export async function deleteTripMeta(kind: Kind, id: number): Promise<Result> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  if (!metaRows(ctx.family.id, kind).some((r) => r.id === id)) return fail("Nicht gefunden.");
-  getDb().transaction((tx) => {
-    if (kind === "type") {
-      tx.delete(tripGearTypes).where(eq(tripGearTypes.typeId, id)).run();
-      tx.delete(tripTypes).where(eq(tripTypes.id, id)).run();
-    } else {
-      tx.update(tripGear).set({ categoryId: null }).where(eq(tripGear.categoryId, id)).run();
-      tx.update(tripItems).set({ categoryId: null }).where(eq(tripItems.categoryId, id)).run();
-      tx.delete(tripCategories).where(eq(tripCategories.id, id)).run();
-    }
-  });
-  refresh();
-  return ok;
-}
-
-// ============ Import aus SmartFamilyChecklist ============
-export type ImportPreview = {
-  total: number;
-  types: (OldRef & { to: number })[]; cats: (OldRef & { to: number })[]; persons: (OldRef & { to: number | null })[];
-  items: OldItem[]; existing: ExistingGear[];
-};
-const tooBig = (s: unknown) => typeof s !== "string" || s.length > 4_000_000;
-const existingGear = (fam: number): ExistingGear[] => getDb().select({ id: tripGear.id, name: tripGear.name, sourceKey: tripGear.sourceKey }).from(tripGear).where(eq(tripGear.familyId, fam)).all();
-
-/** Datei prüfen und Zuordnung vorschlagen. Es wird noch nichts gespeichert. */
-export async function readImport(raw: string): Promise<{ preview: ImportPreview } | { error: string }> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  if (tooBig(raw)) return fail("Die Datei ist zu groß.");
-  const r = parseOldData(raw);
-  if ("error" in r) return r;
-  const { items, types, cats, persons } = r.data, fam = ctx.family.id;
-  const haveTypes = listTripTypes(fam), haveCats = listTripCategories(fam);
-  return {
-    preview: {
-      total: items.length, items, existing: existingGear(fam),
-      types: types.map((t) => ({ ...t, to: suggestTarget(t, haveTypes) })), cats: cats.map((c) => ({ ...c, to: suggestTarget(c, haveCats) })),
-      persons: persons.map((p) => ({ ...p, to: suggestPerson(p, ctx.people) })),
-    },
-  };
-}
-
-/** Übernimmt alles in einem Schritt oder gar nicht. */
-export async function runImport(raw: string, map: Mapping, replace: boolean): Promise<{ ok: true; added: number } | { error: string }> {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
-  if (tooBig(raw)) return fail("Die Datei ist zu groß.");
-  const r = parseOldData(raw);
-  if ("error" in r) return r;
-  const { data } = r, fam = ctx.family.id;
-  const types = listTripTypes(fam), cats = listTripCategories(fam);
-  for (const p of data.persons) {
-    const to = map?.persons?.[p.id];
-    if (to !== 0 && !ctx.people.some((x) => x.id === to)) return fail(`Bitte für „${p.name}“ eine Person wählen.`);
+  const d = parseTrip(ctx, fd);
+  if ("error" in d) return d;
+  const items = generate(listGear(ctx.family.id), tripInput(ctx.family.id, ctx.people, d));
+  const c = (p: "before" | "pack" | "last") => countItems(items.map((i) => ({ checked: false, phase: i.phase })), p).total;
+  let update: TripPreview["update"] = null;
+  if (d.id) {
+    if (!getTrip(ctx.family.id, d.id)) return fail("Packliste nicht gefunden.");
+    const u = planTripUpdate(d.id, items);
+    const names = u.remove.length ? getDb().select({ n: tripItems.name }).from(tripItems).where(inArray(tripItems.id, u.remove)).all().map((r) => r.n) : [];
+    update = { add: u.add.map((i) => i.name), qty: u.qty.length, remove: names };
   }
-  const bad = (refs: OldRef[], m: Record<number, number> | undefined, rows: { id: number }[]) => refs.some((x) => m?.[x.id] !== 0 && !rows.some((t) => t.id === m?.[x.id]));
-  if (bad(data.types, map?.types, types) || bad(data.cats, map?.cats, cats)) return fail("Die Zuordnung passt nicht mehr. Bitte die Datei noch einmal wählen.");
-  const plan = planImport(data, map, existingGear(fam), replace);
-  getDb().transaction((tx) => {
-    // Nur anlegen, was gebraucht wird; gleicher Name wird nie doppelt angelegt
-    const resolver = (table: typeof tripTypes | typeof tripCategories, rows: { id: number; name: string; sortOrder: number }[], refs: OldRef[], m: Record<number, number>) => {
-      const made = new Map<number, number>();
-      let sort = nextSort(rows);
-      return (oldId: number) => {
-        if (m[oldId]) return m[oldId];
-        const hit = made.get(oldId);
-        if (hit) return hit;
-        const name = refs.find((x) => x.id === oldId)!.name;
-        const id = rows.find((x) => normName(x.name) === normName(name))?.id
-          ?? tx.insert(table).values({ familyId: fam, name, emoji: null, sortOrder: sort++, sourceKey: `sfc:${oldId}` }).returning().get().id;
-        made.set(oldId, id);
-        return id;
-      };
-    };
-    const typeOf = resolver(tripTypes, types, data.types, map.types), catOf = resolver(tripCategories, cats, data.cats, map.cats);
-    if (plan.remove.length) {
-      tx.delete(tripGearTypes).where(inArray(tripGearTypes.gearId, plan.remove)).run();
-      tx.delete(tripGear).where(inArray(tripGear.id, plan.remove)).run();
+  return { preview: { total: items.length, before: c("before"), pack: c("pack"), last: c("last"), update } };
+}
+
+export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } | { error: string }> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb(), fam = ctx.family.id, today = nowIn(ctx.tz).date;
+  const title = str(fd, "title").slice(0, 60);
+  if (!title) return fail("Bitte einen Namen eingeben.");
+  const d = parseTrip(ctx, fd);
+  if ("error" in d) return d;
+  if (!d.id && d.to < today) return fail("Der Zeitraum liegt in der Vergangenheit.");
+  if (d.id) { const t = openTrip(ctx, d.id); if ("error" in t) return t; }
+  const bags = listBags(fam);
+  const emoji = str(fd, "emoji").slice(0, 8) || listTripTypes(fam).find((t) => d.typeIds.includes(t.id))?.emoji || "🧳";
+  const values = { title, emoji, fromDate: d.from, toDate: d.to, placeName: str(fd, "place").slice(0, 80) || null, typeIds: d.typeIds.join(","), bagIds: d.bagIds.join(",") };
+  const desired = generate(listGear(fam), tripInput(fam, ctx.people, d));
+  const id = db.transaction((tx) => {
+    let tid = d.id;
+    if (tid) {
+      const plan = planTripUpdate(tid, desired);
+      tx.update(trips).set(values).where(eq(trips.id, tid)).run();
+      tx.delete(tripTravelers).where(eq(tripTravelers.tripId, tid)).run();
+      if (plan.remove.length) tx.delete(tripItems).where(inArray(tripItems.id, plan.remove)).run();
+      for (const q of plan.qty) tx.update(tripItems).set({ qty: q.qty }).where(eq(tripItems.id, q.id)).run();
+      insertItems(tx, tid, plan.add, bags, d.bagIds);
+      // Gepäckstück bleibt zu Hause: Einträge stehen wieder ohne da
+      for (const i of tx.select().from(tripItems).where(eq(tripItems.tripId, tid)).all())
+        if (i.bagId && !d.bagIds.includes(i.bagId)) tx.update(tripItems).set({ bagId: null }).where(eq(tripItems.id, i.id)).run();
+    } else {
+      const colors = COLOR_KEYS.filter((c) => c !== "grey");
+      tid = tx.insert(trips).values({ ...values, familyId: fam, colorKey: colors[(listTrips(fam).length + 5) % colors.length] }).returning().get().id;
+      insertItems(tx, tid, desired, bags, d.bagIds);
     }
-    for (const it of plan.insert) {
-      const id = tx.insert(tripGear).values({
-        familyId: fam, name: it.name, categoryId: it.catId === null ? null : catOf(it.catId), scope: it.personIds.length ? "each" : "once", userIds: it.userIds.join(","),
-        amount: Math.round(it.factor * 100) / 100 || 1, perDay: it.perDay, always: !it.typeIds.length, sourceKey: `sfc:${it.id}`,
-      }).returning().get().id;
-      for (const typeId of new Set(it.typeIds.map(typeOf))) tx.insert(tripGearTypes).values({ gearId: id, typeId }).run();
+    for (const userId of d.userIds) tx.insert(tripTravelers).values({ tripId: tid, userId }).run();
+    for (const petId of d.petIds) tx.insert(tripTravelers).values({ tripId: tid, petId }).run();
+    return tid;
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function deleteTrip(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (!getTrip(ctx.family.id, id)) return fail("Packliste nicht gefunden.");
+  getDb().transaction((tx) => {
+    tx.delete(tripItems).where(eq(tripItems.tripId, id)).run();
+    tx.delete(tripTravelers).where(eq(tripTravelers.tripId, id)).run();
+    tx.delete(trips).where(eq(trips.id, id)).run();
+  });
+  refresh();
+  return ok;
+}
+
+// ============ Einträge ============
+/** Abhaken darf jeder, auch am Display ohne PIN. Der gewünschte Stand kommt mit, damit zwei Geräte sich nicht gegenseitig umschalten. */
+export async function checkTripItem(id: number, checked: boolean): Promise<Result> {
+  const ctx = await needLogin();
+  const r = openItem(ctx, id);
+  if ("error" in r) return r;
+  getDb().update(tripItems).set(checked ? { checkedAt: Date.now(), checkedBy: ctx.isDisplay ? ctx.filterId : ctx.user.id } : { checkedAt: null, checkedBy: null }).where(eq(tripItems.id, id)).run();
+  refresh();
+  return ok;
+}
+
+/** Empfänger aus dem Formular: "u3", "p1" oder "" (für alle). Nur Mitreisende. */
+function parseOwner(trip: Trip, v: string): { userId: number | null; petId: number | null } | null {
+  const who = travelersOf([trip.id]).get(trip.id)!, n = Number(v.slice(1));
+  if (!v) return { userId: null, petId: null };
+  if (v[0] === "u" && who.userIds.includes(n)) return { userId: n, petId: null };
+  if (v[0] === "p" && who.petIds.includes(n)) return { userId: null, petId: n };
+  return null;
+}
+const parseQty = (v: string) => { const n = Math.round(Number(v || 1)); return n >= 1 && n <= 999 ? n : null; };
+const isKid = (ctx: Ctx) => ctx.user.role === "child";
+
+/** Ergänzen darf jeder. Kinder am eigenen Gerät nur für sich selbst. */
+export async function addTripItem(tripId: number, fd: FormData): Promise<Result> {
+  const ctx = await needLogin();
+  const trip = openTrip(ctx, tripId);
+  if ("error" in trip) return trip;
+  const name = str(fd, "name").slice(0, 80), qty = parseQty(str(fd, "qty")), phase = str(fd, "phase"), cat = Number(fd.get("categoryId")) || null;
+  if (!name) return fail("Bitte etwas eingeben.");
+  if (!qty) return fail("Bitte eine Menge ab 1 eingeben.");
+  const owner = parseOwner(trip, str(fd, "owner"));
+  if (!owner) return fail("Diese Person kommt nicht mit.");
+  if (isKid(ctx) && owner.userId !== ctx.user.id) return fail("Du kannst nur für dich selbst etwas ergänzen.");
+  const bags = listBags(ctx.family.id), bagIds = parseIds(trip.bagIds), wanted = Number(fd.get("bagId")) || 0;
+  getDb().insert(tripItems).values({
+    tripId, name, qty, ...owner, phase: isPhase(phase) ? phase : "pack", origin: "manual", byChild: !ctx.canEdit,
+    categoryId: cat && listTripCategories(ctx.family.id).some((c) => c.id === cat) ? cat : null,
+    bagId: ctx.canEdit && bagIds.includes(wanted) ? wanted : bags.find((b) => owner.userId && b.userId === owner.userId && bagIds.includes(b.id))?.id ?? null,
+  }).run();
+  refresh();
+  return ok;
+}
+
+export async function updateTripItem(id: number, fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const r = openItem(ctx, id);
+  if ("error" in r) return r;
+  const { item, trip } = r;
+  const name = str(fd, "name").slice(0, 80), qty = parseQty(str(fd, "qty")), phase = str(fd, "phase"), cat = Number(fd.get("categoryId")) || null, bag = Number(fd.get("bagId")) || null;
+  if (!name) return fail("Bitte einen Namen eingeben.");
+  if (!qty) return fail("Bitte eine Menge ab 1 eingeben.");
+  if (!isPhase(phase)) return fail("Bitte die Auswahl prüfen.");
+  const v = str(fd, "owner"), same = v === (item.userId ? `u${item.userId}` : item.petId ? `p${item.petId}` : "");
+  const owner = same ? { userId: item.userId, petId: item.petId } : parseOwner(trip, v);
+  if (!owner) return fail("Diese Person kommt nicht mit.");
+  const edited = item.edited || name !== item.name || qty !== item.qty || phase !== item.phase || !same;
+  getDb().update(tripItems).set({
+    name, qty, phase, ...owner, edited,
+    categoryId: cat && listTripCategories(ctx.family.id).some((c) => c.id === cat) ? cat : null, bagId: bag && parseIds(trip.bagIds).includes(bag) ? bag : null,
+  }).where(eq(tripItems.id, id)).run();
+  refresh();
+  return ok;
+}
+
+/** Eltern entfernen alles, alle anderen nur ohne Bearbeitungsrecht Ergänztes (Kinder nur Eigenes). */
+export async function removeTripItem(id: number): Promise<Result> {
+  const ctx = await needLogin();
+  const r = openItem(ctx, id);
+  if ("error" in r) return r;
+  const { item } = r;
+  if (!ctx.canEdit && (!item.byChild || (isKid(ctx) && item.userId !== ctx.user.id))) return fail("Das kann nur ein Elternteil entfernen.");
+  // Einträge aus Vorlagen nur ausblenden, sonst kämen sie bei der nächsten Änderung der Reise zurück
+  if (item.origin === "manual") getDb().delete(tripItems).where(eq(tripItems.id, id)).run();
+  else getDb().update(tripItems).set({ dismissed: true }).where(eq(tripItems.id, id)).run();
+  refresh();
+  return ok;
+}
+
+export async function moveToBag(id: number, bagId: number | null): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const r = openItem(ctx, id);
+  if ("error" in r) return r;
+  if (bagId !== null && !parseIds(r.trip.bagIds).includes(bagId)) return fail("Dieses Gepäckstück kommt nicht mit.");
+  getDb().update(tripItems).set({ bagId }).where(eq(tripItems.id, id)).run();
+  refresh();
+  return ok;
+}
+
+// ============ Gepäckstücke ============
+export async function saveBag(fd: FormData): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const fam = ctx.family.id, id = Number(fd.get("id")) || 0, name = str(fd, "name").slice(0, 40), uid = Number(fd.get("userId")) || null;
+  if (!name) return fail("Bitte einen Namen eingeben.");
+  const values = { name, emoji: str(fd, "emoji").slice(0, 8) || "🧳", userId: uid && ctx.people.some((p) => p.id === uid) ? uid : null };
+  const db = getDb();
+  if (id) {
+    if (!listBags(fam).some((b) => b.id === id)) return fail("Gepäckstück nicht gefunden.");
+    db.update(tripBags).set(values).where(eq(tripBags.id, id)).run();
+  } else {
+    const bag = db.insert(tripBags).values({ ...values, familyId: fam }).returning().get();
+    // Direkt aus einer Packliste angelegt: kommt auf diese Reise mit und nimmt die Sachen der Person auf
+    const trip = Number(fd.get("tripId")) ? openTrip(ctx, Number(fd.get("tripId"))) : null;
+    if (trip && !("error" in trip)) db.transaction((tx) => {
+      tx.update(trips).set({ bagIds: [...parseIds(trip.bagIds), bag.id].join(",") }).where(eq(trips.id, trip.id)).run();
+      if (bag.userId) for (const i of tx.select().from(tripItems).where(and(eq(tripItems.tripId, trip.id), eq(tripItems.userId, bag.userId))).all())
+        if (!i.bagId && i.phase !== "before") tx.update(tripItems).set({ bagId: bag.id }).where(eq(tripItems.id, i.id)).run();
+    });
+  }
+  refresh();
+  return ok;
+}
+
+/** Kommt das Gepäckstück auf diese Reise mit? */
+export async function toggleTripBag(tripId: number, bagId: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const trip = openTrip(ctx, tripId);
+  if ("error" in trip) return trip;
+  const bag = listBags(ctx.family.id).find((b) => b.id === bagId);
+  if (!bag) return fail("Gepäckstück nicht gefunden.");
+  const ids = parseIds(trip.bagIds), on = !ids.includes(bagId);
+  getDb().transaction((tx) => {
+    tx.update(trips).set({ bagIds: (on ? [...ids, bagId] : ids.filter((x) => x !== bagId)).join(",") }).where(eq(trips.id, tripId)).run();
+    for (const i of tx.select().from(tripItems).where(eq(tripItems.tripId, tripId)).all()) {
+      if (!on && i.bagId === bagId) tx.update(tripItems).set({ bagId: null }).where(eq(tripItems.id, i.id)).run();
+      if (on && bag.userId && i.userId === bag.userId && !i.bagId && i.phase !== "before") tx.update(tripItems).set({ bagId }).where(eq(tripItems.id, i.id)).run();
     }
   });
   refresh();
-  return { ok: true, added: plan.insert.length };
+  return ok;
+}
+
+export async function deleteBag(id: number): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const fam = ctx.family.id;
+  if (!listBags(fam).some((b) => b.id === id)) return fail("Gepäckstück nicht gefunden.");
+  getDb().transaction((tx) => {
+    for (const t of listTrips(fam)) if (parseIds(t.bagIds).includes(id)) tx.update(trips).set({ bagIds: parseIds(t.bagIds).filter((x) => x !== id).join(",") }).where(eq(trips.id, t.id)).run();
+    tx.update(tripItems).set({ bagId: null }).where(eq(tripItems.bagId, id)).run();
+    tx.delete(tripBags).where(eq(tripBags.id, id)).run();
+  });
+  refresh();
+  return ok;
 }

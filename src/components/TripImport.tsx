@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { readImport, runImport, type ImportPreview } from "@/app/trip-actions";
+import { readImport, runImport, type ImportPreview } from "@/app/trip-gear-actions";
 import { planImport } from "@/lib/trip-import";
 import { useModalClose } from "./Modal";
 import type { GearOpts } from "./TripGearParts";

@@ -179,6 +179,7 @@ export function audienceText(g: Pick<GearRule, "scope" | "groups" | "userIds" | 
   const names = g.userIds.map(nameOf).filter((n): n is string => !!n);
   const missing = GROUPS.filter((x) => !g.groups.includes(x.key)).map((x) => x.label);
   const who = labels.length && !names.length && missing.length === 1 ? `alle außer ${missing[0]}` : [...labels, ...names].join(", ");
+  if (!who && g.userIds.length) return "niemand (Profil gelöscht)";
   if (g.scope === "once") return who ? `einmal, wenn dabei: ${who}` : "einmal für alle";
   return who || "alle Personen";
 }

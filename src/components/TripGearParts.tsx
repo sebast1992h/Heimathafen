@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { bulkGear, deleteGear, deleteTripMeta, moveTripMeta, saveGear, saveTripMeta, startTemplates } from "@/app/trip-actions";
+import { bulkGear, deleteGear, deleteTripMeta, moveTripMeta, saveGear, saveTripMeta, startTemplates } from "@/app/trip-gear-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Field } from "./Forms";
 import { ModalButton, ModalShell } from "./Modal";
@@ -11,7 +11,7 @@ import { amountText, audienceText, GROUPS, PHASES, WEATHERS, type GearRule, type
 import type { Result } from "@/lib/types";
 
 export type Meta = { id: number; name: string; emoji: string | null };
-export type GearOpts = { types: Meta[]; cats: Meta[]; people: { id: number; name: string }[] };
+export type GearOpts = { types: Meta[]; cats: Meta[]; people: { id: number; name: string }[]; trips: string[] };
 
 export const TRAVEL_EMOJIS = ["🏖️", "🏕️", "🥾", "⛷️", "🏙️", "🏡", "🚗", "✈️", "🚆", "⛵", "🧺", "🏊", "🎡", "🧳", "👕", "🪥", "💊", "🪪", "🔌", "🧸", "🍼", "🥪", "🎒", "🐾", "🏠", "📦"];
 const speciesLabel = (k: string) => SPECIES[k]?.label ?? k;
@@ -101,6 +101,7 @@ export function GearForm({ gear, opts }: { gear?: GearRule; opts: GearOpts }) {
           {opts.cats.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
         </select>
       </Field>
+      {opts.trips.length > 0 && <label className="check"><input type="checkbox" name="addToTrips" /> Auch in laufende Packlisten aufnehmen, wo es passt ({opts.trips.join(", ")})</label>}
     </ActionForm>
   );
 }

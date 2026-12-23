@@ -1,8 +1,9 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { tripCategories, tripGear, tripGearTypes, tripTypes, type TripCategory, type TripType } from "@/db/schema";
+import { tripBags, tripCategories, tripGear, tripGearTypes, tripItems, trips, tripTravelers, tripTypes, type Trip, type TripBag, type TripCategory, type TripItem, type TripType, type User } from "@/db/schema";
 import { parseIds } from "./backlog";
-import { isGroup, normName, type GearRule } from "./trip-core";
+import { listPets } from "./pets";
+import { ageGroup, generate, isGroup, itemKey, normName, planUpdate, type Count, type GearRule, type GenItem, type TripInput, type TripUpdate } from "./trip-core";
 import { SEED_CATEGORIES, SEED_GEAR, SEED_TYPES } from "./trip-seed";
 
 export type Db = ReturnType<typeof getDb>;
@@ -68,4 +69,88 @@ export function applySeed(familyId: number, gear: boolean): number {
     }
     return n;
   });
+}
+
+// ---- Packlisten ----
+export const listTrips = (familyId: number): Trip[] =>
+  getDb().select().from(trips).where(eq(trips.familyId, familyId)).orderBy(asc(trips.fromDate), asc(trips.id)).all();
+export const getTrip = (familyId: number, id: number): Trip | undefined =>
+  getDb().select().from(trips).where(and(eq(trips.id, id), eq(trips.familyId, familyId))).get();
+export const listBags = (familyId: number): TripBag[] =>
+  getDb().select().from(tripBags).where(eq(tripBags.familyId, familyId)).orderBy(asc(tripBags.id)).all();
+/** Einträge ohne die von Hand entfernten. */
+export const itemsOf = (tripId: number): TripItem[] =>
+  getDb().select().from(tripItems).where(and(eq(tripItems.tripId, tripId), eq(tripItems.dismissed, false))).orderBy(asc(tripItems.id)).all();
+
+export type Travelers = { userIds: number[]; petIds: number[] };
+export function travelersOf(tripIds: number[]): Map<number, Travelers> {
+  const out = new Map<number, Travelers>(tripIds.map((i) => [i, { userIds: [], petIds: [] }]));
+  if (tripIds.length)
+    for (const r of getDb().select().from(tripTravelers).where(inArray(tripTravelers.tripId, tripIds)).orderBy(asc(tripTravelers.id)).all()) {
+      if (r.userId) out.get(r.tripId)?.userIds.push(r.userId);
+      if (r.petId) out.get(r.tripId)?.petIds.push(r.petId);
+    }
+  return out;
+}
+
+export function tripCounts(tripIds: number[]): Map<number, Count> {
+  const out = new Map<number, Count>(tripIds.map((i) => [i, { done: 0, total: 0 }]));
+  if (tripIds.length)
+    for (const r of getDb().select({ t: tripItems.tripId, c: tripItems.checkedAt }).from(tripItems).where(and(inArray(tripItems.tripId, tripIds), eq(tripItems.dismissed, false))).all()) {
+      const c = out.get(r.t)!;
+      c.total++;
+      if (r.c) c.done++;
+    }
+  return out;
+}
+
+export type TripDraft = { from: string; to: string; typeIds: number[]; userIds: number[]; petIds: number[] };
+/** Reise mit Altersgruppen und Haustieren, so wie die Regeln sie brauchen. */
+export function tripInput(familyId: number, people: User[], d: TripDraft): TripInput {
+  const pets = listPets(familyId).map((p) => ({ id: p.id, name: p.name, species: p.species }));
+  return {
+    from: d.from, to: d.to, typeIds: d.typeIds,
+    people: people.filter((p) => d.userIds.includes(p.id)).map((p) => ({ id: p.id, group: ageGroup(p, d.from) })),
+    pets: pets.filter((p) => d.petIds.includes(p.id)), petsHome: pets.filter((p) => !d.petIds.includes(p.id)),
+  };
+}
+export const draftOf = (t: Trip, who: Travelers): TripDraft => ({ from: t.fromDate, to: t.toDate, typeIds: parseIds(t.typeIds), ...who });
+
+/** Was ändert sich an einer bestehenden Liste, wenn die Reise so aussieht? */
+export function planTripUpdate(tripId: number, desired: GenItem[]): TripUpdate {
+  const rows = getDb().select().from(tripItems).where(eq(tripItems.tripId, tripId)).all();
+  return planUpdate(rows.map((r) => ({ ...r, checked: !!r.checkedAt })), desired);
+}
+
+/** Eigenes Gepäckstück der Person, falls es mitkommt. */
+export const bagFor = (bags: TripBag[], bagIds: number[], userId: number | null) => (userId ? bags.find((b) => bagIds.includes(b.id) && b.userId === userId)?.id ?? null : null);
+
+export function insertItems(tx: Tx, tripId: number, items: GenItem[], bags: TripBag[], bagIds: number[], origin: "template" | "weather" = "template") {
+  for (const i of items) tx.insert(tripItems).values({ ...i, tripId, origin, bagId: i.phase === "before" ? null : bagFor(bags, bagIds, i.userId) }).run();
+}
+
+/** Neuer oder geänderter Vorlagen-Eintrag: in laufende Packlisten aufnehmen, wo Reiseart und Mitreisende passen. Gibt die Zahl der neuen Einträge zurück. */
+export function addGearToTrips(tx: Tx, familyId: number, people: User[], gear: GearRule, today: string): number {
+  const open = listTrips(familyId).filter((t) => !t.archivedAt && t.toDate >= today);
+  const who = travelersOf(open.map((t) => t.id)), bags = listBags(familyId);
+  let n = 0;
+  for (const t of open) {
+    const rows = tx.select().from(tripItems).where(eq(tripItems.tripId, t.id)).all();
+    const add = generate([gear], tripInput(familyId, people, draftOf(t, who.get(t.id)!)))
+      .filter((d) => !rows.some((r) => itemKey(r) === itemKey(d) || (r.gearId === d.gearId && r.userId === d.userId && r.petId === d.petId)));
+    insertItems(tx, t.id, add, bags, parseIds(t.bagIds));
+    n += add.length;
+  }
+  return n;
+}
+
+/** Person oder Tier gibt es nicht mehr: aus kommenden Reisen nehmen, offene Einträge entfallen. Vergangene Reisen bleiben, wie sie waren. */
+export function dropTraveler(tx: Tx, familyId: number, who: { userId: number } | { petId: number }, today: string) {
+  const ids = listTrips(familyId).filter((t) => t.toDate >= today && !t.archivedAt).map((t) => t.id);
+  if (ids.length) {
+    const [tc, ic] = "userId" in who ? [eq(tripTravelers.userId, who.userId), eq(tripItems.userId, who.userId)] : [eq(tripTravelers.petId, who.petId), eq(tripItems.petId, who.petId)];
+    tx.delete(tripTravelers).where(and(inArray(tripTravelers.tripId, ids), tc)).run();
+    tx.delete(tripItems).where(and(inArray(tripItems.tripId, ids), ic, isNull(tripItems.checkedAt))).run();
+  }
+  if ("userId" in who) tx.update(tripBags).set({ userId: null }).where(and(eq(tripBags.familyId, familyId), eq(tripBags.userId, who.userId))).run();
 }

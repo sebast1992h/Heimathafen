@@ -39,6 +39,7 @@ import { deleteSetting, setSetting } from "@/lib/settings";
 import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
+import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
@@ -206,6 +207,7 @@ export async function deleteUser(id: number): Promise<Result> {
     tx.delete(sessions).where(eq(sessions.userId, id)).run();
     tx.update(chores).set({ active: false }).where(eq(chores.assigneeId, id)).run();
     tx.delete(timetable).where(eq(timetable.personId, id)).run();
+    dropTraveler(tx, ctx.family.id, { userId: id }, nowIn(ctx.tz).date);
   });
   refresh();
   return ok;

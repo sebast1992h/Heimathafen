@@ -15,6 +15,7 @@ import { removeImage, storeAvatar } from "@/lib/images";
 import { syncListSoon } from "@/lib/bring-sync";
 import { COST_CATEGORIES, KINDS, SPECIES, isKind, nextDue, parseEuro, parseKg, parseTimes, speciesOf } from "@/lib/pet-core";
 import { getPet, removePetDoc, writePetDoc } from "@/lib/pets";
+import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 import { toggleChore } from "./actions";
 
@@ -79,6 +80,7 @@ export async function archivePet(id: number, archived: boolean): Promise<Result>
   const db = getDb();
   db.update(pets).set({ active: !archived, passedOn: null }).where(eq(pets.id, id)).run(); // Archivieren und Reaktivieren nehmen die Regenbogenbrücke zurück
   if (archived) db.update(chores).set({ active: false }).where(eq(chores.petId, id)).run(); // keine Aufgaben mehr für ein archiviertes Tier
+  if (archived) db.transaction((tx) => dropTraveler(tx, ctx.family.id, { petId: id }, nowIn(ctx.tz).date)); // und nicht mehr auf Packlisten
   refresh();
   return ok;
 }
@@ -94,6 +96,7 @@ export async function rainbowBridge(id: number, date: string): Promise<Result> {
     tx.update(pets).set({ active: false, passedOn: day }).where(eq(pets.id, id)).run();
     tx.update(chores).set({ active: false }).where(eq(chores.petId, id)).run();
     tx.update(petMeds).set({ active: false }).where(eq(petMeds.petId, id)).run();
+    dropTraveler(tx, ctx.family.id, { petId: id }, nowIn(ctx.tz).date);
   });
   refresh();
   return ok;
@@ -109,6 +112,7 @@ export async function deletePet(id: number): Promise<Result> {
   db.transaction((tx) => {
     tx.update(chores).set({ active: false, petId: null }).where(eq(chores.petId, id)).run();
     tx.update(events).set({ petId: null }).where(eq(events.petId, id)).run();
+    dropTraveler(tx, ctx.family.id, { petId: id }, nowIn(ctx.tz).date);
     for (const t of [petLogs, petHealth, petMeds, petWeights, petCosts, petDocs]) tx.delete(t).where(eq(t.petId, id)).run();
     tx.delete(pets).where(eq(pets.id, id)).run();
   });
