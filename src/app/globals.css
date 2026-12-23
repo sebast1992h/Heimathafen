@@ -581,3 +581,38 @@ a.btn { text-decoration: none; }
 .wdetail .wwear { font-size: 1.2rem; font-weight: 800; }
 @media (min-width: 768px) and (max-width: 1100px) { .wchip { flex: 0 0 auto; } .wchip .wc { display: none; } }
 @media (max-width: 767px) { .wchip { order: 4; flex: 0 0 100%; min-height: 2.6rem; padding: .3rem .8rem; } .wchip .we { font-size: 1.3rem; } .wchip b { font-size: 1.1rem; } }
+
+/* ---------- Packlisten: Vorlagen ---------- */
+.listtabs { margin-right: .4rem; }
+.gearstart { max-width: 44rem; padding: 1rem 1.5rem; display: grid; gap: .8rem; }
+.gearstart h2 { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.gearfilter { flex: none; padding-bottom: .7rem; }
+.gearfilter input[type=search] { width: 13rem; padding: .45rem .9rem; }
+.gearfilter select { margin-left: 0; width: 13rem; padding: .45rem .9rem; }
+.gearpills { display: contents; }
+.gearpills .pill { font-size: .95rem; }
+.gearlist { gap: .2rem; padding-bottom: .5rem; overflow: visible; }
+.gearlist section { display: grid; gap: .35rem; }
+.gearrow { display: flex; align-items: center; gap: .7rem; background: var(--side); border-radius: 1rem; padding: 0 .9rem; }
+.gearrow input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--blue); }
+.gearrow button { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.8fr); gap: .8rem; align-items: center; text-align: left; border: 0; background: transparent; padding: .6rem 0; }
+.gearrow b { font-weight: 800; }
+.gearrow small { color: var(--muted); font-weight: 600; font-size: .88rem; }
+.gearfoot { padding: .5rem 1.5rem 7rem; }
+.link.plain { border: 0; background: transparent; padding: 0; }
+.btn.ghost { opacity: .3; }
+.gearbar { flex-wrap: wrap; margin-left: 6.4rem; }
+.gearbar span { min-width: 7rem; }
+@media (max-width: 767px) {
+  .gearstart, .gearfoot { padding-left: 1rem; padding-right: 1rem; }
+  .listtabs { order: 0; margin: 0; }
+  .gearfilter input[type=search], .gearfilter select { width: calc(50% - .2rem); }
+  .gearpills { display: flex; gap: .4rem; overflow-x: auto; width: 100%; scrollbar-width: none; }
+  .gearpills .pill { flex: none; }
+  .gearrow button { display: block; line-height: 1.35; }
+  .gearrow b { display: block; }
+  .gearrow small:not(:last-child)::after { content: " · "; }
+  .gearbar { margin-left: 1rem; }
+  .gearlist { padding-bottom: .5rem; }
+  .metarow { flex-wrap: nowrap; }
+}
