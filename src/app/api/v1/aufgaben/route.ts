@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, families, users } from "@/db/schema";
+import { readJson, reply } from "@/lib/api-request";
 import { parseApiTask } from "@/lib/api-task-core";
 import { familyForToken } from "@/lib/api-token";
 import { getAbsences } from "@/lib/pets";
@@ -11,18 +12,14 @@ import { rollOverChores } from "@/lib/overdue";
 
 export const dynamic = "force-dynamic";
 
-const reply = (status: number, body: object) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
-
 /** Legt eine einmalige Aufgabe für heute an, außer sie ist heute schon offen. Anmeldung nur per Zugangsschlüssel. */
 export async function POST(req: Request) {
   const familyId = familyForToken(req.headers.get("authorization"));
   if (familyId === null) return reply(401, { fehler: "Zugangsschlüssel fehlt oder ist ungültig." });
 
-  const raw = await req.text();
-  if (raw.length > 4000) return reply(413, { fehler: "Die Anfrage ist zu groß." });
-  let body: unknown;
-  try { body = JSON.parse(raw); } catch { return reply(400, { fehler: "Die Anfrage ist kein gültiges JSON." }); }
-  const parsed = parseApiTask(body);
+  const json = await readJson(req);
+  if ("response" in json) return json.response;
+  const parsed = parseApiTask(json.body);
   if ("error" in parsed) return reply(400, { fehler: parsed.error });
   const { person, ...task } = parsed.task;
 
