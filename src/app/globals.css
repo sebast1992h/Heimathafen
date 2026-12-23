@@ -725,3 +725,7 @@ a.btn { text-decoration: none; }
 .mtrip .wt b { font-size: 1.3rem; line-height: 1.2; }
 .mtrip small { color: inherit; }
 .tmore { font-weight: 800; color: var(--ink2); padding: .2rem .4rem; }
+
+.placerow { display: flex; gap: .5rem; }
+.placerow input { flex: 1; min-width: 0; }
+.tbanner small { font-weight: 600; opacity: .7; }

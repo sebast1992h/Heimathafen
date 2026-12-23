@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { inArray } from "drizzle-orm";
@@ -6,6 +7,7 @@ import { listItems } from "@/db/schema";
 import { ModalButton } from "@/components/Modal";
 import { TripForm } from "@/components/TripForm";
 import { BagManager, TripView, type OwnerView } from "@/components/TripParts";
+import { TripWeather } from "@/components/TripWeather";
 import { requireCtx } from "@/lib/auth";
 import { parseIds } from "@/lib/backlog";
 import { dowLabel, nowIn } from "@/lib/dates";
@@ -38,7 +40,7 @@ export default async function PacklistePage({ params, searchParams }: { params: 
   const items = rows.map((i) => ({ id: i.id, name: i.name, qty: i.qty, phase: i.phase, userId: i.userId, petId: i.petId, categoryId: i.categoryId, bagId: i.bagId, checked: !!i.checkedAt, byChild: i.byChild, shop: shop(i.listItemId) }));
   const days = tripDays(t.fromDate, t.toDate), soon = countdownText(t.fromDate, today);
   const tasks = packTasks(t.id);
-  const form = { id: t.id, title: t.title, emoji: t.emoji ?? "", from: t.fromDate, to: t.toDate, place: t.placeName ?? "", typeIds: parseIds(t.typeIds), bagIds, userIds: who.userIds, petIds: who.petIds, task: tasks.length ? { userIds: tasks.map((c) => c.assigneeId!).filter(Boolean), date: tasks[0].onceDate ?? "", points: tasks[0].points } : undefined };
+  const form = { id: t.id, title: t.title, emoji: t.emoji ?? "", from: t.fromDate, to: t.toDate, place: t.placeName ?? "", lat: t.lat, lon: t.lon, typeIds: parseIds(t.typeIds), bagIds, userIds: who.userIds, petIds: who.petIds, task: tasks.length ? { userIds: tasks.map((c) => c.assigneeId!).filter(Boolean), date: tasks[0].onceDate ?? "", points: tasks[0].points } : undefined };
   // Termin im Kalender verschoben? Nur fragen, nie von allein ändern. Gibt es ihn nicht mehr, bleibt die Packliste einfach bestehen.
   const ref = refOf(t), ev = ref && state === "planned" ? findEvent(ctx.family.id, ref) : null;
   const moved = ev && (ev.from !== t.fromDate || ev.to !== t.toDate) ? ev : null;
@@ -63,6 +65,7 @@ export default async function PacklistePage({ params, searchParams }: { params: 
           {ctx.canEdit && <ModalButton label="Übernehmen" title="Reise bearbeiten" className="btn primary small"><TripForm opts={opts} trip={{ ...form, from: moved.from, to: moved.to }} note={`Neuer Zeitraum aus dem Termin: ${rangeText(moved.from, moved.to, today)}`} /></ModalButton>}
         </div>
       )}
+      {ctx.canEdit && state === "planned" && <Suspense fallback={null}><TripWeather ctx={ctx} trip={t} /></Suspense>}
       {readOnly && <p className="bridge">Diese Packliste ist im Archiv und lässt sich nur ansehen.</p>}
       <TripView
         tripId={t.id} items={items} owners={owners} everyone={everyone} cats={listTripCategories(ctx.family.id).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }))}

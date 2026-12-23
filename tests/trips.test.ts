@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  ageGroup, amountText, planTripReminders, audienceText, countdownText, generate, planUpdate, qtyFor, rangeText, tripDays, tripState,
+  ageGroup, amountText, planTripReminders, audienceText, countdownText, generate, planUpdate, qtyFor, rangeText, tripDays, tripState, weatherNeeds, weatherText,
   type ExistingItem, type GearRule, type GenItem, type TripInput,
 } from "../src/lib/trip-core";
+import { parseDaily } from "../src/lib/weather";
 import { SEED_CATEGORIES, SEED_GEAR, SEED_TYPES } from "../src/lib/trip-seed";
 
 const rule = (r: Partial<GearRule>): GearRule => ({
@@ -158,5 +159,24 @@ describe("Erinnerungen", () => {
   it("erst ab 17 Uhr, nicht direkt nach dem Anlegen, nicht wenn alles erledigt ist", () => {
     expect(at("2027-07-10", {}, 17 * 60 - 1)).toHaveLength(0); expect(at("2027-07-12", { createdToday: true })).toHaveLength(0); expect(at("2027-07-16", { createdToday: true })).toHaveLength(2);
     expect(at("2027-07-10", { openBefore: [], openPack: 0 })).toHaveLength(0); expect(at("2027-07-16", { openBefore: [], openPack: 0, openLast: 0 })).toHaveLength(0);
+  });
+});
+
+describe("Wetter am Reiseziel", () => {
+  const d = (date: string, max: number, rain = 0, code = 1, min = max - 5) => ({ date, max, min, rain, code });
+  it("Schwellen", () => {
+    const keys = (x: ReturnType<typeof d>) => weatherNeeds([x]).map((n) => n.key);
+    expect(keys(d("2027-07-17", 20, 49))).toEqual([]); expect(keys(d("2027-07-17", 20, 50))).toEqual(["rain"]); expect(keys(d("2027-07-17", 20, 20, 63))).toEqual(["rain"]);
+    expect(keys(d("2027-07-17", 24))).toEqual([]); expect(keys(d("2027-07-17", 25))).toEqual(["hot"]); expect(keys(d("2027-07-17", 10))).toEqual(["cold"]); expect(keys(d("2027-07-17", 0, 80, 73))).toEqual(["cold", "snow"]);
+  });
+  it("Text", () => {
+    const [r] = weatherNeeds([d("2027-07-22", 19, 70), d("2027-07-23", 19, 60)]);
+    expect(weatherText(r)).toBe("Regen am Do 22.07. und Fr 23.07. (Risiko bis 70 %)");
+    expect(weatherText(weatherNeeds([17, 18, 19, 20].map((n) => d(`2027-07-${n}`, 30)))[0])).toBe("Hitze an 4 Tagen (bis 30°)");
+    expect(weatherText(weatherNeeds([d("2027-01-17", 3, 0, 1, -4)])[0])).toBe("Kälte am So 17.01. (nachts bis -4°)");
+  });
+  it("liest Tageswerte, lückenhafte Tage entfallen", () => {
+    expect(parseDaily({ daily: { time: ["2027-07-17", "2027-07-18"], temperature_2m_max: [20.4, null], temperature_2m_min: [11.6, null], precipitation_probability_max: [null, 1], weather_code: [3, 3] } })).toEqual([{ date: "2027-07-17", max: 20, min: 12, rain: 0, code: 3 }]);
+    expect(parseDaily({})).toBeNull();
   });
 });

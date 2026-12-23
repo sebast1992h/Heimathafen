@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { addTripItem, buyTripItem, checkTripItem, deleteBag, moveToBag, removeTripItem, saveBag, toggleTripBag, updateTripItem } from "@/app/trip-actions";
+import { addTripItem, addWeatherItems, buyTripItem, checkTripItem, declineWeather, deleteBag, moveToBag, removeTripItem, saveBag, toggleTripBag, updateTripItem } from "@/app/trip-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
 import { ProgressBar } from "./ExpeditionParts";
@@ -285,5 +285,16 @@ export function BagManager({ tripId, bags, bagIds, people }: { tripId: number; b
         </ModalShell>
       )}
     </>
+  );
+}
+
+/** Vorschlag zum Wetter am Reiseziel: hinzufügen oder ablehnen, nie von allein. */
+export function WeatherHint({ tripId, wkey, emoji, text, names, count, until }: { tripId: number; wkey: string; emoji: string; text: string; names: string; count: number; until?: string }) {
+  return (
+    <div className="tbanner" data-weather={wkey}>
+      <span>{emoji} {text}. {names} mitnehmen?{until && <small> Vorhersage reicht erst bis {until}</small>}</span>
+      <ActionButton action={() => addWeatherItems(tripId, wkey)} className="btn primary small" keepOpen>{count} hinzufügen</ActionButton>
+      <ActionButton action={() => declineWeather(tripId, wkey)} className="btn small" keepOpen>Nicht nötig</ActionButton>
+    </div>
   );
 }

@@ -12,8 +12,8 @@ import { dropPackTasks, savePackTasks, syncPackTasks } from "@/lib/trip-task";
 import { COLOR_KEYS } from "@/lib/colors";
 import { addDays, isDate, nowIn } from "@/lib/dates";
 import { listPets } from "@/lib/pets";
-import { countItems, generate, isPhase, tripDays, tripState } from "@/lib/trip-core";
-import { findEvent, getTrip, insertItems, listBags, listGear, listTrips, listTripCategories, listTripTypes, planTripUpdate, refOf, travelersOf, tripInput, type TripDraft } from "@/lib/trips";
+import { countItems, generate, isPhase, isWeatherKey, tripDays, tripState } from "@/lib/trip-core";
+import { findEvent, getTrip, insertItems, listBags, listGear, listTrips, listTripCategories, listTripTypes, planTripUpdate, refOf, travelersOf, tripInput, weatherItems, type TripDraft } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
@@ -94,7 +94,9 @@ export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } |
   if (d.id) { const t = openTrip(ctx, d.id); if ("error" in t) return t; }
   const bags = listBags(fam);
   const emoji = str(fd, "emoji").slice(0, 8) || listTripTypes(fam).find((t) => d.typeIds.includes(t.id))?.emoji || "🧳";
-  const values = { title, emoji, fromDate: d.from, toDate: d.to, placeName: str(fd, "place").slice(0, 80) || null, typeIds: d.typeIds.join(","), bagIds: d.bagIds.join(",") };
+  const lat = Number(str(fd, "lat") || NaN), lon = Number(str(fd, "lon") || NaN), place = str(fd, "place").slice(0, 80) || null;
+  const spot = place && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : { lat: null, lon: null };
+  const values = { title, emoji, fromDate: d.from, toDate: d.to, placeName: place, ...spot, typeIds: d.typeIds.join(","), bagIds: d.bagIds.join(",") };
   const link = !d.id && str(fd, "link") ? findEvent(fam, str(fd, "link")) : null;
   if (!d.id && str(fd, "link") && !link) return fail("Der Termin wurde nicht gefunden. Bitte im Kalender noch einmal öffnen.");
   const linked = link ? { eventId: link.eventId, googleSourceId: link.google?.sourceId ?? null, googleEventId: link.google?.googleId ?? null } : {};
@@ -252,6 +254,30 @@ export async function buyTripItem(id: number): Promise<Result> {
   const who = item.userId ? ctx.people.find((p) => p.id === item.userId)?.name : item.petId ? db.select().from(pets).where(eq(pets.id, item.petId)).get()?.name : undefined;
   const listItemId = putOnShoppingList(ctx.family.id, item.name, [item.qty > 1 ? `${item.qty}×` : "", who ?? ""].filter(Boolean).join(" "));
   db.update(tripItems).set({ listItemId }).where(eq(tripItems.id, id)).run();
+  refresh();
+  return ok;
+}
+
+// ============ Wettervorschläge ============
+export async function addWeatherItems(tripId: number, key: string): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const trip = openTrip(ctx, tripId);
+  if ("error" in trip) return trip;
+  if (!isWeatherKey(key)) return fail("Unbekanntes Wetter.");
+  getDb().transaction((tx) => insertItems(tx, tripId, weatherItems(trip, ctx.people, key), listBags(ctx.family.id), parseIds(trip.bagIds), "weather"));
+  await syncPackTasks(ctx, tripId);
+  refresh();
+  return ok;
+}
+
+export async function declineWeather(tripId: number, key: string): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const trip = openTrip(ctx, tripId);
+  if ("error" in trip) return trip;
+  if (!isWeatherKey(key)) return fail("Unbekanntes Wetter.");
+  getDb().update(trips).set({ weatherOff: [...new Set([...trip.weatherOff.split(",").filter(Boolean), key])].join(",") }).where(eq(trips.id, tripId)).run();
   refresh();
   return ok;
 }

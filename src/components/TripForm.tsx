@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { findPlaces } from "@/app/actions";
 import { deleteTrip, previewTrip, saveTrip, type TripPreview } from "@/app/trip-actions";
 import { ActionButton } from "./ActionForm";
 import { Avatar } from "./Avatar";
@@ -14,9 +15,34 @@ import type { Person } from "@/lib/types";
 
 export type BagOpt = { id: number; name: string; emoji: string | null; userId: number | null };
 export type TripFormOpts = { types: Meta[]; bags: BagOpt[]; people: Person[]; pets: Person[]; today: string; hasGear: boolean };
-export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[]; link?: string; task?: { userIds: number[]; date: string; points: number } };
+export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; lat?: number | null; lon?: number | null; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[]; link?: string; task?: { userIds: number[]; date: string; points: number } };
 
 const names = (l: string[]) => { const u = [...new Set(l)]; return u.slice(0, 6).join(", ") + (u.length > 6 ? ` und ${u.length - 6} weitere` : ""); };
+
+/** Ziel: freier Text, für Wettervorschläge einmal suchen und auswählen. */
+function PlaceField({ place, lat, lon }: { place: string; lat: number | null; lon: number | null }) {
+  const [q, setQ] = useState(place);
+  const [spot, setSpot] = useState(lat !== null && lon !== null ? { lat, lon } : null);
+  const [found, setFound] = useState<{ name: string; detail: string; lat: number; lon: number }[]>([]);
+  const [msg, setMsg] = useState("");
+  const [busy, start] = useTransition();
+  const search = () => start(async () => {
+    setMsg("");
+    const r = await findPlaces(q);
+    if ("error" in r) { setMsg(r.error); setFound([]); } else { setFound(r.places); if (!r.places.length) setMsg("Nichts gefunden. Oft hilft nur der Ortsname."); }
+  });
+  return (
+    <Field label="Ziel (optional)" as="div" hint={spot ? "🌦️ Wettervorschläge erscheinen, sobald die Vorhersage bis zur Reise reicht." : "Für Wettervorschläge auf „Suchen“ tippen und den Ort auswählen. Abgefragt werden nur die Koordinaten."}>
+      <div className="placerow">
+        <input name="place" maxLength={80} value={q} autoComplete="off" aria-label="Ziel" onChange={(e) => { setQ(e.target.value); setSpot(null); }} onKeyDown={(e) => { if (e.key === "Enter" && q.trim()) { e.preventDefault(); search(); } }} />
+        <button type="button" className="btn" disabled={busy || !q.trim()} onClick={search}>{spot ? "✓" : "Suchen"}</button>
+      </div>
+      <input type="hidden" name="lat" value={spot?.lat ?? ""} /><input type="hidden" name="lon" value={spot?.lon ?? ""} />
+      {found.length > 0 && <div className="chips">{found.map((p, i) => <button type="button" className="opt" key={i} onClick={() => { setQ(p.name); setSpot({ lat: p.lat, lon: p.lon }); setFound([]); }}>{p.name}{p.detail ? `, ${p.detail}` : ""}</button>)}</div>}
+      {msg && <small className="form-error">{msg}</small>}
+    </Field>
+  );
+}
 
 /** Reise anlegen oder ändern, mit Vorschau dessen, was herauskommt. */
 export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripFormOpts; note?: string }) {
@@ -81,7 +107,7 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
         <Field label="Von"><input type="date" name="from" required value={from} onChange={(e) => { setFrom(e.target.value); if (!to || to < e.target.value) setTo(e.target.value); }} /></Field>
         <Field label="Bis"><input type="date" name="to" required min={from || undefined} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
-      <Field label="Ziel (optional)"><input name="place" maxLength={80} defaultValue={trip.place} autoComplete="off" /></Field>
+      <PlaceField place={trip.place} lat={trip.lat ?? null} lon={trip.lon ?? null} />
       <Field label="Art der Reise" as="div" hint={opts.types.length ? "Mehrere möglich. Die Grundausstattung ist immer dabei." : "Noch keine Reisearten. Sie werden unter „Vorlagen“ angelegt."}>
         <Chips name="typeId" multi options={opts.types.map((t) => ({ value: t.id, label: `${t.emoji ?? ""} ${t.name}`.trim() }))} value={trip.typeIds} />
       </Field>

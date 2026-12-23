@@ -5,7 +5,7 @@ import { parseIds } from "./backlog";
 import { addDays } from "./dates";
 import type { CalItem } from "./cal";
 import { listPets } from "./pets";
-import { ageGroup, countdownText, COUNTDOWN_DAYS, generate, isGroup, itemKey, normName, planUpdate, type Count, type GearRule, type GenItem, type TripForReminder, type TripInput, type TripUpdate } from "./trip-core";
+import { ageGroup, countdownText, COUNTDOWN_DAYS, generate, isGroup, itemKey, normName, planUpdate, type Count, type GearRule, type GenItem, type TripForReminder, type TripInput, type TripUpdate, type WeatherKey } from "./trip-core";
 import { SEED_CATEGORIES, SEED_GEAR, SEED_TYPES } from "./trip-seed";
 
 export type Db = ReturnType<typeof getDb>;
@@ -209,4 +209,10 @@ export function tripsForReminder(familyId: number, today: string, dayOf: (ms: nu
     const open = itemsOf(t.id).filter((i) => !i.checkedAt), of = (p: string) => open.filter((i) => i.phase === p);
     return { id: t.id, title: t.title, emoji: t.emoji, from: t.fromDate, createdToday: dayOf(t.createdAt) === today, openBefore: of("before").map((i) => i.name), openPack: of("pack").length, openLast: of("last").length };
   });
+}
+
+/** Was fehlt bei diesem Wetter noch auf der Liste? Von Hand Entferntes wird nicht wieder vorgeschlagen. */
+export function weatherItems(trip: Trip, people: User[], key: WeatherKey, gear = listGear(trip.familyId)): GenItem[] {
+  const have = new Set(getDb().select().from(tripItems).where(eq(tripItems.tripId, trip.id)).all().map(itemKey));
+  return generate(gear, tripInput(trip.familyId, people, draftOf(trip, travelersOf([trip.id]).get(trip.id)!)), key).filter((i) => !have.has(itemKey(i)));
 }

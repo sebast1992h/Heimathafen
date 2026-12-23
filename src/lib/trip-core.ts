@@ -1,5 +1,5 @@
 // Regeln für Packlisten (ohne Datenbank, gut testbar).
-import { dayIndex, fmtDM } from "./dates";
+import { dayIndex, dowLabel, fmtDM } from "./dates";
 
 /** So heißt das Ganze in der Oberfläche. */
 export const TRIP = { one: "Packliste", many: "Packlisten", emoji: "🧳" } as const;
@@ -162,6 +162,26 @@ export function tripState(t: { toDate: string; reviewedAt: number | null; archiv
   if (t.archivedAt) return "archive";
   if (today <= t.toDate) return "planned";
   return t.reviewedAt || dayIndex(today) - dayIndex(t.toDate) > REVIEW_DAYS ? "archive" : "review";
+}
+
+// ---- Wetter am Reiseziel ----
+export type WeatherDay = { date: string; max: number; min: number; rain: number; code: number };
+const isSnow = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;
+const isRain = (c: number) => (c >= 61 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+/** An welchen Tagen trifft welches Wetter zu? Schwellen wie beim Kleidungshinweis: Regenrisiko ab 50 %, bis 10° kalt, über 24° heiß. */
+export function weatherNeeds(days: WeatherDay[]): { key: WeatherKey; days: WeatherDay[] }[] {
+  const tests: Record<WeatherKey, (d: WeatherDay) => boolean> = {
+    rain: (d) => !isSnow(d.code) && (d.rain >= 50 || isRain(d.code)), cold: (d) => d.max <= 10, hot: (d) => d.max > 24, snow: (d) => isSnow(d.code),
+  };
+  return WEATHERS.map((w) => ({ key: w.key, days: days.filter(tests[w.key]) })).filter((x) => x.days.length > 0);
+}
+/** "Regen am Do und Fr (bis 70 %)", ab vier Tagen "Regen an 5 Tagen …" */
+export function weatherText(n: { key: WeatherKey; days: WeatherDay[] }): string {
+  const label = WEATHERS.find((w) => w.key === n.key)!.label, names = n.days.map((d) => `${dowLabel(d.date)} ${fmtDM(d.date)}`);
+  const when = names.length > 3 ? `an ${names.length} Tagen` : `am ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} und ${names.at(-1)}`}`;
+  const risk = Math.max(...n.days.map((d) => d.rain));
+  const info = n.key === "rain" ? (risk >= 50 ? ` (Risiko bis ${risk} %)` : "") : n.key === "hot" ? ` (bis ${Math.max(...n.days.map((d) => d.max))}°)` : ` (nachts bis ${Math.min(...n.days.map((d) => d.min))}°)`;
+  return `${label} ${when}${info}`;
 }
 
 // ---- Erinnerungen an die Eltern ----
