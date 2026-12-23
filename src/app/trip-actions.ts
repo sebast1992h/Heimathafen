@@ -6,7 +6,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { tripCategories, tripGear, tripGearTypes, tripItems, tripTypes } from "@/db/schema";
 import { getContext } from "@/lib/auth";
-import { isGroup, isPhase, isScope, isWeatherKey } from "@/lib/trip-core";
+import { isGroup, isPhase, isScope, isWeatherKey, normName } from "@/lib/trip-core";
+import { parseOldData, planImport, suggestPerson, suggestTarget, type ExistingGear, type Mapping, type OldItem, type OldRef } from "@/lib/trip-import";
 import { SPECIES } from "@/lib/pet-core";
 import { applySeed, listTripCategories, listTripTypes, nextSort, ownGearIds } from "@/lib/trips";
 import type { Result } from "@/lib/types";
@@ -164,4 +165,80 @@ export async function deleteTripMeta(kind: Kind, id: number): Promise<Result> {
   });
   refresh();
   return ok;
+}
+
+// ============ Import aus SmartFamilyChecklist ============
+export type ImportPreview = {
+  total: number;
+  types: (OldRef & { to: number })[]; cats: (OldRef & { to: number })[]; persons: (OldRef & { to: number | null })[];
+  items: OldItem[]; existing: ExistingGear[];
+};
+const tooBig = (s: unknown) => typeof s !== "string" || s.length > 4_000_000;
+const existingGear = (fam: number): ExistingGear[] => getDb().select({ id: tripGear.id, name: tripGear.name, sourceKey: tripGear.sourceKey }).from(tripGear).where(eq(tripGear.familyId, fam)).all();
+
+/** Datei prüfen und Zuordnung vorschlagen. Es wird noch nichts gespeichert. */
+export async function readImport(raw: string): Promise<{ preview: ImportPreview } | { error: string }> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (tooBig(raw)) return fail("Die Datei ist zu groß.");
+  const r = parseOldData(raw);
+  if ("error" in r) return r;
+  const { items, types, cats, persons } = r.data, fam = ctx.family.id;
+  const haveTypes = listTripTypes(fam), haveCats = listTripCategories(fam);
+  return {
+    preview: {
+      total: items.length, items, existing: existingGear(fam),
+      types: types.map((t) => ({ ...t, to: suggestTarget(t, haveTypes) })), cats: cats.map((c) => ({ ...c, to: suggestTarget(c, haveCats) })),
+      persons: persons.map((p) => ({ ...p, to: suggestPerson(p, ctx.people) })),
+    },
+  };
+}
+
+/** Übernimmt alles in einem Schritt oder gar nicht. */
+export async function runImport(raw: string, map: Mapping, replace: boolean): Promise<{ ok: true; added: number } | { error: string }> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  if (tooBig(raw)) return fail("Die Datei ist zu groß.");
+  const r = parseOldData(raw);
+  if ("error" in r) return r;
+  const { data } = r, fam = ctx.family.id;
+  const types = listTripTypes(fam), cats = listTripCategories(fam);
+  for (const p of data.persons) {
+    const to = map?.persons?.[p.id];
+    if (to !== 0 && !ctx.people.some((x) => x.id === to)) return fail(`Bitte für „${p.name}“ eine Person wählen.`);
+  }
+  const bad = (refs: OldRef[], m: Record<number, number> | undefined, rows: { id: number }[]) => refs.some((x) => m?.[x.id] !== 0 && !rows.some((t) => t.id === m?.[x.id]));
+  if (bad(data.types, map?.types, types) || bad(data.cats, map?.cats, cats)) return fail("Die Zuordnung passt nicht mehr. Bitte die Datei noch einmal wählen.");
+  const plan = planImport(data, map, existingGear(fam), replace);
+  getDb().transaction((tx) => {
+    // Nur anlegen, was gebraucht wird; gleicher Name wird nie doppelt angelegt
+    const resolver = (table: typeof tripTypes | typeof tripCategories, rows: { id: number; name: string; sortOrder: number }[], refs: OldRef[], m: Record<number, number>) => {
+      const made = new Map<number, number>();
+      let sort = nextSort(rows);
+      return (oldId: number) => {
+        if (m[oldId]) return m[oldId];
+        const hit = made.get(oldId);
+        if (hit) return hit;
+        const name = refs.find((x) => x.id === oldId)!.name;
+        const id = rows.find((x) => normName(x.name) === normName(name))?.id
+          ?? tx.insert(table).values({ familyId: fam, name, emoji: null, sortOrder: sort++, sourceKey: `sfc:${oldId}` }).returning().get().id;
+        made.set(oldId, id);
+        return id;
+      };
+    };
+    const typeOf = resolver(tripTypes, types, data.types, map.types), catOf = resolver(tripCategories, cats, data.cats, map.cats);
+    if (plan.remove.length) {
+      tx.delete(tripGearTypes).where(inArray(tripGearTypes.gearId, plan.remove)).run();
+      tx.delete(tripGear).where(inArray(tripGear.id, plan.remove)).run();
+    }
+    for (const it of plan.insert) {
+      const id = tx.insert(tripGear).values({
+        familyId: fam, name: it.name, categoryId: it.catId === null ? null : catOf(it.catId), scope: it.personIds.length ? "each" : "once", userIds: it.userIds.join(","),
+        amount: Math.round(it.factor * 100) / 100 || 1, perDay: it.perDay, always: !it.typeIds.length, sourceKey: `sfc:${it.id}`,
+      }).returning().get().id;
+      for (const typeId of new Set(it.typeIds.map(typeOf))) tx.insert(tripGearTypes).values({ gearId: id, typeId }).run();
+    }
+  });
+  refresh();
+  return { ok: true, added: plan.insert.length };
 }

@@ -616,3 +616,11 @@ a.btn { text-decoration: none; }
   .gearlist { padding-bottom: .5rem; }
   .metarow { flex-wrap: nowrap; }
 }
+
+/* Packlisten: Import */
+.importhow { margin: 0 0 1rem; padding-left: 1.3rem; display: grid; gap: .5rem; line-height: 1.4; }
+.importhow code { background: var(--side); border-radius: .4rem; padding: .1rem .4rem; user-select: all; word-break: break-all; }
+.importmap { border: 0; padding: 0; margin: 0 0 .9rem; display: grid; gap: .35rem; }
+.importmap label { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr); gap: .6rem; align-items: center; font-weight: 700; }
+.importmap select { padding: .4rem .7rem; }
+.importmap select.todo { border-color: var(--today); }
