@@ -348,7 +348,8 @@ export async function saveChore(fd: FormData): Promise<Result> {
   if (id) {
     const cur = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).get();
     if (cur?.backlog) return fail("Diese Aufgabe liegt im Backlog und wird dort bearbeitet.");
-    db.update(chores).set(values).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
+    const moved = cur && cur.onceDate !== values.onceDate;
+    db.update(chores).set({ ...values, ...(moved ? { overdueSince: null } : {}) }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
   } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: once ? onceDate : nowIn(ctx.tz).date }).run();
   refresh();
   return ok;
@@ -424,7 +425,7 @@ export async function assignBacklog(ids: number[], date: string, personId: numbe
   const tod = timeOfDay === "morning" || timeOfDay === "day" || timeOfDay === "evening" ? timeOfDay : undefined;
   db.transaction((tx) => {
     for (const c of rows)
-      tx.update(chores).set({ backlog: false, onceDate: date, startsOn: date, assigneeId: personId, candidateIds: "", ...(tod ? { timeOfDay: tod } : {}) })
+      tx.update(chores).set({ backlog: false, onceDate: date, overdueSince: null, startsOn: date, assigneeId: personId, candidateIds: "", ...(tod ? { timeOfDay: tod } : {}) })
         .where(eq(chores.id, c.id)).run();
   });
   refresh();
@@ -439,7 +440,7 @@ export async function returnToBacklog(id: number): Promise<Result> {
   const c = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id), eq(chores.active, true))).get();
   if (!c || !c.onceDate || c.backlog) return fail("Nur einmalige Aufgaben mit Tag können zurück ins Backlog.");
   if (db.select().from(choreCompletions).where(eq(choreCompletions.choreId, id)).get()) return fail("Die Aufgabe wurde schon erledigt.");
-  db.update(chores).set({ backlog: true, onceDate: null, assigneeId: null, candidateIds: c.assigneeId ? String(c.assigneeId) : "", sortOrder: nextBacklogOrder(ctx.family.id) }).where(eq(chores.id, id)).run();
+  db.update(chores).set({ backlog: true, onceDate: null, overdueSince: null, assigneeId: null, candidateIds: c.assigneeId ? String(c.assigneeId) : "", sortOrder: nextBacklogOrder(ctx.family.id) }).where(eq(chores.id, id)).run();
   refresh();
   return ok;
 }

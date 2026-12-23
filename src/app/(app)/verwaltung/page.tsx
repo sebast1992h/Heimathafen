@@ -1,3 +1,4 @@
+import { ApiSection } from "@/components/ApiSection";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -80,6 +81,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
             <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />
             <BringSection ctx={ctx} />
             <MealieSection ctx={ctx} />
+            <ApiSection tz={ctx.tz} />
           </>
         )}
         {tab === "geraet" && <DevicePanel ctx={ctx} />}
@@ -100,7 +102,7 @@ function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; peo
         {shown.map((c) => (
           <div className="row-item" key={c.id}>
             <span>{c.emoji} {c.title}</span>
-            <small className="hint">{who(c.assigneeId)}, {repeatLabel(c.days, c.onceDate)}, +{c.points}{c.needsApproval ? ", mit Freigabe" : ""}</small>
+            <small className="hint">{who(c.assigneeId)}, {repeatLabel(c.days, c.onceDate, c.overdueSince)}, +{c.points}{c.needsApproval ? ", mit Freigabe" : ""}</small>
             {ctx.canEdit && (
               <span style={{ marginLeft: "auto" }}>
                 <ModalButton label="Bearbeiten" title={c.title} className="btn small"><ChoreForm people={people} chore={c} today={today} /></ModalButton>

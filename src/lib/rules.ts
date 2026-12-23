@@ -58,7 +58,8 @@ export function layoutDay<T extends { s: number; e: number }>(items: T[]) {
   return out;
 }
 
-export function repeatLabel(days: string, onceDate?: string | null): string {
+export function repeatLabel(days: string, onceDate?: string | null, overdueSince?: string | null): string {
+  if (onceDate && overdueSince) return `⏰ Überfällig seit ${overdueSince.slice(8)}.${overdueSince.slice(5, 7)}.`;
   if (onceDate) return `Einmalig am ${onceDate.slice(8)}.${onceDate.slice(5, 7)}.`;
   if (days === "") return "Täglich";
   const names = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
