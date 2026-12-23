@@ -9,18 +9,20 @@ export function createApiToken(familyId: number): string {
   setSetting("api_token_hash", sha(token));
   setSetting("api_token_family", String(familyId));
   setSetting("api_token_read", "1"); // ältere Schlüssel durften nur Aufgaben anlegen und bleiben dabei
+  setSetting("api_token_check", "1");
   setSetting("api_token_created", String(Date.now()));
   deleteSetting("api_token_used");
   return token;
 }
 export function revokeApiToken() {
-  for (const k of ["api_token_hash", "api_token_family", "api_token_created", "api_token_used", "api_token_read"]) deleteSetting(k);
+  for (const k of ["api_token_hash", "api_token_family", "api_token_created", "api_token_used", "api_token_read", "api_token_check"]) deleteSetting(k);
 }
-export function apiTokenInfo(): { created: number; used: number | null; read: boolean } | null {
+export function apiTokenInfo(): { created: number; used: number | null; read: boolean; check: boolean } | null {
   if (!getSetting("api_token_hash")) return null;
-  return { created: Number(getSetting("api_token_created")), used: Number(getSetting("api_token_used")) || null, read: tokenCanRead() };
+  return { created: Number(getSetting("api_token_created")), used: Number(getSetting("api_token_used")) || null, read: tokenCanRead(), check: tokenCanCheck() };
 }
 export const tokenCanRead = () => getSetting("api_token_read") === "1";
+export const tokenCanCheck = () => getSetting("api_token_check") === "1";
 /** Familie zum Schlüssel im Kopf „Authorization: Bearer …“ oder null. */
 export function familyForToken(header: string | null): number | null {
   const token = /^Bearer\s+(\S+)$/i.exec(header ?? "")?.[1];

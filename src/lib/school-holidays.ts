@@ -1,3 +1,4 @@
+import { auditOff } from "./audit-context";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { schoolHolidays } from "@/db/schema";
@@ -26,7 +27,11 @@ export function parseSchoolHolidays(j: unknown): Parsed[] {
 }
 
 /** Lädt die Ferien eines Bundeslands (letzte 2 Monate bis etwa 2,5 Jahre voraus) und ersetzt die gespeicherten. */
-export async function syncSchoolHolidays(state: string, today: string): Promise<number> {
+export function syncSchoolHolidays(state: string, today: string): Promise<number> {
+  return auditOff(() => runHolidays(state, today));
+}
+
+async function runHolidays(state: string, today: string): Promise<number> {
   if (!isState(state)) throw new Error("Unbekanntes Bundesland.");
   const from = addDays(today, -60), to = addDays(today, 900); // die Schnittstelle erlaubt höchstens 1095 Tage
   const url = `${BASE()}/SchoolHolidays?countryIsoCode=DE&subdivisionCode=DE-${state}&languageIsoCode=DE&validFrom=${from}&validTo=${to}`;

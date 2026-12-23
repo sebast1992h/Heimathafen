@@ -38,6 +38,7 @@ Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede 
 | <img src="docs/screenshots/handy-kalender.png" alt="Kalender auf dem Handy" width="250"> | <img src="docs/screenshots/handy-aufgaben.png" alt="Aufgaben auf dem Handy" width="250"> | <img src="docs/screenshots/handy-einkauf.png" alt="Einkaufsliste auf dem Handy" width="250"> |
 
 ### Außerdem
+- **Verlauf**: Eltern sehen, wer was geändert hat, und nehmen es zurück
 - **Stundenplan**, Feiertage und Schulferien
 - **Haustiere** mit Pflege, Medikamenten, Gesundheit und Tiersitter-Seite
 - **Fotorahmen** und Ruhemodus für das Wanddisplay

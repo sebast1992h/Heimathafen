@@ -265,3 +265,17 @@ Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Ki
 - **„+N“:** Überlappen mehr Termine als nebeneinander passen (Woche 2, Tag 4), zeigt „+N“ eine Liste der übrigen. Das gilt auch für ganztägige Einträge.
 - **Stundenplan** (eigener Bereich, manuell je Person): Fach, Wochentage, Zeit, Raum, Notiz. Eltern legen an und ändern, alle sehen. Mehrere Wochentage lassen sich auf einmal anlegen.
 - **Listen:** Sortierung je Liste „Neueste zuerst“, „A–Z“ oder „Eigene Reihenfolge“ (Ziehen am Griff ⠿). **Versteckte Liste** (🎁): nur Eltern sehen sie, Kinder weder in der Liste noch per Link, und am Wanddisplay nur nach PIN.
+
+## Verlauf und Rückgängig
+
+Unter **Verwaltung → Verlauf** sehen Eltern, wer wann was geändert hat, und nehmen einzelne Aktivitäten zurück. Kinder und das gesperrte Wanddisplay sehen den Verlauf nicht.
+
+- Gefiltert wird nach Person, Bereich und Zeitraum. Kleinigkeiten wie Häkchen auf Listen sind ausgeblendet, bis du sie dazuschaltest.
+- **Rückgängig** fragt nach und steht selbst wieder im Verlauf.
+- Wurde etwas inzwischen erneut geändert, bricht das Zurücknehmen ab und nennt die spätere Aktivität. Diese zuerst zurücknehmen.
+- Schätze werden per Gegenbuchung zurückgenommen. Sind sie schon eingelöst, fragt Heimathafen vorher.
+- Gelöschte Fotos und Dokumente bleiben bis zum Ablauf der Aufbewahrung erhalten.
+
+Nicht zurücknehmen lassen sich Google-Termine, Listen mit Bring!, Verbindungen und Zugangsschlüssel, Sicherungen sowie Passwörter und PINs. Ein zurückgeholtes Profil, das neu angelegt wurde, braucht ein neues Passwort. Gesendete Benachrichtigungen bleiben gesendet.
+
+Der Verlauf bleibt 90 Tage (einstellbar: 30 Tage oder 1 Jahr) und steckt auch in den Sicherungen. Leeren darf ihn nur der Admin. Er beginnt mit dem Update, frühere Änderungen fehlen.

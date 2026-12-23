@@ -1,5 +1,6 @@
 "use server";
 
+import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -23,7 +24,7 @@ async function needEdit() {
 }
 const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 
-export async function saveExpedition(fd: FormData): Promise<Result> {
+export const saveExpedition = audited("saveExpedition", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const title = str(fd, "title").slice(0, 80);
@@ -38,19 +39,19 @@ export async function saveExpedition(fd: FormData): Promise<Result> {
   } else getDb().insert(expeditions).values({ ...values, familyId: ctx.family.id }).run();
   refresh();
   return ok;
-}
+});
 
-export async function archiveExpedition(id: number, archived: boolean): Promise<Result> {
+export const archiveExpedition = audited("archiveExpedition", async (id: number, archived: boolean): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (!getExpedition(ctx.family.id, id)) return fail("Nicht gefunden.");
   getDb().update(expeditions).set({ active: !archived }).where(eq(expeditions.id, id)).run();
   refresh();
   return ok;
-}
+});
 
 /** Löschen: die Aufgaben bleiben erhalten und gehören danach zu keiner Expedition mehr. */
-export async function deleteExpedition(id: number): Promise<Result> {
+export const deleteExpedition = audited("deleteExpedition", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (!getExpedition(ctx.family.id, id)) return fail("Nicht gefunden.");
@@ -60,4 +61,4 @@ export async function deleteExpedition(id: number): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});

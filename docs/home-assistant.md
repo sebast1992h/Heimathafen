@@ -4,13 +4,14 @@
 
 - [Home Assistant: Aufgaben anlegen](#home-assistant-aufgaben-anlegen)
 - [Home Assistant: Tagesüberblick lesen](#home-assistant-tagesüberblick-lesen)
+- [Home Assistant: Aufgaben abhaken](#home-assistant-aufgaben-abhaken)
 - [Google-Kalender anbinden](#google-kalender-anbinden)
 
 ## Home Assistant: Aufgaben anlegen
 
 Home Assistant (oder jedes andere Programm) kann eine einmalige Aufgabe für heute anlegen, etwa „Wäsche aufhängen“, wenn die Waschmaschine fertig ist.
 
-1. Unter **Verwaltung → Verbindungen → Home Assistant** auf **Schlüssel erzeugen** tippen und den Schlüssel kopieren. Er wird nur einmal angezeigt. Er darf Aufgaben anlegen und den Tagesüberblick lesen (siehe unten), sonst nichts, und lässt sich jederzeit widerrufen.
+1. Unter **Verwaltung → Verbindungen → Home Assistant** auf **Schlüssel erzeugen** tippen und den Schlüssel kopieren. Er wird nur einmal angezeigt. Er darf Aufgaben anlegen und abhaken und den Tagesüberblick lesen (siehe unten), sonst nichts, und lässt sich jederzeit widerrufen.
 2. In Home Assistant in `secrets.yaml` eintragen: `heimathafen_token: "Bearer hh_…"`
 3. In `configuration.yaml` ergänzen (Adresse anpassen) und Home Assistant neu starten:
 
@@ -123,6 +124,58 @@ Die Antwort enthält außerdem:
 | `ansage` | fertiger Text zum Vorlesen |
 
 `alles_erledigt` ist erst wahr, wenn alle Aufgaben des Tages freigegeben sind. Ohne eigene Aufgaben ist es falsch.
+
+## Home Assistant: Aufgaben abhaken
+
+Ein NFC-Sticker am Futternapf oder ein Sensor kann eine Aufgabe von heute als erledigt melden. Das wirkt wie das Antippen durch ein Kind: Aufgaben mit Freigabe warten auf die Eltern, Schätze gibt es erst danach.
+
+Dafür braucht es einen Schlüssel, der nach dieser Funktion erzeugt wurde (sonst **Neuer Schlüssel** tippen und `secrets.yaml` anpassen). Wer den Schlüssel hat, kann auch Aufgaben ohne Freigabe abhaken und damit Schätze gutschreiben.
+
+In `configuration.yaml` unter `rest_command:` ergänzen und Home Assistant neu starten:
+
+```yaml
+  heimathafen_erledigt:
+    url: "http://192.168.1.20:3010/api/v1/erledigt"
+    method: post
+    headers:
+      authorization: !secret heimathafen_token
+    content_type: "application/json"
+    payload: >-
+      {"titel": {{ titel | to_json }},
+       "person": {{ person | default("") | to_json }},
+       "tageszeit": {{ tageszeit | default("") | to_json }}}
+```
+
+Beispiel mit NFC-Sticker (den Sticker vorher in der Home-Assistant-App unter **Einstellungen → Tags** beschreiben):
+
+```yaml
+automation:
+  - alias: "Sticker am Futternapf"
+    triggers:
+      - trigger: tag
+        tag_id: "DEINE-TAG-ID"
+    actions:
+      - action: rest_command.heimathafen_erledigt
+        data:
+          titel: "Balu füttern"
+```
+
+Für einen Sensor nur den Auslöser tauschen, zum Beispiel:
+
+```yaml
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.muellraum_tuer
+        to: "on"
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `titel` | Name der Aufgabe wie in Heimathafen (Pflicht) |
+| `person` | wer es war; nötig, wenn mehrere Personen diese Aufgabe haben. Bei allgemeinen Aufgaben bekommt diese Person die Schätze |
+| `tageszeit` | `morgens`, `tagsueber`, `abends`; nötig, wenn es die Aufgabe mehrmals am Tag gibt |
+
+Erneutes Melden ändert nichts, und zurücknehmen lässt sich über die Schnittstelle nichts. Antworten: `200` gemeldet oder schon erledigt, `404` heute keine solche Aufgabe, `409` nicht eindeutig (oder Packlisten-Aufgabe), `400` Angaben falsch, `401` Schlüssel ungültig, `403` Schlüssel darf nicht abhaken.
 
 ## Google-Kalender anbinden
 

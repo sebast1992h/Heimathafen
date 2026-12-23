@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { getDb } from "@/db";
 import { googleAccounts } from "@/db/schema";
+import { note } from "@/lib/audit";
 import { getContext } from "@/lib/auth";
 import { CAL_SCOPE, emailFromIdToken, exchangeCode, refreshCalendarList } from "@/lib/google";
 import { encrypt } from "@/lib/secret";
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
     } else {
       id = db.insert(googleAccounts).values({ familyId: ctx.family.id, ownerUserId: ctx.user.id, email, refreshTokenEnc: encrypt(t.refresh_token), scope: t.scope ?? null }).returning().get().id;
     }
+    await note("connectGoogle", ctx.family.id, ctx.user.id);
     await refreshCalendarList(id);
     return go("google=ok");
   } catch (e) {

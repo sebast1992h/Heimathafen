@@ -1,5 +1,7 @@
 "use server";
 
+import { audited } from "@/lib/audit";
+import { auditOff } from "@/lib/audit-context";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -90,7 +92,7 @@ async function savedDetails(familyId: number, id: number, live: boolean): Promis
   if (live && r.source === "mealie" && r.mealieSlug && cfg) {
     try { // Zutaten frisch aus Mealie holen, falls sie dort geändert wurden
       const m = await mealieRecipe(cfg, r.mealieSlug, r.mealieId ?? undefined);
-      db.update(recipes).set({ ingredientsJson: JSON.stringify(m.ingredients) }).where(eq(recipes.id, id)).run();
+      auditOff(() => db.update(recipes).set({ ingredientsJson: JSON.stringify(m.ingredients) }).where(eq(recipes.id, id)).run());
       return toPrepared({ ...r, ingredientsJson: JSON.stringify(m.ingredients) });
     } catch (e) { // Zwischenspeicher verwenden
       const cached = toPrepared(r);
@@ -172,11 +174,11 @@ async function prepareInner(input: PrepareInput): Promise<Prepared | { error: st
   return fail("Unbekannte Auswahl.");
 }
 
-export async function pickerPrepare(input: PrepareInput): Promise<Prepared | { error: string }> {
+export const pickerPrepare = audited("pickerPrepare", async (input: PrepareInput): Promise<Prepared | { error: string }> => {
   const r = await prepareInner(input);
   if (!("error" in r) && input.kind !== "leftover") refresh(); // neu angelegte Rezepte sofort in der Rezeptliste zeigen
   return r;
-}
+});
 
 export async function recipeDetails(recipeId: number): Promise<Prepared | { error: string }> {
   const ctx = await needLogin();
@@ -213,7 +215,7 @@ function visibleList(ctx: { family: { id: number }; canEdit: boolean }, listId: 
   return l && (!l.hidden || ctx.canEdit) ? l : undefined;
 }
 
-export async function addIngredientsToList(recipeId: number, listId: number, indexes: number[]): Promise<{ ok: true; added: number; skipped: number } | { error: string }> {
+export const addIngredientsToList = audited("addIngredientsToList", async (recipeId: number, listId: number, indexes: number[]): Promise<{ ok: true; added: number; skipped: number } | { error: string }> => {
   const ctx = await needLogin();
   const db = getDb();
   if (!visibleList(ctx, listId)) return fail("Liste nicht gefunden.");
@@ -222,12 +224,12 @@ export async function addIngredientsToList(recipeId: number, listId: number, ind
   const res = pushIngredients(ctx.family.id, listId, pick(parse(r.ingredientsJson), indexes));
   refresh();
   return { ok: true, ...res };
-}
+});
 
-export async function saveMeal(input: {
+export const saveMeal = audited("saveMeal", async (input: {
   date: string; slot: string; recipeId: number | null; leftover: boolean; addToList: boolean; listId: number | null; indexes: number[];
   course?: string; mealId?: number; // mealId: dieses Gericht ersetzen, sonst kommt ein Gericht dazu
-}): Promise<{ ok: true; added: number; skipped: number } | { error: string }> {
+}): Promise<{ ok: true; added: number; skipped: number } | { error: string }> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -252,16 +254,16 @@ export async function saveMeal(input: {
   }
   refresh();
   return { ok: true, ...res };
-}
+});
 
 const SLOT_KEYS = ["breakfast", "lunch", "dinner"] as const;
 type SlotKey = (typeof SLOT_KEYS)[number];
 const isSlot = (s: unknown): s is SlotKey => SLOT_KEYS.includes(s as SlotKey);
 
 /** Einzelne Mahlzeit, ganzen Tag oder ganze Woche kopieren. Belegte Ziele werden übersprungen, außer overwrite ist gesetzt. */
-export async function copyMeals(input: {
+export const copyMeals = audited("copyMeals", async (input: {
   mode: "meal" | "day" | "week"; fromDate: string; fromSlot?: string; toDate: string; toSlot?: string; overwrite: boolean;
-}): Promise<{ ok: true; copied: number; skipped: number; replaced: number } | { error: string }> {
+}): Promise<{ ok: true; copied: number; skipped: number; replaced: number } | { error: string }> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb(), fam = ctx.family.id;
@@ -300,25 +302,25 @@ export async function copyMeals(input: {
   });
   refresh();
   return { ok: true, copied: plan.copied, skipped: plan.skipped, replaced: plan.replaced };
-}
+});
 
-export async function setMealCourse(id: number, course: string): Promise<Result> {
+export const setMealCourse = audited("setMealCourse", async (id: number, course: string): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().update(mealPlan).set({ course: cleanCourse(course) }).where(and(eq(mealPlan.id, id), eq(mealPlan.familyId, ctx.family.id))).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteMeal(id: number): Promise<Result> {
+export const deleteMeal = audited("deleteMeal", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().delete(mealPlan).where(and(eq(mealPlan.id, id), eq(mealPlan.familyId, ctx.family.id))).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteRecipe(id: number): Promise<Result> {
+export const deleteRecipe = audited("deleteRecipe", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -328,9 +330,9 @@ export async function deleteRecipe(id: number): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
-export async function uploadRecipeImage(id: number, fd: FormData): Promise<Result> {
+export const uploadRecipeImage = audited("uploadRecipeImage", async (id: number, fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const file = fd.get("image");
@@ -344,9 +346,9 @@ export async function uploadRecipeImage(id: number, fd: FormData): Promise<Resul
   }
   refresh();
   return ok;
-}
+});
 
-export async function reloadRecipeImage(id: number): Promise<Result> {
+export const reloadRecipeImage = audited("reloadRecipeImage", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -371,10 +373,10 @@ export async function reloadRecipeImage(id: number): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
 // ---------- Mealie einrichten ----------
-export async function saveMealieSettings(fd: FormData): Promise<Result> {
+export const saveMealieSettings = audited("saveMealieSettings", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (ctx.user.role !== "admin") return fail("Das darf nur der Admin.");
@@ -394,13 +396,13 @@ export async function saveMealieSettings(fd: FormData): Promise<Result> {
   saveMealieConfig({ url, token, group }, version);
   refresh();
   return ok;
-}
+});
 
-export async function disconnectMealie(): Promise<Result> {
+export const disconnectMealie = audited("disconnectMealie", async (): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   clearMealieConfig();
   refresh();
   return ok;
-}
+});
 

@@ -620,3 +620,37 @@ export type TripGear = typeof tripGear.$inferSelect;
 export type TripBag = typeof tripBags.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
 export type TripItem = typeof tripItems.$inferSelect;
+
+// ---- Verlauf: wer hat was geändert, und wie sah es vorher aus ----
+export const auditActivity = sqliteTable(
+  "audit_activity",
+  {
+    id: pk(),
+    token: text("token").notNull().unique(), // verbindet die Zeilenänderungen mit der Aktivität
+    familyId: integer("family_id").notNull(),
+    at: integer("at").notNull(),
+    userId: integer("user_id"), // leer am Wanddisplay und über die Schnittstelle
+    source: text("source", { enum: ["phone", "display", "api"] }).notNull(),
+    action: text("action").notNull(), // Name der Aktion, Beschriftung steht in lib/audit-actions.ts
+    detail: text("detail").notNull().default(""), // z. B. Titel der Aufgabe, zum Zeitpunkt der Handlung
+    blocked: text("blocked"), // gesetzt = lässt sich nicht zurücknehmen, mit Grund
+    undoOf: integer("undo_of"), // diese Aktivität nimmt eine andere zurück
+    undoneAt: integer("undone_at"),
+    undoneBy: integer("undone_by"),
+  },
+  (t) => [index("audit_activity_family").on(t.familyId, t.at)],
+);
+
+export const auditChange = sqliteTable(
+  "audit_change",
+  {
+    id: pk(),
+    token: text("token").notNull(),
+    tbl: text("tbl").notNull(),
+    rowKey: text("row_key").notNull(), // JSON des Primärschlüssels
+    op: text("op", { enum: ["I", "U", "D"] }).notNull(),
+    before: text("before"),
+    after: text("after"),
+  },
+  (t) => [index("audit_change_token").on(t.token), index("audit_change_row").on(t.tbl, t.rowKey)],
+);

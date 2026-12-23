@@ -4,6 +4,7 @@ import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { absences, petHealth, petLogs, petMeds, pets, type Pet } from "@/db/schema";
 import { DATA_DIR } from "@/db";
+import { trashFile } from "./trash";
 import { medActiveOn, parseTimes, type Absence } from "./pet-core";
 
 export const listPets = (familyId: number, withArchived = false): Pet[] =>
@@ -23,7 +24,7 @@ export function writePetDoc(file: string, buf: Buffer) {
 }
 export function removePetDoc(file: string) {
   if (!/^[a-f0-9]{24}\.(jpg|png|webp|pdf)$/.test(file)) return;
-  try { fs.unlinkSync(/*turbopackIgnore: true*/ path.join(petDocDir(), file)); } catch { /* schon weg */ }
+  trashFile("pet-docs", file);
 }
 
 export type DoseState = { medId: number; petId: number; name: string; dose: string | null; time: string; given: boolean; byUserId: number | null; logId: number | null };

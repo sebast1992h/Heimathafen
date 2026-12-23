@@ -11,9 +11,9 @@ export function ApiSection({ tz }: { tz: string }) {
         <div className="row-item">
           <span>{info ? `Schlüssel aktiv seit ${when(info.created)}` : "Kein Zugangsschlüssel"}</span>
           <small className="hint">
-            {info ? (info.used ? `Zuletzt benutzt: ${when(info.used)}` : "Noch nicht benutzt.") : "Damit kann Home Assistant Aufgaben anlegen und den Tagesüberblick lesen."}
+            {info ? (info.used ? `Zuletzt benutzt: ${when(info.used)}` : "Noch nicht benutzt.") : "Damit kann Home Assistant Aufgaben anlegen und abhaken und den Tagesüberblick lesen."}
           </small>
-          {info && !info.read && <small className="hint">Dieser Schlüssel darf nur Aufgaben anlegen. Für den Tagesüberblick einen neuen erzeugen.</small>}
+          {info && !info.check && <small className="hint">Dieser Schlüssel darf nur {info.read ? "Aufgaben anlegen und lesen" : "Aufgaben anlegen"}. Für alles Weitere einen neuen erzeugen.</small>}
           <ApiTokenControls exists={!!info} />
         </div>
       </div>

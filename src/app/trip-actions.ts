@@ -1,5 +1,6 @@
 "use server";
 
+import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
@@ -83,7 +84,7 @@ export async function previewTrip(fd: FormData): Promise<{ preview: TripPreview 
   return { preview: { total: items.length, before: c("before"), pack: c("pack"), last: c("last"), copied, update } };
 }
 
-export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } | { error: string }> {
+export const saveTrip = audited("saveTrip", async (fd: FormData): Promise<{ ok: true; id: number } | { error: string }> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb(), fam = ctx.family.id, today = nowIn(ctx.tz).date;
@@ -138,9 +139,9 @@ export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } |
   await syncPackTasks(ctx, id);
   refresh();
   return { ok: true, id };
-}
+});
 
-export async function deleteTrip(id: number): Promise<Result> {
+export const deleteTrip = audited("deleteTrip", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (!getTrip(ctx.family.id, id)) return fail("Packliste nicht gefunden.");
@@ -152,12 +153,12 @@ export async function deleteTrip(id: number): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
 // ============ Rückblick und Archiv ============
 export type ReviewInput = { unused: number[]; drop: number[]; add: { name: string; scope: "once" | "each"; typeId: number }[] };
 /** Rückblick speichern (oder mit leeren Angaben überspringen), danach ist die Reise im Archiv. An den Vorlagen ändert sich nur, was in `drop` und `add` steht. */
-export async function reviewTrip(id: number, d: ReviewInput): Promise<Result> {
+export const reviewTrip = audited("reviewTrip", async (id: number, d: ReviewInput): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb(), fam = ctx.family.id, trip = getTrip(fam, id);
@@ -188,10 +189,10 @@ export async function reviewTrip(id: number, d: ReviewInput): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
 /** Von Hand ins Archiv (z. B. abgesagte Reise) oder zurück. */
-export async function archiveTrip(id: number, archived: boolean): Promise<Result> {
+export const archiveTrip = audited("archiveTrip", async (id: number, archived: boolean): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const trip = getTrip(ctx.family.id, id);
@@ -203,11 +204,11 @@ export async function archiveTrip(id: number, archived: boolean): Promise<Result
   });
   refresh();
   return ok;
-}
+});
 
 // ============ Einträge ============
 /** Abhaken darf jeder, auch am Display ohne PIN. Der gewünschte Stand kommt mit, damit zwei Geräte sich nicht gegenseitig umschalten. */
-export async function checkTripItem(id: number, checked: boolean): Promise<Result> {
+export const checkTripItem = audited("checkTripItem", async (id: number, checked: boolean): Promise<Result> => {
   const ctx = await needLogin();
   const r = openItem(ctx, id);
   if ("error" in r) return r;
@@ -215,7 +216,7 @@ export async function checkTripItem(id: number, checked: boolean): Promise<Resul
   await syncPackTasks(ctx, r.trip.id);
   refresh();
   return ok;
-}
+});
 
 /** Empfänger aus dem Formular: "u3", "p1" oder "" (für alle). Nur Mitreisende. */
 function parseOwner(trip: Trip, v: string): { userId: number | null; petId: number | null } | null {
@@ -229,7 +230,7 @@ const parseQty = (v: string) => { const n = Math.round(Number(v || 1)); return n
 const isKid = (ctx: Ctx) => ctx.user.role === "child";
 
 /** Ergänzen darf jeder. Kinder am eigenen Gerät nur für sich selbst. */
-export async function addTripItem(tripId: number, fd: FormData): Promise<Result> {
+export const addTripItem = audited("addTripItem", async (tripId: number, fd: FormData): Promise<Result> => {
   const ctx = await needLogin();
   const trip = openTrip(ctx, tripId);
   if ("error" in trip) return trip;
@@ -248,9 +249,9 @@ export async function addTripItem(tripId: number, fd: FormData): Promise<Result>
   await syncPackTasks(ctx, tripId);
   refresh();
   return ok;
-}
+});
 
-export async function updateTripItem(id: number, fd: FormData): Promise<Result> {
+export const updateTripItem = audited("updateTripItem", async (id: number, fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const r = openItem(ctx, id);
@@ -271,10 +272,10 @@ export async function updateTripItem(id: number, fd: FormData): Promise<Result> 
   await syncPackTasks(ctx, trip.id);
   refresh();
   return ok;
-}
+});
 
 /** Eltern entfernen alles, alle anderen nur ohne Bearbeitungsrecht Ergänztes (Kinder nur Eigenes). */
-export async function removeTripItem(id: number): Promise<Result> {
+export const removeTripItem = audited("removeTripItem", async (id: number): Promise<Result> => {
   const ctx = await needLogin();
   const r = openItem(ctx, id);
   if ("error" in r) return r;
@@ -286,9 +287,9 @@ export async function removeTripItem(id: number): Promise<Result> {
   await syncPackTasks(ctx, r.trip.id);
   refresh();
   return ok;
-}
+});
 
-export async function moveToBag(id: number, bagId: number | null): Promise<Result> {
+export const moveToBag = audited("moveToBag", async (id: number, bagId: number | null): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const r = openItem(ctx, id);
@@ -297,10 +298,10 @@ export async function moveToBag(id: number, bagId: number | null): Promise<Resul
   getDb().update(tripItems).set({ bagId }).where(eq(tripItems.id, id)).run();
   refresh();
   return ok;
-}
+});
 
 /** „Fehlt“: auf die Einkaufsliste setzen (und damit zu Bring!). Darf jeder, wie bei den Listen. */
-export async function buyTripItem(id: number): Promise<Result> {
+export const buyTripItem = audited("buyTripItem", async (id: number): Promise<Result> => {
   const ctx = await needLogin();
   const r = openItem(ctx, id);
   if ("error" in r) return r;
@@ -314,10 +315,10 @@ export async function buyTripItem(id: number): Promise<Result> {
   db.update(tripItems).set({ listItemId }).where(eq(tripItems.id, id)).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Wettervorschläge ============
-export async function addWeatherItems(tripId: number, key: string): Promise<Result> {
+export const addWeatherItems = audited("addWeatherItems", async (tripId: number, key: string): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const trip = openTrip(ctx, tripId);
@@ -327,9 +328,9 @@ export async function addWeatherItems(tripId: number, key: string): Promise<Resu
   await syncPackTasks(ctx, tripId);
   refresh();
   return ok;
-}
+});
 
-export async function declineWeather(tripId: number, key: string): Promise<Result> {
+export const declineWeather = audited("declineWeather", async (tripId: number, key: string): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const trip = openTrip(ctx, tripId);
@@ -338,10 +339,10 @@ export async function declineWeather(tripId: number, key: string): Promise<Resul
   getDb().update(trips).set({ weatherOff: [...new Set([...trip.weatherOff.split(",").filter(Boolean), key])].join(",") }).where(eq(trips.id, tripId)).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Gepäckstücke ============
-export async function saveBag(fd: FormData): Promise<Result> {
+export const saveBag = audited("saveBag", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const fam = ctx.family.id, id = Number(fd.get("id")) || 0, name = str(fd, "name").slice(0, 40), uid = Number(fd.get("userId")) || null;
@@ -363,10 +364,10 @@ export async function saveBag(fd: FormData): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
 /** Kommt das Gepäckstück auf diese Reise mit? */
-export async function toggleTripBag(tripId: number, bagId: number): Promise<Result> {
+export const toggleTripBag = audited("toggleTripBag", async (tripId: number, bagId: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const trip = openTrip(ctx, tripId);
@@ -383,9 +384,9 @@ export async function toggleTripBag(tripId: number, bagId: number): Promise<Resu
   });
   refresh();
   return ok;
-}
+});
 
-export async function deleteBag(id: number): Promise<Result> {
+export const deleteBag = audited("deleteBag", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const fam = ctx.family.id;
@@ -397,4 +398,4 @@ export async function deleteBag(id: number): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});

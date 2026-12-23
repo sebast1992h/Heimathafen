@@ -1,5 +1,6 @@
 "use server";
 
+import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -144,7 +145,7 @@ export async function setFilter(userId: number | null): Promise<Result> {
 }
 
 // ============ Profile ============
-export async function saveUser(fd: FormData): Promise<Result> {
+export const saveUser = audited("saveUser", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -194,9 +195,9 @@ export async function saveUser(fd: FormData): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
-export async function deleteUser(id: number): Promise<Result> {
+export const deleteUser = audited("deleteUser", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (id === ctx.user.id) return fail("Du kannst dein eigenes Profil nicht löschen.");
@@ -212,7 +213,7 @@ export async function deleteUser(id: number): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
 // ============ Termine ============
 /** "" = Standard der Person (null), "none" = keine (-1), sonst Minuten vorher. */
@@ -223,7 +224,7 @@ function parseRemind(v: string): number | null {
   return Number.isFinite(n) && n >= 0 && n <= 2880 ? n : null;
 }
 
-export async function saveEvent(fd: FormData): Promise<Result> {
+export const saveEvent = audited("saveEvent", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -283,9 +284,9 @@ export async function saveEvent(fd: FormData): Promise<Result> {
   else db.insert(events).values({ ...values, familyId: ctx.family.id, createdBy: ctx.user.id }).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteGoogleEvent(extId: number): Promise<Result> {
+export const deleteGoogleEvent = audited("deleteGoogleEvent", async (extId: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -300,9 +301,9 @@ export async function deleteGoogleEvent(extId: number): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
-export async function setWriteTarget(fd: FormData): Promise<Result> {
+export const setWriteTarget = audited("setWriteTarget", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const value = str(fd, "target");
@@ -310,18 +311,18 @@ export async function setWriteTarget(fd: FormData): Promise<Result> {
   setSetting("calendar_write_target", value);
   refresh();
   return ok;
-}
+});
 
-export async function deleteEvent(id: number): Promise<Result> {
+export const deleteEvent = audited("deleteEvent", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().delete(events).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Aufgaben und Punkte ============
-export async function saveChore(fd: FormData): Promise<Result> {
+export const saveChore = audited("saveChore", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -359,11 +360,11 @@ export async function saveChore(fd: FormData): Promise<Result> {
   } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: once ? onceDate : nowIn(ctx.tz).date }).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Backlog (nur Eltern) ============
 /** Backlog-Aufgabe anlegen oder ändern. Mehrere mögliche Personen, entschieden wird erst beim Zuweisen. */
-export async function saveBacklogItem(fd: FormData): Promise<Result> {
+export const saveBacklogItem = audited("saveBacklogItem", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -387,7 +388,7 @@ export async function saveBacklogItem(fd: FormData): Promise<Result> {
   } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: nowIn(ctx.tz).date, sortOrder: nextBacklogOrder(ctx.family.id) }).run();
   refresh();
   return ok;
-}
+});
 
 /** Nur eine Expedition der eigenen Familie, sonst keine. */
 function expeditionOf(familyId: number, raw: FormDataEntryValue | null): number | null {
@@ -401,7 +402,7 @@ function nextBacklogOrder(familyId: number): number {
 }
 
 /** Neue Reihenfolge im Backlog (per Ziehen). Die Liste enthält alle Backlog-Aufgaben in der gewünschten Reihenfolge. */
-export async function reorderBacklog(ids: number[]): Promise<Result> {
+export const reorderBacklog = audited("reorderBacklog", async (ids: number[]): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const wanted = [...new Set(ids)].filter((n) => Number.isInteger(n));
@@ -414,10 +415,10 @@ export async function reorderBacklog(ids: number[]): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
 /** Backlog-Aufgaben auf einen Tag legen. Es muss genau eine Person gewählt werden. */
-export async function assignBacklog(ids: number[], date: string, personId: number, timeOfDay?: string): Promise<Result> {
+export const assignBacklog = audited("assignBacklog", async (ids: number[], date: string, personId: number, timeOfDay?: string): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (!isDate(date)) return fail("Bitte einen Tag wählen.");
@@ -436,10 +437,10 @@ export async function assignBacklog(ids: number[], date: string, personId: numbe
   });
   refresh();
   return ok;
-}
+});
 
 /** Zurück ins Backlog (Rückgängig oder später). Nur solange noch nichts erledigt wurde. */
-export async function returnToBacklog(id: number): Promise<Result> {
+export const returnToBacklog = audited("returnToBacklog", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -449,18 +450,18 @@ export async function returnToBacklog(id: number): Promise<Result> {
   db.update(chores).set({ backlog: true, onceDate: null, overdueSince: null, assigneeId: null, candidateIds: c.assigneeId ? String(c.assigneeId) : "", sortOrder: nextBacklogOrder(ctx.family.id) }).where(eq(chores.id, id)).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteChore(id: number): Promise<Result> {
+export const deleteChore = audited("deleteChore", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().update(chores).set({ active: false }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
   refresh();
   return ok;
-}
+});
 
 /** Aufgabe abhaken oder wieder öffnen. Kinder dürfen nur heute und nur Offenes ändern. */
-export async function toggleChore(choreId: number, date: string, asUserId?: number): Promise<Result> {
+export const toggleChore = audited("toggleChore", async (choreId: number, date: string, asUserId?: number): Promise<Result> => {
   const ctx = await needLogin();
   const as = asUserId && ctx.people.some((p) => p.id === asUserId) ? asUserId : null;
   if (!isDate(date)) return fail("Ungültiges Datum.");
@@ -493,9 +494,9 @@ export async function toggleChore(choreId: number, date: string, asUserId?: numb
   }
   refresh();
   return ok;
-}
+});
 
-export async function approveCompletion(id: number): Promise<Result> {
+export const approveCompletion = audited("approveCompletion", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -516,18 +517,18 @@ export async function approveCompletion(id: number): Promise<Result> {
     await notify([{ familyId: ctx.family.id, userId: kid.id, kind: "approved", title: "Freigegeben 🎉", body: `${`${chore.emoji ?? ""} ${chore.title}`.trim()}${c.points ? ` · +${c.points} Punkte` : ""}`, url: "/schaetze", dedupeKey: `approved:${id}` }]);
   refresh();
   return ok;
-}
+});
 
-export async function rejectCompletion(id: number): Promise<Result> {
+export const rejectCompletion = audited("rejectCompletion", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().delete(choreCompletions).where(and(eq(choreCompletions.id, id), eq(choreCompletions.status, "pending"))).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Schätze (Belohnungen) ============
-export async function saveReward(fd: FormData): Promise<Result> {
+export const saveReward = audited("saveReward", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const id = Number(fd.get("id")) || 0;
@@ -541,17 +542,17 @@ export async function saveReward(fd: FormData): Promise<Result> {
   else db.insert(rewards).values({ ...values, familyId: ctx.family.id }).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteReward(id: number): Promise<Result> {
+export const deleteReward = audited("deleteReward", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().update(rewards).set({ active: false }).where(and(eq(rewards.id, id), eq(rewards.familyId, ctx.family.id))).run();
   refresh();
   return ok;
-}
+});
 
-export async function requestRedemption(rewardId: number, fd: FormData): Promise<Result> {
+export const requestRedemption = audited("requestRedemption", async (rewardId: number, fd: FormData): Promise<Result> => {
   const ctx = await needLogin();
   const userId = Number(fd.get("personId"));
   if (!ctx.people.some((p) => p.id === userId)) return fail("Bitte wählen, wer einlöst.");
@@ -564,9 +565,9 @@ export async function requestRedemption(rewardId: number, fd: FormData): Promise
   await tellParents(ctx, `redemption:${red.id}`, "Schatz-Anfrage", `${kid} möchte ${`${reward.emoji ?? ""} ${reward.title}`.trim()} einlösen (${reward.cost} ${reward.cost === 1 ? "Punkt" : "Punkte"})`, "/schaetze");
   refresh();
   return ok;
-}
+});
 
-export async function resolveRedemption(id: number, approve: boolean): Promise<Result> {
+export const resolveRedemption = audited("resolveRedemption", async (id: number, approve: boolean): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -591,10 +592,10 @@ export async function resolveRedemption(id: number, approve: boolean): Promise<R
   }
   refresh();
   return ok;
-}
+});
 
 // ============ Google-Kalender ============
-export async function saveGoogleCredentials(fd: FormData): Promise<Result> {
+export const saveGoogleCredentials = audited("saveGoogleCredentials", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (ctx.user.role !== "admin") return fail("Das darf nur der Admin.");
@@ -604,9 +605,9 @@ export async function saveGoogleCredentials(fd: FormData): Promise<Result> {
   saveCredentials(id, secret);
   refresh();
   return ok;
-}
+});
 
-export async function saveGoogleSources(accountId: number, fd: FormData): Promise<Result> {
+export const saveGoogleSources = audited("saveGoogleSources", async (accountId: number, fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -626,7 +627,7 @@ export async function saveGoogleSources(accountId: number, fd: FormData): Promis
   for (const id of fresh) await syncSource(id); // Fehler landen am Kalender, nicht hier
   refresh();
   return ok;
-}
+});
 
 export async function syncGoogleNow(accountId: number): Promise<Result> {
   const ctx = await needEdit();
@@ -650,7 +651,7 @@ export async function refreshGoogleCalendars(accountId: number): Promise<Result>
   return ok;
 }
 
-export async function disconnectGoogle(accountId: number): Promise<Result> {
+export const disconnectGoogle = audited("disconnectGoogle", async (accountId: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const acc = getDb().select().from(googleAccounts).where(and(eq(googleAccounts.id, accountId), eq(googleAccounts.familyId, ctx.family.id))).get();
@@ -658,7 +659,7 @@ export async function disconnectGoogle(accountId: number): Promise<Result> {
   await disconnectAccount(accountId);
   refresh();
   return ok;
-}
+});
 
 // ============ Listen und Einkauf ============
 const ITEM_MAX = 80;
@@ -673,7 +674,7 @@ async function itemOf(ctx: Awaited<ReturnType<typeof needLogin>>, itemId: number
   return it && (await listOf(ctx, it.listId)) ? it : null;
 }
 
-export async function addListItem(listId: number, fd: FormData): Promise<Result> {
+export const addListItem = audited("addListItem", async (listId: number, fd: FormData): Promise<Result> => {
   const ctx = await needLogin();
   if (!(await listOf(ctx, listId))) return fail("Liste nicht gefunden.");
   const text = str(fd, "text").slice(0, ITEM_MAX), spec = str(fd, "spec").slice(0, 40);
@@ -682,10 +683,10 @@ export async function addListItem(listId: number, fd: FormData): Promise<Result>
   syncListSoon(listId);
   refresh();
   return ok;
-}
+});
 
 /** Eintrag bearbeiten. Bei Bring!-Einträgen wird eine Umbenennung als "alten entfernen, neuen anlegen" übertragen. */
-export async function updateListItem(itemId: number, fd: FormData): Promise<Result> {
+export const updateListItem = audited("updateListItem", async (itemId: number, fd: FormData): Promise<Result> => {
   const ctx = await needLogin();
   const it = await itemOf(ctx, itemId);
   if (!it) return fail("Eintrag nicht gefunden.");
@@ -704,9 +705,9 @@ export async function updateListItem(itemId: number, fd: FormData): Promise<Resu
   syncListSoon(it.listId);
   refresh();
   return ok;
-}
+});
 
-export async function toggleListItem(itemId: number): Promise<Result> {
+export const toggleListItem = audited("toggleListItem", async (itemId: number): Promise<Result> => {
   const ctx = await needLogin();
   const it = await itemOf(ctx, itemId);
   if (!it) return fail("Eintrag nicht gefunden.");
@@ -714,7 +715,7 @@ export async function toggleListItem(itemId: number): Promise<Result> {
   syncListSoon(it.listId);
   refresh();
   return ok;
-}
+});
 
 function dropItems(ids: number[]) {
   const db = getDb();
@@ -727,7 +728,7 @@ function dropItems(ids: number[]) {
   }
 }
 
-export async function deleteListItem(itemId: number): Promise<Result> {
+export const deleteListItem = audited("deleteListItem", async (itemId: number): Promise<Result> => {
   const ctx = await needLogin();
   const it = await itemOf(ctx, itemId);
   if (!it) return fail("Eintrag nicht gefunden.");
@@ -735,9 +736,9 @@ export async function deleteListItem(itemId: number): Promise<Result> {
   syncListSoon(it.listId);
   refresh();
   return ok;
-}
+});
 
-export async function clearCheckedItems(listId: number): Promise<Result> {
+export const clearCheckedItems = audited("clearCheckedItems", async (listId: number): Promise<Result> => {
   const ctx = await needLogin();
   if (!(await listOf(ctx, listId))) return fail("Liste nicht gefunden.");
   const rows = getDb().select().from(listItems).where(and(eq(listItems.listId, listId), eq(listItems.checked, true), eq(listItems.deleted, false))).all();
@@ -745,9 +746,9 @@ export async function clearCheckedItems(listId: number): Promise<Result> {
   syncListSoon(listId);
   refresh();
   return ok;
-}
+});
 
-export async function saveList(fd: FormData): Promise<Result> {
+export const saveList = audited("saveList", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const id = Number(fd.get("id")) || 0, title = str(fd, "title");
@@ -762,10 +763,10 @@ export async function saveList(fd: FormData): Promise<Result> {
   else db.insert(lists).values({ ...values, familyId: ctx.family.id }).run();
   refresh();
   return ok;
-}
+});
 
 /** Eigene Reihenfolge der offenen Einträge einer Liste (per Ziehen). */
-export async function reorderListItems(listId: number, ids: number[]): Promise<Result> {
+export const reorderListItems = audited("reorderListItems", async (listId: number, ids: number[]): Promise<Result> => {
   const ctx = await needLogin();
   const list = await listOf(ctx, listId);
   if (!list) return fail("Liste nicht gefunden.");
@@ -777,9 +778,9 @@ export async function reorderListItems(listId: number, ids: number[]): Promise<R
   db.transaction((tx) => { wanted.forEach((id, i) => tx.update(listItems).set({ sortOrder: i + 1 }).where(eq(listItems.id, id)).run()); });
   refresh();
   return ok;
-}
+});
 
-export async function deleteList(id: number): Promise<Result> {
+export const deleteList = audited("deleteList", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -789,10 +790,10 @@ export async function deleteList(id: number): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
 // ============ Bring! ============
-export async function connectBring(fd: FormData): Promise<Result> {
+export const connectBring = audited("connectBring", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const email = str(fd, "email").toLowerCase(), password = String(fd.get("password") ?? "");
@@ -811,7 +812,7 @@ export async function connectBring(fd: FormData): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
 export async function refreshBringLists(): Promise<Result> {
   const ctx = await needEdit();
@@ -828,7 +829,7 @@ export async function refreshBringLists(): Promise<Result> {
   return ok;
 }
 
-export async function disconnectBring(): Promise<Result> {
+export const disconnectBring = audited("disconnectBring", async (): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -841,9 +842,9 @@ export async function disconnectBring(): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
-export async function linkBringList(fd: FormData): Promise<Result> {
+export const linkBringList = audited("linkBringList", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -866,9 +867,9 @@ export async function linkBringList(fd: FormData): Promise<Result> {
   const err = await syncLink(link.id); // erster Abgleich gleich jetzt
   refresh();
   return err ? fail(`Verknüpft, aber der erste Abgleich ist fehlgeschlagen: ${err}`) : ok;
-}
+});
 
-export async function unlinkBringList(linkId: number): Promise<Result> {
+export const unlinkBringList = audited("unlinkBringList", async (linkId: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -883,7 +884,7 @@ export async function unlinkBringList(linkId: number): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
 export async function syncBringNow(linkId: number): Promise<Result> {
   const ctx = await needLogin();
@@ -895,7 +896,7 @@ export async function syncBringNow(linkId: number): Promise<Result> {
 }
 
 // ============ Ansicht (zentral) ============
-export async function saveViewSettings(fd: FormData): Promise<Result> {
+export const saveViewSettings = audited("saveViewSettings", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const state = str(fd, "state");
@@ -913,7 +914,7 @@ export async function saveViewSettings(fd: FormData): Promise<Result> {
   }
   refresh();
   return warn ? fail(warn) : ok;
-}
+});
 
 // ============ Terminsuche ============
 export type SearchHit = { key: string; date: string; title: string; emoji: string | null; when: string; place: string | null; who: string; holiday: boolean };
@@ -952,7 +953,7 @@ export async function searchEvents(query: string): Promise<SearchHit[]> {
 }
 
 // ============ Stundenplan ============
-export async function saveLesson(fd: FormData): Promise<Result> {
+export const saveLesson = audited("saveLesson", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -981,25 +982,25 @@ export async function saveLesson(fd: FormData): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
-export async function deleteLesson(id: number): Promise<Result> {
+export const deleteLesson = audited("deleteLesson", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().delete(timetable).where(and(eq(timetable.id, id), eq(timetable.familyId, ctx.family.id))).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Erinnerungen und Push ============
-export async function saveNotifyPrefs(fd: FormData): Promise<Result> {
+export const saveNotifyPrefs = audited("saveNotifyPrefs", async (fd: FormData): Promise<Result> => {
   const ctx = await needLogin();
   const min = Math.round(Number(fd.get("remEventMin")));
   const remEventMin = Number.isFinite(min) && min >= 0 && min <= 2880 ? min : 30;
   getDb().update(users).set({ remEventMin, remApprovals: fd.get("remApprovals") === "on" }).where(eq(users.id, ctx.user.id)).run();
   refresh();
   return ok;
-}
+});
 
 /** Dieses Gerät für Push anmelden (Daten kommen aus dem Browser: PushSubscription.toJSON()). */
 export async function savePushSubscription(sub: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }, device: string): Promise<Result> {
@@ -1046,7 +1047,7 @@ export async function markNotificationsRead(ids?: number[]): Promise<Result> {
 
 
 // ============ Morgenansicht ============
-export async function saveMorningSettings(fd: FormData): Promise<Result> {
+export const saveMorningSettings = audited("saveMorningSettings", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const start = str(fd, "start"), end = str(fd, "end");
@@ -1064,7 +1065,7 @@ export async function saveMorningSettings(fd: FormData): Promise<Result> {
   }
   refresh();
   return ok;
-}
+});
 
 export async function findPlaces(q: string): Promise<{ places: Place[] } | { error: string }> {
   const ctx = await needEdit();
@@ -1075,7 +1076,7 @@ export async function findPlaces(q: string): Promise<{ places: Place[] } | { err
 }
 
 /** Packliste abhaken (zählt nur für den Tag). */
-export async function togglePack(personId: number, date: string, item: string): Promise<Result> {
+export const togglePack = audited("togglePack", async (personId: number, date: string, item: string): Promise<Result> => {
   const ctx = await needLogin();
   if (!isDate(date)) return fail("Ungültiges Datum.");
   if (!ctx.people.some((p) => p.id === personId)) return fail("Person nicht gefunden.");
@@ -1088,11 +1089,11 @@ export async function togglePack(personId: number, date: string, item: string): 
   else db.insert(packChecks).values({ personId, date, item: it }).onConflictDoNothing().run();
   refresh();
   return ok;
-}
+});
 
 
 // ============ Fotorahmen und Ruhemodus ============
-export async function saveFrameSettings(fd: FormData): Promise<Result> {
+export const saveFrameSettings = audited("saveFrameSettings", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const start = str(fd, "sleepStart"), end = str(fd, "sleepEnd");
@@ -1111,11 +1112,11 @@ export async function saveFrameSettings(fd: FormData): Promise<Result> {
   folderScan(folder, true);
   refresh();
   return ok;
-}
+});
 
 const MAX_FRAME_PHOTOS = 300;
 /** Ein Foto pro Aufruf (der Browser schickt mehrere nacheinander, so bleibt jede Anfrage klein). */
-export async function addFramePhoto(fd: FormData): Promise<Result> {
+export const addFramePhoto = audited("addFramePhoto", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const file = fd.get("photo");
@@ -1129,9 +1130,9 @@ export async function addFramePhoto(fd: FormData): Promise<Result> {
     db.insert(framePhotos).values({ familyId: ctx.family.id, image: name }).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteFramePhoto(id: number): Promise<Result> {
+export const deleteFramePhoto = audited("deleteFramePhoto", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -1142,4 +1143,4 @@ export async function deleteFramePhoto(id: number): Promise<Result> {
   if (!db.select().from(framePhotos).where(eq(framePhotos.image, row.image)).get()) removeImage(row.image);
   refresh();
   return ok;
-}
+});

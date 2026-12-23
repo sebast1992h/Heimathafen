@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import * as schema from "./schema";
 import { repairMigrations } from "./repair";
+import { installAuditTriggers } from "./audit-triggers";
 import { applyPendingRestore } from "../lib/restore-pending";
 
 export const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
@@ -18,6 +19,7 @@ function create() {
   const migrationsFolder = path.join(process.cwd(), "drizzle");
   repairMigrations(sqlite, migrationsFolder);
   migrate(db, { migrationsFolder });
+  installAuditTriggers(sqlite);
   return db;
 }
 

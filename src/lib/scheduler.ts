@@ -1,3 +1,4 @@
+import { pruneHistory } from "./audit";
 import { syncAllBring } from "./bring-sync";
 import { syncAll } from "./google";
 import { backupTick } from "./backup";
@@ -42,6 +43,9 @@ export function startScheduler() {
   };
   const runFerien = () => ferien().catch((e) => console.error("Schulferien laden fehlgeschlagen:", e));
   setTimeout(() => { runFerien(); setInterval(runFerien, 6 * 3_600_000); }, 40_000);
+  // Verlauf: abgelaufene Einträge und Dateien wegräumen
+  const prune = () => { try { pruneHistory(); } catch (e) { console.error("Verlauf aufräumen fehlgeschlagen:", e); } };
+  setTimeout(() => { prune(); setInterval(prune, 3_600_000); }, 50_000);
   // Datensicherung: jede Minute prüfen, ob die geplante Sicherung fällig ist
   const btick = Number(process.env.BACKUP_TICK_MS) || 60_000;
   const runBackupTick = () => backupTick().catch((e) => console.error("Datensicherung fehlgeschlagen:", e));
