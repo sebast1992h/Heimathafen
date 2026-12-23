@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { tripBags, tripItems, trips, tripTravelers, type Trip, type TripItem } from "@/db/schema";
+import { listItems, pets, tripBags, tripItems, trips, tripTravelers, type Trip, type TripItem } from "@/db/schema";
 import { getContext, type Ctx } from "@/lib/auth";
 import { parseIds } from "@/lib/backlog";
+import { putOnShoppingList } from "@/lib/shopping";
+import { dropPackTasks, savePackTasks, syncPackTasks } from "@/lib/trip-task";
 import { COLOR_KEYS } from "@/lib/colors";
 import { addDays, isDate, nowIn } from "@/lib/dates";
 import { listPets } from "@/lib/pets";
@@ -45,12 +47,12 @@ function openItem(ctx: Ctx, id: number): { item: TripItem; trip: Trip } | { erro
 }
 
 // ============ Reise anlegen und ändern ============
+const valid = (d: string) => isDate(d) && addDays(d, 0) === d;
 type Parsed = TripDraft & { id: number; bagIds: number[] };
 /** Liest Zeitraum, Reisearten, Mitreisende und Gepäck; nur Nummern der eigenen Familie zählen. */
 function parseTrip(ctx: Ctx, fd: FormData): Parsed | { error: string } {
   const fam = ctx.family.id, id = Number(fd.get("id")) || 0;
   const from = str(fd, "from"), to = str(fd, "to") || from;
-  const valid = (d: string) => isDate(d) && addDays(d, 0) === d;
   if (!valid(from) || !valid(to)) return fail("Bitte Beginn und Ende wählen.");
   if (to < from) return fail("Das Ende liegt vor dem Beginn.");
   if (tripDays(from, to) > MAX_DAYS) return fail("Die Reise ist zu lang.");
@@ -117,8 +119,14 @@ export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } |
     }
     for (const userId of d.userIds) tx.insert(tripTravelers).values({ tripId: tid, userId }).run();
     for (const petId of d.petIds) tx.insert(tripTravelers).values({ tripId: tid, petId }).run();
+    const points = Math.round(Number(fd.get("taskPoints") || 5)), wish = str(fd, "taskDate"), dayBefore = addDays(d.from, -1);
+    savePackTasks(tx, { id: tid, familyId: fam, title }, {
+      userIds: fd.getAll("taskUser").map(Number).filter((n) => d.userIds.includes(n) && ctx.people.some((p) => p.id === n && p.role === "child")),
+      date: valid(wish) && wish >= today && wish <= d.from ? wish : dayBefore < today ? today : dayBefore, points: points >= 0 && points <= 100 ? points : 5,
+    }, today);
     return tid;
   });
+  await syncPackTasks(ctx, id);
   refresh();
   return { ok: true, id };
 }
@@ -131,6 +139,7 @@ export async function deleteTrip(id: number): Promise<Result> {
     tx.delete(tripItems).where(eq(tripItems.tripId, id)).run();
     tx.delete(tripTravelers).where(eq(tripTravelers.tripId, id)).run();
     tx.delete(trips).where(eq(trips.id, id)).run();
+    dropPackTasks(tx, id);
   });
   refresh();
   return ok;
@@ -143,6 +152,7 @@ export async function checkTripItem(id: number, checked: boolean): Promise<Resul
   const r = openItem(ctx, id);
   if ("error" in r) return r;
   getDb().update(tripItems).set(checked ? { checkedAt: Date.now(), checkedBy: ctx.isDisplay ? ctx.filterId : ctx.user.id } : { checkedAt: null, checkedBy: null }).where(eq(tripItems.id, id)).run();
+  await syncPackTasks(ctx, r.trip.id);
   refresh();
   return ok;
 }
@@ -175,6 +185,7 @@ export async function addTripItem(tripId: number, fd: FormData): Promise<Result>
     categoryId: cat && listTripCategories(ctx.family.id).some((c) => c.id === cat) ? cat : null,
     bagId: ctx.canEdit && bagIds.includes(wanted) ? wanted : bags.find((b) => owner.userId && b.userId === owner.userId && bagIds.includes(b.id))?.id ?? null,
   }).run();
+  await syncPackTasks(ctx, tripId);
   refresh();
   return ok;
 }
@@ -197,6 +208,7 @@ export async function updateTripItem(id: number, fd: FormData): Promise<Result> 
     name, qty, phase, ...owner, edited,
     categoryId: cat && listTripCategories(ctx.family.id).some((c) => c.id === cat) ? cat : null, bagId: bag && parseIds(trip.bagIds).includes(bag) ? bag : null,
   }).where(eq(tripItems.id, id)).run();
+  await syncPackTasks(ctx, trip.id);
   refresh();
   return ok;
 }
@@ -211,6 +223,7 @@ export async function removeTripItem(id: number): Promise<Result> {
   // Einträge aus Vorlagen nur ausblenden, sonst kämen sie bei der nächsten Änderung der Reise zurück
   if (item.origin === "manual") getDb().delete(tripItems).where(eq(tripItems.id, id)).run();
   else getDb().update(tripItems).set({ dismissed: true }).where(eq(tripItems.id, id)).run();
+  await syncPackTasks(ctx, r.trip.id);
   refresh();
   return ok;
 }
@@ -222,6 +235,23 @@ export async function moveToBag(id: number, bagId: number | null): Promise<Resul
   if ("error" in r) return r;
   if (bagId !== null && !parseIds(r.trip.bagIds).includes(bagId)) return fail("Dieses Gepäckstück kommt nicht mit.");
   getDb().update(tripItems).set({ bagId }).where(eq(tripItems.id, id)).run();
+  refresh();
+  return ok;
+}
+
+/** „Fehlt“: auf die Einkaufsliste setzen (und damit zu Bring!). Darf jeder, wie bei den Listen. */
+export async function buyTripItem(id: number): Promise<Result> {
+  const ctx = await needLogin();
+  const r = openItem(ctx, id);
+  if ("error" in r) return r;
+  const { item } = r, db = getDb();
+  if (item.listItemId) {
+    const l = db.select().from(listItems).where(eq(listItems.id, item.listItemId)).get();
+    if (l && !l.deleted && !l.checked) return ok; // steht schon drauf
+  }
+  const who = item.userId ? ctx.people.find((p) => p.id === item.userId)?.name : item.petId ? db.select().from(pets).where(eq(pets.id, item.petId)).get()?.name : undefined;
+  const listItemId = putOnShoppingList(ctx.family.id, item.name, [item.qty > 1 ? `${item.qty}×` : "", who ?? ""].filter(Boolean).join(" "));
+  db.update(tripItems).set({ listItemId }).where(eq(tripItems.id, id)).run();
   refresh();
   return ok;
 }

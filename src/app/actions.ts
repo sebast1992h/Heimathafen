@@ -39,6 +39,7 @@ import { deleteSetting, setSetting } from "@/lib/settings";
 import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
+import { finishChore, tellParents } from "@/lib/chore-done";
 import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
@@ -485,28 +486,9 @@ export async function toggleChore(choreId: number, date: string, asUserId?: numb
       }
     });
   } else {
+    if (chore.tripId) return fail("Diese Aufgabe erledigt sich über die Packliste.");
     const eff = resolveAssignee(chore, date, getAbsences(ctx.family.id)); // Wechsel und Vertretung bei Tieraufgaben
-    const pointsUserId = eff ?? as ?? ctx.filterId ?? null;
-    // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
-    const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
-    const created = db.transaction((tx) => {
-      const c = tx.insert(choreCompletions).values({
-        choreId, date, doneBy: as ?? ctx.filterId ?? eff ?? null, pointsUserId, points: chore.points,
-        status: approved ? "approved" : "pending", approvedBy: approved ? ctx.user.id : null,
-      }).returning().get();
-      if (approved && pointsUserId && chore.points > 0)
-        tx.insert(pointLedger).values({
-          userId: pointsUserId, delta: chore.points, reason: `${chore.emoji ?? ""} ${chore.title}`.trim(),
-          refType: "completion", refId: c.id,
-        }).run();
-      if (chore.petId && chore.petKind && isKind(chore.petKind))
-        tx.insert(petLogs).values({ petId: chore.petId, kind: chore.petKind, userId: as ?? ctx.filterId ?? eff ?? null, day: date, at: Date.now() }).run();
-      return c;
-    });
-    if (!approved) {
-      const who = ctx.people.find((p) => p.id === (created.pointsUserId ?? created.doneBy))?.name ?? "Jemand";
-      await tellParents(ctx, `approval:${created.id}`, "Freigabe wartet", `${who}: ${`${chore.emoji ?? ""} ${chore.title}`.trim()}${chore.points ? ` (+${chore.points})` : ""}`, "/aufgaben");
-    }
+    await finishChore(ctx, chore, date, { doneBy: as ?? ctx.filterId ?? eff ?? null, pointsUserId: eff ?? as ?? ctx.filterId ?? null });
   }
   refresh();
   return ok;
@@ -1009,12 +991,6 @@ export async function deleteLesson(id: number): Promise<Result> {
 }
 
 // ============ Erinnerungen und Push ============
-/** Meldung an alle Eltern (mit Anmeldung), die Freigaben und Anfragen sehen wollen. */
-async function tellParents(ctx: Awaited<ReturnType<typeof needLogin>>, key: string, title: string, body: string, url: string) {
-  const parents = ctx.people.filter((p) => p.role !== "child" && p.email && p.remApprovals);
-  await notify(parents.map((p) => ({ familyId: ctx.family.id, userId: p.id, kind: key.split(":")[0], title, body, url, dedupeKey: key })));
-}
-
 export async function saveNotifyPrefs(fd: FormData): Promise<Result> {
   const ctx = await needLogin();
   const min = Math.round(Number(fd.get("remEventMin")));

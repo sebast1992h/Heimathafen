@@ -9,11 +9,12 @@ import { useModalClose } from "./Modal";
 import { EmojiPicker } from "./Pickers";
 import { Chips, TRAVEL_EMOJIS, type Meta } from "./TripGearParts";
 import { colorVars } from "@/lib/colors";
+import { addDays } from "@/lib/dates";
 import type { Person } from "@/lib/types";
 
 export type BagOpt = { id: number; name: string; emoji: string | null; userId: number | null };
-export type TripFormOpts = { types: Meta[]; bags: BagOpt[]; people: Person[]; pets: Person[]; hasGear: boolean };
-export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[]; link?: string };
+export type TripFormOpts = { types: Meta[]; bags: BagOpt[]; people: Person[]; pets: Person[]; today: string; hasGear: boolean };
+export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[]; link?: string; task?: { userIds: number[]; date: string; points: number } };
 
 const names = (l: string[]) => { const u = [...new Set(l)]; return u.slice(0, 6).join(", ") + (u.length > 6 ? ` und ${u.length - 6} weitere` : ""); };
 
@@ -26,6 +27,11 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [from, setFrom] = useState(trip.from);
   const [to, setTo] = useState(trip.to);
+  const before = (d: string) => { if (!d) return ""; const b = addDays(d, -1); return b < opts.today ? opts.today : b; }; // Koffer packen: am Tag vor der Abreise
+  const [taskDate, setTaskDate] = useState(trip.task?.date ?? before(trip.from));
+  const [auto, setAuto] = useState(!trip.task || trip.task.date === before(trip.from) || !!note); // folgt der Abreise, bis jemand einen Tag wählt
+  const kids = opts.people.filter((p) => p.role === "child");
+  const [tasks, setTasks] = useState<number[]>(trip.task?.userIds ?? []);
   const [pre, setPre] = useState<TripPreview | null>(null);
   const [preErr, setPreErr] = useState("");
   const [err, setErr] = useState("");
@@ -42,6 +48,7 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
       if ("error" in r) { setPre(null); setPreErr(r.error); } else { setPre(r.preview); setPreErr(""); }
     }, 250);
   }, []);
+  useEffect(() => { if (auto) setTaskDate(before(from)); }, [auto, from]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { look(); return () => clearTimeout(timer.current); }, [look, from, to]);
 
   const who = (name: "userId" | "petId", list: Person[], on: number[]) => (
@@ -84,6 +91,25 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
       </Field>
       {opts.bags.length > 0 && (
         <Field label="Gepäckstücke" as="div"><Chips name="bagId" multi options={opts.bags.map((b) => ({ value: b.id, label: `${b.emoji ?? "🧳"} ${b.name}` }))} value={trip.bagIds} /></Field>
+      )}
+      {kids.length > 0 && (
+        <fieldset className="ask">
+          <legend>Aufgabe „Koffer packen“ anlegen für</legend>
+          <div className="chips">
+            {kids.map((p) => (
+              <label className="opt who" key={p.id} style={colorVars(p.colorKey)}>
+                <input type="checkbox" name="taskUser" value={p.id} checked={tasks.includes(p.id)} onChange={() => setTasks((t) => (t.includes(p.id) ? t.filter((x) => x !== p.id) : [...t, p.id]))} /><Avatar p={p} size="sm" />{p.name}
+              </label>
+            ))}
+          </div>
+          {tasks.length > 0 && (
+            <div className="row" style={{ marginTop: ".7rem" }}>
+              <Field label="Bis"><input type="date" name="taskDate" max={from || undefined} value={taskDate} onChange={(e) => { setTaskDate(e.target.value); setAuto(false); }} /></Field>
+              <Field label="Punkte"><input type="number" name="taskPoints" min={0} max={100} defaultValue={trip.task?.points ?? 5} /></Field>
+            </div>
+          )}
+          <small className="hint">Erledigt sich von selbst, sobald alles aus „Einpacken“ abgehakt ist. Danach Freigabe wie gewohnt.</small>
+        </fieldset>
       )}
       <details className="tripmore">
         <summary>Symbol ändern</summary>

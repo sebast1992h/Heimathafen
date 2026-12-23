@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { addTripItem, checkTripItem, deleteBag, moveToBag, removeTripItem, saveBag, toggleTripBag, updateTripItem } from "@/app/trip-actions";
+import { addTripItem, buyTripItem, checkTripItem, deleteBag, moveToBag, removeTripItem, saveBag, toggleTripBag, updateTripItem } from "@/app/trip-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
 import { ProgressBar } from "./ExpeditionParts";
@@ -13,7 +13,7 @@ import { colorVars } from "@/lib/colors";
 import { countItems, percent, PHASES, type Phase } from "@/lib/trip-core";
 import type { Person } from "@/lib/types";
 
-export type ItemView = { id: number; name: string; qty: number; phase: Phase; userId: number | null; petId: number | null; categoryId: number | null; bagId: number | null; checked: boolean; byChild: boolean };
+export type ItemView = { id: number; name: string; qty: number; phase: Phase; userId: number | null; petId: number | null; categoryId: number | null; bagId: number | null; checked: boolean; byChild: boolean; shop: null | "open" | "bought" };
 /** Spalte: "u3" Person, "p1" Tier, "" für alle */
 export type OwnerView = { key: string; p: Person };
 type Mode = "who" | "cat" | "bag";
@@ -96,7 +96,7 @@ export function TripView({ tripId, items: given, owners, everyone, cats, bags, c
       <div key={i.id} className={`ti${i.checked ? " done" : ""}`} data-item={i.name}>
         {grip && <span className="grip" aria-label={`${i.name} in ein anderes Gepäckstück ziehen`} onPointerDown={(e) => startDrag(e, i)}>⠿</span>}
         <button type="button" className="tck" aria-pressed={i.checked} aria-label={`${i.name} ${i.checked ? "wieder öffnen" : "abhaken"}`} disabled={readOnly} onClick={() => check(i)}>{CHK}</button>
-        <button type="button" className="tn" onClick={() => setOpen(i.id)}><span>{i.name}</span>{i.qty > 1 && <small>{i.qty}×</small>}</button>
+        <button type="button" className="tn" onClick={() => setOpen(i.id)}><span>{i.name}</span>{i.shop && !i.checked && <em className={`tshop${i.shop === "bought" ? " ok" : ""}`} title={i.shop === "bought" ? "Gekauft, noch nicht eingepackt" : "Steht auf der Einkaufsliste"}>🛒{i.shop === "bought" ? " ✓" : ""}</em>}{i.qty > 1 && <small>{i.qty}×</small>}</button>
         {o && <Avatar p={o} size="sm" />}
       </div>
     );
@@ -179,7 +179,7 @@ export function TripView({ tripId, items: given, owners, everyone, cats, bags, c
       )}
       {current && (
         <ModalShell title={current.name} onClose={() => setOpen(null)}>
-          <ItemDialog item={current} owners={owners} owner={ownerOf(current)} cats={cats} bags={bags} canEdit={canEdit && !readOnly} mayRemove={!readOnly && (canEdit || (current.byChild && (kidId === null || current.userId === kidId)))} />
+          <ItemDialog item={current} owners={owners} owner={ownerOf(current)} cats={cats} bags={bags} canEdit={canEdit && !readOnly} mayBuy={!readOnly} mayRemove={!readOnly && (canEdit || (current.byChild && (kidId === null || current.userId === kidId)))} />
         </ModalShell>
       )}
     </>
@@ -217,20 +217,29 @@ function AddItems({ tripId, owner, phase, cats }: { tripId: number; owner: strin
   );
 }
 
-function ItemDialog({ item, owners, owner, cats, bags, canEdit, mayRemove }: { item: ItemView; owners: OwnerView[]; owner?: Person; cats: Meta[]; bags: BagOpt[]; canEdit: boolean; mayRemove: boolean }) {
+function ItemDialog({ item, owners, owner, cats, bags, canEdit, mayRemove, mayBuy }: { item: ItemView; owners: OwnerView[]; owner?: Person; cats: Meta[]; bags: BagOpt[]; canEdit: boolean; mayRemove: boolean; mayBuy: boolean }) {
   const key = item.userId ? `u${item.userId}` : item.petId ? `p${item.petId}` : "";
+  const buy = item.shop === "open" ? <p className="tshopline">🛒 Steht auf der Einkaufsliste</p>
+    : mayBuy && !item.checked && (
+      <div className="tshopline">
+        {item.shop === "bought" && <span>🛒 Gekauft, noch nicht eingepackt</span>}
+        <ActionButton action={() => buyTripItem(item.id)} className="btn buy">🛒 {item.shop === "bought" ? "Fehlt noch einmal" : "Fehlt"}: auf die Einkaufsliste</ActionButton>
+      </div>
+    );
   const remove = mayRemove && <ActionButton action={() => removeTripItem(item.id)} className="btn danger">Entfernen</ActionButton>;
   if (!canEdit) {
     const bag = bags.find((b) => b.id === item.bagId);
     return (
       <div className="details">
         <p>{item.qty}× · {owner?.name ?? "Für alle"}{bag ? ` · ${bag.emoji ?? "🧳"} ${bag.name}` : ""}</p>
+        {buy}
         {remove && <div className="actions">{remove}</div>}
       </div>
     );
   }
   return (
     <ActionForm action={(fd) => updateTripItem(item.id, fd)} submitLabel="Speichern" extra={remove}>
+      {buy}
       <Field label="Name"><input name="name" required maxLength={80} defaultValue={item.name} autoComplete="off" /></Field>
       <div className="row">
         <Field label="Menge"><input name="qty" type="number" min={1} max={999} required defaultValue={item.qty} /></Field>

@@ -710,3 +710,12 @@ a.btn { text-decoration: none; }
   .tripchip b, .tripchip i { display: none; }
   .tbanner { margin: 0 1rem .6rem; }
 }
+
+.tshop { font-style: normal; font-size: .75rem; font-weight: 800; background: #fff0e8; color: #a33b1c; border-radius: 999px; padding: .1rem .45rem; margin-left: auto; white-space: nowrap; }
+.tshop.ok { background: #e3f6ec; color: #1e6b45; }
+.tshop + small { margin-left: 0; }
+.tshopline { margin: 0 0 1rem; font-weight: 700; display: grid; gap: .5rem; justify-items: start; }
+.btn.buy { background: #fff0e8; color: #a33b1c; }
+.chk.go { color: var(--strong); font-size: 1.8rem; font-weight: 800; }
+@media (max-width: 767px) { .top:has(.tripchip) .title { flex: 1 0 auto; } }
+@media (max-width: 380px) { .tripchip { padding: .35rem .5rem; font-size: .75rem; } .top:has(.tripchip) { gap: .3rem; padding-left: .7rem; padding-right: .7rem; } }

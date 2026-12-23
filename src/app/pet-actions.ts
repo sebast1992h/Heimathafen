@@ -5,16 +5,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { absences, bringLinks, choreCompletions, chores, events, listItems, lists, petCosts, petDocs, petHealth, petLogs, petMeds, petWeights, pets } from "@/db/schema";
+import { absences, choreCompletions, chores, events, petCosts, petDocs, petHealth, petLogs, petMeds, petWeights, pets } from "@/db/schema";
 import { getContext } from "@/lib/auth";
-import { categoryFor } from "@/lib/category-db";
 import { isColorKey } from "@/lib/colors";
 import { isDate, nowIn } from "@/lib/dates";
 import { choreActiveOn } from "@/lib/rules";
 import { removeImage, storeAvatar } from "@/lib/images";
-import { syncListSoon } from "@/lib/bring-sync";
 import { COST_CATEGORIES, KINDS, SPECIES, isKind, nextDue, parseEuro, parseKg, parseTimes, speciesOf } from "@/lib/pet-core";
 import { getPet, removePetDoc, writePetDoc } from "@/lib/pets";
+import { putOnShoppingList } from "@/lib/shopping";
 import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 import { toggleChore } from "./actions";
@@ -388,18 +387,7 @@ export async function foodLow(petId: number): Promise<Result> {
   const ctx = await needLogin();
   const pet = petOf(ctx, petId);
   if (!pet) return fail("Tier nicht gefunden.");
-  const db = getDb();
-  const all = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true), eq(lists.hidden, false))).all();
-  const linked = new Set(db.select({ l: bringLinks.listId }).from(bringLinks).all().map((r) => r.l));
-  const target = all.find((l) => linked.has(l.id)) ?? all.find((l) => /einkauf/i.test(l.title)) ?? all[0]
-    ?? db.insert(lists).values({ familyId: ctx.family.id, title: "Einkauf", emoji: "🛒" }).returning().get();
-  const text = (pet.foodItem || `Futter für ${pet.name}`).slice(0, 80);
-  const dup = db.select().from(listItems).where(and(eq(listItems.listId, target.id), eq(listItems.deleted, false), eq(listItems.checked, false))).all()
-    .some((i) => i.text.toLowerCase() === text.toLowerCase());
-  if (!dup) {
-    db.insert(listItems).values({ listId: target.id, text, spec: "", category: categoryFor(ctx.family.id, text) }).run();
-    syncListSoon(target.id);
-  }
+  putOnShoppingList(ctx.family.id, pet.foodItem || `Futter für ${pet.name}`);
   refresh();
   return ok;
 }

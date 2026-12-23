@@ -52,6 +52,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const byMe = (id: number) => { const c = comps.find((x) => x.choreId === id); return !!c && !!mp && (c.doneBy === mp.id || c.pointsUserId === mp.id); };
   const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
 
+  const packHref = (c: { tripId: number | null; assigneeId: number | null }) => (c.tripId ? `/listen/packen/${c.tripId}${c.assigneeId ? `?p=u${c.assigneeId}` : ""}` : undefined);
   const subOf = (c: (typeof all)[number]) =>
     `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
   const mobileItems = mp
@@ -59,7 +60,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
         .map((c) => ({
           id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id,
-          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id),
+          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id), href: packHref(c),
         }))
     : [];
 
@@ -138,7 +139,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                             key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={date}
                             sub={subOf(c)}
                             state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
-                            disabled={date !== today && !ctx.canEdit}
+                            disabled={date !== today && !ctx.canEdit} href={packHref(c)}
                           />
                         );
                       })}

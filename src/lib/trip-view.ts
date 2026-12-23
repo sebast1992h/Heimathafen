@@ -5,6 +5,7 @@ import { tripGear, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { listBags, listTripTypes } from "./trips";
 import type { TripFormOpts } from "@/components/TripForm";
+import { nowIn } from "./dates";
 import type { Person } from "./types";
 
 type Row = { id: number; name: string; colorKey: string; emoji: string | null; photoName: string | null };
@@ -19,7 +20,7 @@ export function tripFormOpts(ctx: Ctx): TripFormOpts {
   return {
     types: listTripTypes(fam).map((t) => ({ id: t.id, name: t.name, emoji: t.emoji })),
     bags: listBags(fam).map((b) => ({ id: b.id, name: b.name, emoji: b.emoji, userId: b.userId })),
-    people: ctx.people.map(personView), pets: listPets(fam).map((p) => ({ ...personView(p), emoji: p.emoji ?? "🐾" })),
+    today: nowIn(ctx.tz).date, people: ctx.people.map((p) => ({ ...personView(p), role: p.role })), pets: listPets(fam).map((p) => ({ ...personView(p), emoji: p.emoji ?? "🐾" })),
     hasGear: !!getDb().select({ id: tripGear.id }).from(tripGear).where(eq(tripGear.familyId, fam)).get(),
   };
 }
