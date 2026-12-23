@@ -13,7 +13,7 @@ Der Familienplaner für zu Hause: ein gemeinsamer Kalender, Aufgaben mit Punkten
 - **Haustiere** als eigene Mitgliedsart: Pflege, Gesundheit, Futtervorrat, Tiersitter-Seite, Regenbogenbrücke.
 - **Wanddisplay:** Morgenansicht mit Wetter, Fotorahmen, Ruhemodus, Live-Aktualisierung.
 - **Erinnerungen und Push** aufs Handy, Benachrichtigungen in der App.
-- **Home Assistant:** Aufgaben automatisch anlegen, etwa wenn die Waschmaschine fertig ist.
+- **Home Assistant:** Aufgaben automatisch anlegen, etwa wenn die Waschmaschine fertig ist, und den Tagesüberblick für Durchsagen und Automationen lesen.
 - **Verwaltung** mit Profilen, Einstellungen und automatischer **Datensicherung** auf ein Netzlaufwerk.
 
 ## Starten
@@ -156,7 +156,7 @@ Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit u
 
 Home Assistant (oder jedes andere Programm) kann eine einmalige Aufgabe für heute anlegen, etwa „Wäsche aufhängen“, wenn die Waschmaschine fertig ist.
 
-1. Unter **Verwaltung → Verbindungen → Home Assistant** auf **Schlüssel erzeugen** tippen und den Schlüssel kopieren. Er wird nur einmal angezeigt. Er darf ausschließlich Aufgaben anlegen und lässt sich jederzeit widerrufen.
+1. Unter **Verwaltung → Verbindungen → Home Assistant** auf **Schlüssel erzeugen** tippen und den Schlüssel kopieren. Er wird nur einmal angezeigt. Er darf Aufgaben anlegen und den Tagesüberblick lesen (siehe unten), sonst nichts, und lässt sich jederzeit widerrufen.
 2. In Home Assistant in `secrets.yaml` eintragen: `heimathafen_token: "Bearer hh_…"`
 3. In `configuration.yaml` ergänzen (Adresse anpassen) und Home Assistant neu starten:
 
@@ -208,6 +208,67 @@ Manche Maschinen ziehen mitten im Programm kurz wenig Strom. Dann die Wartezeit 
 Ist eine Aufgabe mit demselben Titel heute schon offen, entsteht keine zweite (mit `person` zählen nur die Aufgaben dieser Person). Antworten: `201` angelegt, `200` war schon offen, `400` Angaben falsch (mit Erklärung), `401` Schlüssel ungültig.
 
 Home Assistant muss Heimathafen im Netzwerk erreichen. Läuft nur noch HTTPS mit selbst signiertem Zertifikat, `https://…` eintragen und `verify_ssl: false` ergänzen.
+
+## Home Assistant: Tagesüberblick lesen
+
+`GET /api/v1/uebersicht` liefert den heutigen Tag, mit demselben Schlüssel wie oben. Ein Schlüssel, der vor dieser Funktion erzeugt wurde, darf nur Aufgaben anlegen: dann unter **Verwaltung → Verbindungen → Home Assistant** auf **Neuer Schlüssel** tippen und `secrets.yaml` anpassen.
+
+In `configuration.yaml` ergänzen (Adresse und Namen anpassen):
+
+```yaml
+rest:
+  - resource: "http://192.168.1.20:3010/api/v1/uebersicht"
+    headers:
+      authorization: !secret heimathafen_token
+    scan_interval: 60
+    sensor:
+      - name: "Heimathafen offene Aufgaben"
+        value_template: "{{ value_json.aufgaben.offen }}"
+      - name: "Heimathafen Durchsage"
+        value_template: "{{ value_json.datum }}"
+        json_attributes:
+          - ansage
+    binary_sensor:
+      - name: "Heimathafen Schultag"
+        value_template: "{{ value_json.schultag_heute }}"
+      - name: "Heimathafen Mia alles erledigt"
+        value_template: >-
+          {{ value_json.personen | selectattr('name', 'eq', 'Mia')
+             | map(attribute='aufgaben.alles_erledigt') | first | default(false) }}
+```
+
+Beispiel für die Morgendurchsage (Lautsprecher und Sprachausgabe anpassen):
+
+```yaml
+automation:
+  - alias: "Morgendurchsage"
+    triggers:
+      - trigger: time
+        at: "07:00:00"
+    actions:
+      - action: tts.speak
+        target:
+          entity_id: tts.piper
+        data:
+          media_player_entity_id: media_player.kueche
+          message: "{{ state_attr('sensor.heimathafen_durchsage', 'ansage') }}"
+```
+
+Die Antwort enthält außerdem:
+
+| Feld | Inhalt |
+| --- | --- |
+| `datum`, `uhrzeit`, `wochentag` | Stand der Antwort |
+| `schultag_heute`, `schultag_morgen` | hat mindestens ein Kind Unterricht? |
+| `aufgaben` | Anzahl gesamt, offen, wartet auf Freigabe, erledigt, `alles_erledigt` und die Liste `offene` |
+| `personen` | je Person Aufgaben, `schule` (Beginn, Ende, Fächer, Tasche, noch fehlende Sachen oder `frei_wegen`) und `schule_morgen` |
+| `termine`, `termine_morgen` | Termine samt Feiertagen und Schulferien |
+| `essen` | Gerichte je Mahlzeit (`frueh`, `mittag`, `abend`) |
+| `tiere` | Pflege von heute und offene Medikamente |
+| `reise` | `abreise_heute`, `laeuft`, `naechste` mit `in_tagen` |
+| `ansage` | fertiger Text zum Vorlesen |
+
+`alles_erledigt` ist erst wahr, wenn alle Aufgaben des Tages freigegeben sind. Ohne eigene Aufgaben ist es falsch.
 
 ## Google-Kalender anbinden
 

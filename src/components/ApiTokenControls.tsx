@@ -15,7 +15,7 @@ export function ApiTokenControls({ exists }: { exists: boolean }) {
     });
   };
   const revoke = () => {
-    if (!window.confirm("Schlüssel widerrufen? Home Assistant kann dann keine Aufgaben mehr anlegen.")) return;
+    if (!window.confirm("Schlüssel widerrufen? Home Assistant kann dann nicht mehr auf Heimathafen zugreifen.")) return;
     start(async () => {
       const r = await removeApiToken();
       if ("error" in r) setError(r.error); else { setToken(null); setError(null); }
