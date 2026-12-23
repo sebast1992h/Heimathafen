@@ -768,3 +768,28 @@ a.btn { text-decoration: none; }
 .audit-change { margin-top: .4rem; }
 .audit-error { flex-basis: 100%; margin: 0; }
 @media (min-width: 700px) { .audit-filter select { width: auto; } .audit-filter .check { margin: 0; } }
+
+/* Schatzkarten */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; padding-right: 1.5rem; }
+.list.cards { overflow: visible; padding-bottom: 1rem; }
+.tcard { background: var(--side); border-radius: 1.5rem; padding: 1rem 1.2rem; display: grid; gap: .7rem; min-width: 0; }
+.tcard-head { display: flex; align-items: center; gap: .3rem .8rem; flex-wrap: wrap; }
+.tcard-tools { margin-left: auto; display: flex; gap: .4rem; align-items: center; }
+.track { background: var(--tint); border-radius: 1.2rem; padding: .7rem 1rem; display: grid; gap: .5rem; position: relative; overflow: hidden; }
+.track .who { display: flex; align-items: center; gap: .4rem; }
+.track small { font-weight: 700; }
+.card-path { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.card-path i { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px dashed rgba(0, 0, 0, .2); font-style: normal; font-size: .75rem; font-weight: 800; color: var(--muted); }
+.card-path i.on { background: var(--strong); border: 2px solid var(--strong); color: #fff; }
+.card-path i.wait { border-color: var(--strong); color: var(--strong); }
+.card-path .chest { font-size: 1.8rem; line-height: 1; }
+.card-member { border: 0; margin: 0; padding: 0; }
+.card-member .check { margin: .25rem 0; font-weight: 600; }
+.card-chores { padding-left: 2rem; }
+.card-templates { margin-bottom: 1rem; }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -1rem; width: .5rem; height: .8rem; border-radius: 2px; opacity: 0; animation: confetti 2.2s ease-in 3; }
+.confetti.full { position: fixed; z-index: 100; }
+@keyframes confetti { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(100vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+@media (max-width: 700px) { .card-head { padding-right: 1rem; } .list.cards { padding-bottom: 1rem; } .card-path i { width: 1.6rem; height: 1.6rem; } }

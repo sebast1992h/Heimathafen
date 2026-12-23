@@ -39,6 +39,6 @@ describe("Update von der alten Packlisten-Fassung", () => {
     repairMigrations(sqlite, folder);
     migrate(drizzle(sqlite), { migrationsFolder: folder });
     repairMigrations(sqlite, folder);
-    expect(sqlite.prepare("select count(*) as n from __drizzle_migrations").get()).toEqual({ n: 22 });
+    expect(sqlite.prepare("select count(*) as n from __drizzle_migrations").get()).toEqual({ n: 23 });
   });
 });

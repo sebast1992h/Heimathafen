@@ -41,6 +41,7 @@ import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
 import { finishChore, tellParents } from "@/lib/chore-done";
+import { settleCards } from "@/lib/cards";
 import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
@@ -490,7 +491,9 @@ export const toggleChore = audited("toggleChore", async (choreId: number, date: 
   } else {
     if (chore.tripId) return fail("Diese Aufgabe erledigt sich über die Packliste.");
     const eff = resolveAssignee(chore, date, getAbsences(ctx.family.id)); // Wechsel und Vertretung bei Tieraufgaben
-    await finishChore(ctx, chore, date, { doneBy: as ?? ctx.filterId ?? eff ?? null, pointsUserId: eff ?? as ?? ctx.filterId ?? null });
+    const extra = await finishChore(ctx, chore, date, { doneBy: as ?? ctx.filterId ?? eff ?? null, pointsUserId: eff ?? as ?? ctx.filterId ?? null });
+    refresh();
+    return { ...ok, ...extra };
   }
   refresh();
   return ok;
@@ -515,6 +518,7 @@ export const approveCompletion = audited("approveCompletion", async (id: number)
   const kid = c.pointsUserId ? ctx.people.find((p) => p.id === c.pointsUserId) : undefined;
   if (kid?.email)
     await notify([{ familyId: ctx.family.id, userId: kid.id, kind: "approved", title: "Freigegeben 🎉", body: `${`${chore.emoji ?? ""} ${chore.title}`.trim()}${c.points ? ` · +${c.points} Punkte` : ""}`, url: "/schaetze", dedupeKey: `approved:${id}` }]);
+  await settleCards(ctx.family.id);
   refresh();
   return ok;
 });
@@ -574,17 +578,17 @@ export const resolveRedemption = audited("resolveRedemption", async (id: number,
   const r = db.select().from(redemptions).where(and(eq(redemptions.id, id), eq(redemptions.status, "requested"))).get();
   if (!r) return fail("Diese Anfrage gibt es nicht mehr.");
   if (!approve) {
-    db.update(redemptions).set({ status: "rejected" }).where(eq(redemptions.id, id)).run();
+    db.update(redemptions).set({ status: r.cost === 0 ? "voucher" : "rejected" }).where(eq(redemptions.id, id)).run();
   } else {
     const reward = db.select().from(rewards).where(eq(rewards.id, r.rewardId)).get();
     const balance = Number(
       db.select({ t: sql<number>`coalesce(sum(${pointLedger.delta}), 0)` }).from(pointLedger)
         .where(eq(pointLedger.userId, r.userId)).get()?.t ?? 0,
     );
-    if (balance < r.cost) return fail(`Dafür fehlen Punkte: ${balance} von ${r.cost} vorhanden.`);
+    if (r.cost > 0 && balance < r.cost) return fail(`Dafür fehlen Punkte: ${balance} von ${r.cost} vorhanden.`);
     db.transaction((tx) => {
       tx.update(redemptions).set({ status: "approved" }).where(eq(redemptions.id, id)).run();
-      tx.insert(pointLedger).values({
+      if (r.cost > 0) tx.insert(pointLedger).values({
         userId: r.userId, delta: -r.cost, reason: `Eingelöst: ${reward?.emoji ?? ""} ${reward?.title ?? "Schatz"}`.trim(),
         refType: "redemption", refId: id,
       }).run();

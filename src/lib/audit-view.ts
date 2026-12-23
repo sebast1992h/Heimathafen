@@ -44,6 +44,7 @@ const TABLES: Record<string, string> = {
   pet_health: "Gesundheit", pet_meds: "Medikament", pet_weights: "Gewicht", pet_costs: "Kosten", pet_docs: "Dokument", absences: "Abwesenheit",
   expeditions: "Expedition", trip_types: "Reiseart", trip_categories: "Kategorie", trip_gear: "Vorlage", trip_gear_types: "Zuordnung", trip_bags: "Gepäck",
   trips: "Reise", trip_travelers: "Mitreisende", trip_items: "Packstück", families: "Familie",
+  treasure_cards: "Schatzkarte", card_members: "Teilnahme", card_pauses: "Pause", card_wins: "Gewinn",
 };
 const FIELDS: Record<string, string> = {
   name: "Name", title: "Titel", text: "Text", spec: "Menge", subject: "Fach", item: "Gegenstand", date: "Datum", end_date: "Ende", start_time: "Beginn", end_time: "Ende",

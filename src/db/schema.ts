@@ -130,9 +130,52 @@ export const redemptions = sqliteTable("redemptions", {
   rewardId: integer("reward_id").notNull(),
   userId: integer("user_id").notNull(),
   cost: integer("cost").notNull(),
-  status: text("status", { enum: ["requested", "approved", "rejected"] }).notNull().default("requested"),
+  status: text("status", { enum: ["voucher", "requested", "approved", "rejected"] }).notNull().default("requested"),
   createdAt: createdAt(),
 });
+
+// Schatzkarten: ein Ziel über mehrere Tage am Stück, am Ende wartet ein Schatz
+export const treasureCards = sqliteTable("treasure_cards", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  mode: text("mode", { enum: ["each", "team"] }).notNull().default("each"),
+  days: integer("days").notNull(),
+  rewardId: integer("reward_id"), // Gratis-Schatz am Ziel
+  bonus: integer("bonus").notNull().default(0), // Bonuspunkte am Ziel
+  repeats: integer("repeats", { mode: "boolean" }).notNull().default(false),
+  startsOn: text("starts_on").notNull(),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const cardMembers = sqliteTable("card_members", {
+  id: pk(),
+  cardId: integer("card_id").notNull(),
+  userId: integer("user_id").notNull(),
+  choreIds: text("chore_ids").notNull(), // "1,2"
+});
+
+export const cardPauses = sqliteTable("card_pauses", {
+  id: pk(),
+  cardId: integer("card_id").notNull(),
+  fromDate: text("from_date").notNull(),
+  toDate: text("to_date"), // leer = läuft noch
+});
+
+export const cardWins = sqliteTable(
+  "card_wins",
+  {
+    id: pk(),
+    cardId: integer("card_id").notNull(),
+    userId: integer("user_id").notNull(), // 0 = Team
+    wonOn: text("won_on").notNull(),
+    redemptionId: integer("redemption_id"), // Gutschein für den Gratis-Schatz
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("card_win_unique").on(t.cardId, t.userId, t.wonOn)],
+);
 
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),

@@ -279,3 +279,15 @@ Unter **Verwaltung → Verlauf** sehen Eltern, wer wann was geändert hat, und n
 Nicht zurücknehmen lassen sich Google-Termine, Listen mit Bring!, Verbindungen und Zugangsschlüssel, Sicherungen sowie Passwörter und PINs. Ein zurückgeholtes Profil, das neu angelegt wurde, braucht ein neues Passwort. Gesendete Benachrichtigungen bleiben gesendet.
 
 Der Verlauf bleibt 90 Tage (einstellbar: 30 Tage oder 1 Jahr) und steckt auch in den Sicherungen. Leeren darf ihn nur der Admin. Er beginnt mit dem Update, frühere Änderungen fehlen.
+
+## Schatzkarten
+
+Eine Schatzkarte ist ein Ziel über mehrere Tage am Stück, zum Beispiel 10 Tage lang morgens und abends Zähne putzen. Angelegt wird sie auf der Seite **Schätze** mit **+ Schatzkarte**.
+
+- Du wählst Name, Anzahl Tage, wer mitmacht, welche Aufgaben je Person zählen und die Belohnung: ein Gratis-Schatz, Bonuspunkte oder beides. Drei Vorlagen füllen das Formular vor.
+- Nur wiederkehrende Aufgaben zählen. Lege sie vorher unter **Aufgaben** an.
+- Ein Tag zählt, wenn alle fälligen Aufgaben erledigt und freigegeben sind. Ein verpasster Tag setzt die Karte auf null. Tage ohne fällige Aufgabe schaden nicht.
+- **Pausieren** hilft bei Krankheit oder Urlaub. Verpasste Tage schaden dann nicht, Erledigtes zählt weiter. Auch der Tag, an dem du fortsetzt, ist noch geschützt.
+- Im **Team** füllt sich ein Feld erst, wenn alle ihre Aufgaben geschafft haben. Den Gratis-Schatz gibt es einmal, die Bonuspunkte für jeden.
+- Der Gratis-Schatz erscheint als Gutschein. Er bleibt, auch wenn später ein Haken entfernt oder die Karte gelöscht wird.
+- Eltern sehen alle Karten, Kinder nur ihre eigenen. Am gesperrten Wanddisplay erscheinen die Karten, sobald man oben auf ein Bild tippt. Die Morgenansicht zeigt jede Karte in der Spalte ihrer Person.

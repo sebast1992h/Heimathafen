@@ -19,6 +19,8 @@ const REFS: [child: string, column: string, parent: string][] = [
   ["trip_items", "trip_id", "trips"], ["trip_items", "category_id", "trip_categories"], ["trip_items", "bag_id", "trip_bags"],
   ["trip_travelers", "trip_id", "trips"], ["trip_gear", "category_id", "trip_categories"], ["trip_gear_types", "gear_id", "trip_gear"],
   ["trip_gear_types", "type_id", "trip_types"],
+  ["card_members", "card_id", "treasure_cards"], ["card_members", "user_id", "users"], ["card_pauses", "card_id", "treasure_cards"],
+  ["card_wins", "card_id", "treasure_cards"], ["card_wins", "redemption_id", "redemptions"],
 ];
 
 class Stop extends Error {

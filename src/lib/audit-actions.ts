@@ -26,6 +26,8 @@ export const ACTIONS = {
   approveCompletion: a("aufgaben", "Aufgabe freigegeben"), rejectCompletion: a("aufgaben", "Aufgabe abgelehnt"),
   saveReward: a("aufgaben", "Schatz gespeichert"), deleteReward: a("aufgaben", "Schatz gelöscht"),
   requestRedemption: a("aufgaben", "Schatz angefragt"), resolveRedemption: a("aufgaben", "Schatz-Anfrage beantwortet"),
+  saveCard: a("aufgaben", "Schatzkarte gespeichert"), deleteCard: a("aufgaben", "Schatzkarte gelöscht"),
+  pauseCard: a("aufgaben", "Schatzkarte pausiert oder fortgesetzt"), redeemVoucher: a("aufgaben", "Gutschein eingelöst"),
   apiTask: a("aufgaben", "Aufgabe angelegt"), apiDone: a("aufgaben", "Aufgabe als erledigt gemeldet"),
   saveLesson: a("stundenplan", "Stunde gespeichert"), deleteLesson: a("stundenplan", "Stunde gelöscht"),
   togglePack: a("stundenplan", "Schultasche abgehakt", { minor: true }),
