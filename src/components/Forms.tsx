@@ -268,7 +268,10 @@ export function RewardForm({ reward }: { reward?: Reward }) {
   );
 }
 
-export function UserForm({ user, canDelete }: { user?: User; canDelete?: boolean }) {
+/** Nur diese Felder gehen an den Browser, nie die ganze Zeile (sie enthält die Hashes von Passwort und PIN). */
+export type UserFormData = Pick<User, "id" | "name" | "role" | "colorKey" | "emoji" | "photoName" | "aliases" | "email" | "inSchool" | "birthday">;
+
+export function UserForm({ user, canDelete }: { user?: UserFormData; canDelete?: boolean }) {
   return (
     <ActionForm
       action={saveUser}
@@ -294,6 +297,9 @@ export function UserForm({ user, canDelete }: { user?: User; canDelete?: boolean
       {user?.role !== "parent" && user?.role !== "admin" && (
         <label className="check"><input type="checkbox" name="inSchool" defaultChecked={user?.inSchool ?? false} /> Schulkind (Stundenplan und Schultasche anzeigen)</label>
       )}
+      <Field label="Geburtsdatum (optional)" hint="Für passende Packlisten, zum Beispiel Windeln oder Kuscheltier. Nur Eltern sehen es, im Kalender erscheint es nicht.">
+        <input type="date" name="birthday" min="1900-01-01" defaultValue={user?.birthday ?? ""} />
+      </Field>
       <Field label="Weitere Namen im Google-Kalender (optional)" hint="Zum Beispiel „Mami, Mutti“, wenn Termine so beginnen (Mami: Friseur). Der Profilname gilt immer.">
         <input name="aliases" defaultValue={user?.aliases ?? ""} autoComplete="off" />
       </Field>

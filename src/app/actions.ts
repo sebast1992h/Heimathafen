@@ -163,6 +163,9 @@ export async function saveUser(fd: FormData): Promise<Result> {
   }
   const role = str(fd, "role") === "parent" ? "parent" : "child";
   const inSchool = role === "child" && fd.get("inSchool") === "on";
+  const birthdayRaw = str(fd, "birthday");
+  if (birthdayRaw && (!isDate(birthdayRaw) || addDays(birthdayRaw, 0) !== birthdayRaw || birthdayRaw < "1900-01-01" || birthdayRaw > nowIn(ctx.tz).date)) return fail("Das Geburtsdatum stimmt nicht.");
+  const birthday = birthdayRaw || null;
   let photoName: string | null | undefined;
   const photo = fd.get("photo");
   if (photo instanceof File && photo.size > 0) {
@@ -174,7 +177,7 @@ export async function saveUser(fd: FormData): Promise<Result> {
     if (!u) return fail("Profil nicht gefunden.");
     if (email && !password && !u.passwordHash) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
     db.update(users).set({
-      name, colorKey, emoji, aliases, email, role: u.role === "admin" ? "admin" : role, inSchool: u.role === "admin" ? false : inSchool,
+      name, colorKey, emoji, aliases, email, birthday, role: u.role === "admin" ? "admin" : role, inSchool: u.role === "admin" ? false : inSchool,
       ...(photoName !== undefined ? { photoName } : {}),
       ...(password ? { passwordHash: hashSecret(password) } : {}),
       ...(!email ? { passwordHash: null } : {}),
@@ -183,7 +186,7 @@ export async function saveUser(fd: FormData): Promise<Result> {
   } else {
     if (email && !password) return fail("Für die Anmeldung braucht das Profil ein Passwort.");
     db.insert(users).values({
-      familyId: ctx.family.id, name, role, inSchool, colorKey, emoji, aliases, email, photoName: photoName ?? null,
+      familyId: ctx.family.id, name, role, inSchool, birthday, colorKey, emoji, aliases, email, photoName: photoName ?? null,
       passwordHash: password ? hashSecret(password) : null, pinHash: pin ? hashSecret(pin) : null,
     }).run();
   }
