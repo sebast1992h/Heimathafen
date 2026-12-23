@@ -10,7 +10,8 @@ const EMOJIS = [
   "🍦", "🎬", "📱", "🚲", "⭐", "🏆", "💎", "🎢",
 ];
 
-export function EmojiPicker({ name, defaultValue = "", allowNone = false }: { name: string; defaultValue?: string; allowNone?: boolean }) {
+/** `first`: passende Symbole für den Bereich, stehen vor der allgemeinen Auswahl. */
+export function EmojiPicker({ name, defaultValue = "", allowNone = false, first = [] }: { name: string; defaultValue?: string; allowNone?: boolean; first?: string[] }) {
   const [v, setV] = useState(defaultValue);
   return (
     <div className="emojis">
@@ -18,7 +19,7 @@ export function EmojiPicker({ name, defaultValue = "", allowNone = false }: { na
       {allowNone && (
         <button type="button" className={!v ? "sel" : ""} onClick={() => setV("")} title="Initiale">Aa</button>
       )}
-      {EMOJIS.map((e) => (
+      {[...new Set([...(defaultValue && first.length ? [defaultValue] : []), ...first, ...EMOJIS])].map((e) => (
         <button type="button" key={e} className={v === e ? "sel" : ""} onClick={() => setV(e)}>{e}</button>
       ))}
     </div>

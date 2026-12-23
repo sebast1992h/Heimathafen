@@ -5,6 +5,7 @@ import { bringLinks, listItems, lists } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { ListForm } from "@/components/Forms";
 import { AddItem, ItemRow, SortableItems } from "@/components/ListParts";
+import { ListTabs } from "@/components/ListTabs";
 import { ModalButton } from "@/components/Modal";
 import { clearCheckedItems, syncBringNow } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
@@ -35,6 +36,7 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <div className="toolbar">
+        <ListTabs on="listen" canEdit={ctx.canEdit} />
         {all.map((l) => (
           <Link key={l.id} href={`?l=${l.id}`} className={`pill${sel?.id === l.id ? " on" : ""}`}>
             {l.emoji} {l.title}{l.hidden && " 🎁"}{open(l.id).length > 0 && <span className="cnt">{open(l.id).length}</span>}

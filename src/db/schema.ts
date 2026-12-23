@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, uniqueIndex, index, primaryKey } from "drizzle-orm/sqlite-core";
 
 const pk = () => integer("id").primaryKey({ autoIncrement: true });
 const createdAt = () =>
@@ -27,6 +27,7 @@ export const users = sqliteTable("users", {
   aliases: text("aliases"), // weitere Namen, unter denen die Person im Google-Kalender vorkommt
   remEventMin: integer("rem_event_min").notNull().default(30), // Termine: so viele Minuten vorher erinnern, 0 = aus
   remApprovals: integer("rem_approvals", { mode: "boolean" }).notNull().default(true), // Eltern: Freigaben und Schatz-Anfragen melden
+  birthday: text("birthday"), // JJJJ-MM-TT, nur für die Altersgruppe in Packlisten (nur Eltern sehen es)
   inSchool: integer("in_school", { mode: "boolean" }).notNull().default(false), // Schulkind: Stundenplan und Schultasche werden angezeigt
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
@@ -83,6 +84,7 @@ export const chores = sqliteTable("chores", {
   candidateIds: text("candidate_ids").notNull().default(""), // Backlog: mögliche Personen "1,3", entschieden wird beim Zuweisen
   petId: integer("pet_id"), // Pflegeaufgabe für ein Haustier
   expeditionId: integer("expedition_id"), // gehört zu einer Expedition (größeres Vorhaben)
+  tripId: integer("trip_id"), // Aufgabe „Koffer packen“ zu einer Packliste
   petKind: text("pet_kind"), // Art der Pflege (fed, water, walk, …): erledigen trägt ins Tier-Protokoll ein
   rotateIds: text("rotate_ids").notNull().default(""), // "2,3": wöchentlich abwechselnd (ersetzt die feste Person)
 });
@@ -496,3 +498,125 @@ export const expeditions = sqliteTable("expeditions", {
   createdAt: createdAt(),
 });
 export type Expedition = typeof expeditions.$inferSelect;
+
+// ---- Packlisten für Reisen und Ausflüge ----
+// Die Namen beginnen mit "trip", weil packChecks/PackItem schon zur Schultasche gehören.
+export const tripTypes = sqliteTable("trip_types", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  name: text("name").notNull(),
+  emoji: text("emoji"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  sourceKey: text("source_key"), // Herkunft: "seed:strand" oder "sfc:3" (altes Tool), verhindert Doppelte
+});
+
+export const tripCategories = sqliteTable("trip_categories", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  name: text("name").notNull(),
+  emoji: text("emoji"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  sourceKey: text("source_key"),
+});
+
+// Vorlagen-Eintrag: was wird bei welcher Reise für wen in welcher Menge gebraucht?
+export const tripGear = sqliteTable(
+  "trip_gear",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    name: text("name").notNull(),
+    categoryId: integer("category_id"),
+    scope: text("scope", { enum: ["each", "once", "pet", "pet_home"] }).notNull().default("each"), // je Person, einmal für alle, je Haustier, je Haustier das zu Hause bleibt
+    groups: text("groups").notNull().default(""), // Altersgruppen "baby,toddler", leer = alle (bei "once": Bedingung)
+    userIds: text("user_ids").notNull().default(""), // bestimmte Personen "1,3"
+    species: text("species").notNull().default(""), // Tierarten "dog,cat"
+    amount: real("amount").notNull().default(1),
+    perDay: integer("per_day", { mode: "boolean" }).notNull().default(false),
+    maxQty: integer("max_qty"), // Obergrenze, leer = keine
+    phase: text("phase", { enum: ["before", "pack", "last"] }).notNull().default("pack"), // vorher erledigen, einpacken, kurz vor Abfahrt
+    overnight: integer("overnight", { mode: "boolean" }).notNull().default(false), // nur bei Reisen mit Übernachtung
+    always: integer("always", { mode: "boolean" }).notNull().default(false), // Grundausstattung: bei jeder Reiseart dabei
+    weather: text("weather", { enum: ["rain", "cold", "hot", "snow"] }), // gesetzt = nur Vorschlag bei diesem Wetter
+    sourceKey: text("source_key"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("trip_gear_family").on(t.familyId)],
+);
+
+export const tripGearTypes = sqliteTable(
+  "trip_gear_types",
+  { gearId: integer("gear_id").notNull(), typeId: integer("type_id").notNull() },
+  (t) => [primaryKey({ columns: [t.gearId, t.typeId] })],
+);
+
+export const tripBags = sqliteTable("trip_bags", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  name: text("name").notNull(),
+  emoji: text("emoji"),
+  userId: integer("user_id"), // gehört einer Person: deren Einträge landen zuerst hier
+});
+
+export const trips = sqliteTable("trips", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji"),
+  colorKey: text("color_key").notNull().default("sky"),
+  fromDate: text("from_date").notNull(),
+  toDate: text("to_date").notNull(),
+  placeName: text("place_name"),
+  lat: real("lat"),
+  lon: real("lon"),
+  typeIds: text("type_ids").notNull().default(""),
+  bagIds: text("bag_ids").notNull().default(""),
+  eventId: integer("event_id"), // verknüpfter eigener Termin
+  // Google-Termine nie über ext_events.id verknüpfen: der Abgleich legt die Zeilen jedes Mal neu an.
+  googleSourceId: integer("google_source_id"),
+  googleEventId: text("google_event_id"),
+  weatherOff: text("weather_off").notNull().default(""), // abgelehnte Wettervorschläge "rain,cold"
+  reviewedAt: integer("reviewed_at"),
+  archivedAt: integer("archived_at"),
+  createdAt: createdAt(),
+});
+
+export const tripTravelers = sqliteTable(
+  "trip_travelers",
+  { id: pk(), tripId: integer("trip_id").notNull(), userId: integer("user_id"), petId: integer("pet_id") },
+  (t) => [index("trip_travelers_trip").on(t.tripId)],
+);
+
+// Einträge sind ein Schnappschuss: spätere Änderungen an den Vorlagen verändern sie nicht.
+export const tripItems = sqliteTable(
+  "trip_items",
+  {
+    id: pk(),
+    tripId: integer("trip_id").notNull(),
+    gearId: integer("gear_id"),
+    name: text("name").notNull(),
+    categoryId: integer("category_id"),
+    qty: integer("qty").notNull().default(1),
+    phase: text("phase", { enum: ["before", "pack", "last"] }).notNull().default("pack"),
+    userId: integer("user_id"), // beide leer = für alle
+    petId: integer("pet_id"),
+    bagId: integer("bag_id"),
+    checkedAt: integer("checked_at"),
+    checkedBy: integer("checked_by"),
+    listItemId: integer("list_item_id"), // "Fehlt": Eintrag auf der Einkaufsliste
+    origin: text("origin", { enum: ["template", "manual", "weather"] }).notNull().default("template"),
+    edited: integer("edited", { mode: "boolean" }).notNull().default(false), // von Hand geändert: bleibt bei Änderungen der Reise unberührt
+    dismissed: integer("dismissed", { mode: "boolean" }).notNull().default(false), // von Hand entfernt: kommt nicht zurück
+    byChild: integer("by_child", { mode: "boolean" }).notNull().default(false), // ohne Bearbeitungsrecht ergänzt (Kind oder gesperrtes Display)
+    unused: integer("unused", { mode: "boolean" }).notNull().default(false), // Rückblick: nicht gebraucht
+    createdAt: createdAt(),
+  },
+  (t) => [index("trip_items_trip").on(t.tripId)],
+);
+
+export type TripType = typeof tripTypes.$inferSelect;
+export type TripCategory = typeof tripCategories.$inferSelect;
+export type TripGear = typeof tripGear.$inferSelect;
+export type TripBag = typeof tripBags.$inferSelect;
+export type Trip = typeof trips.$inferSelect;
+export type TripItem = typeof tripItems.$inferSelect;

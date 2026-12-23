@@ -8,6 +8,7 @@ Der Familienplaner für zu Hause: ein gemeinsamer Kalender, Aufgaben mit Punkten
 - **Aufgaben und Schätze:** Tageszeiten, Wochentage, einmalige Aufgaben, Punkte, Freigabe durch Eltern, Fortschrittsring, Schätze zum Einlösen, Punkteverlauf.
 - **Backlog und Expeditionen:** Aufgaben sammeln, mit Zeitschätzung auf Tage legen, größere Vorhaben als Expedition bündeln.
 - **Essen und Listen:** Essensplan mit Rezepten (auch aus Mealie), Einkaufslisten mit Bring!-Abgleich, versteckte Geschenklisten.
+- **Packlisten:** Vorlagen für Familien, daraus je Reise eine Liste mit den richtigen Mengen für jede Person, Countdown, Wettervorschläge, Rückblick.
 - **Stundenplan** für Schulkinder, Schultasche in der Morgenansicht.
 - **Haustiere** als eigene Mitgliedsart: Pflege, Gesundheit, Futtervorrat, Tiersitter-Seite, Regenbogenbrücke.
 - **Wanddisplay:** Morgenansicht mit Wetter, Fotorahmen, Ruhemodus, Live-Aktualisierung.
@@ -246,6 +247,48 @@ Bring! hat keine offizielle Schnittstelle für eigene Apps. Heimathafen nutzt di
 (Adresse und Kopfzeilen aus den quelloffenen Bibliotheken `node-bring-api` und `bring-api`). Sie kann sich ändern; dann erscheint
 ein Fehler in der Verwaltung und an der Liste, die Listen in Heimathafen funktionieren weiter. Das Passwort wird verschlüsselt
 im Datenordner gespeichert (mit dem Schlüssel aus `APP_SECRET` oder `/data/.secret`).
+
+## Packlisten
+
+Unter „Listen“ schaltest du oben zwischen **Listen**, **Packlisten** und **Vorlagen** um. Vorlagen und das Planen von Reisen
+sind Sache der Eltern (am Wanddisplay nach der PIN). Abhaken, Ergänzen und „Fehlt“ gehen für alle; Kinder ergänzen am eigenen
+Gerät nur für sich selbst.
+
+**So fängst du an**
+
+1. Trage unter Verwaltung → Profile die **Geburtsdaten** der Kinder ein. Daraus ergibt sich, wer als Baby, Kleinkind, Kind oder
+   Teenager packt. Maßgeblich ist das Alter am Abreisetag. Ohne Geburtsdatum gilt die Rolle im Profil.
+2. Öffne „Vorlagen“ und übernimm die **Startvorlage** (128 Einträge, 10 Reisearten) oder importiere deine alten Einträge (siehe unten).
+3. Lege eine Reise an: mit „+ Neue Packliste“ oder aus einem einmaligen Termin im Kalender (auch aus Google). Vor dem Anlegen siehst du, wie viele Einträge herauskommen.
+
+**Vorlagen:** Jeder Eintrag gehört zu einer oder mehreren Reisearten oder ist als Grundausstattung immer dabei. Er gilt je Person,
+einmal für alle, je Haustier oder je Haustier, das zu Hause bleibt. Die Menge ist fest oder pro Tag mit Obergrenze. Mehrere Einträge
+lassen sich markieren und gemeinsam ändern. Bestehende Packlisten bleiben, wie sie sind; beim Speichern eines Eintrags kannst du ihn auf Wunsch dort ergänzen.
+
+**Packen**
+- Drei Zeitpunkte (vorher erledigen, einpacken, kurz vor Abfahrt) und drei Ansichten (Personen, Kategorien, Gepäck).
+- **Fehlt** setzt einen Eintrag auf die Einkaufsliste (die mit Bring! verbundene, sonst „Einkauf“) ohne Doppelte.
+- **Gepäckstücke** gehören der Familie. Hat eines einen Besitzer, landen dessen Sachen zuerst darin.
+- **Aufgabe „Koffer packen“** je Kind: erledigt sich, sobald alles aus „Einpacken“ abgehakt ist, danach Freigabe und Punkte wie gewohnt.
+- **Reise geändert?** Beim Bearbeiten werden nur unberührte Einträge angepasst. Abgehaktes, Ergänztes und von Hand Geändertes bleibt.
+  Wird der verknüpfte Termin verschoben, fragt die Packliste nach.
+
+**Rundherum:** Der Countdown steht ab 30 Tage vorher in der Kopfzeile (auf Tablets im Hochformat fehlt dafür der Platz). Eltern werden 7, 2 und 1 Tag vorher ab 17 Uhr erinnert, wenn noch
+etwas offen ist. Am Abreisetag zeigt die Morgenansicht, was noch in den Koffer muss.
+
+**Wettervorschläge:** Suche beim Ziel den Ort und wähle ihn aus. Reicht die Vorhersage bis zur Reise (höchstens 16 Tage), schlägt Heimathafen
+passende Einträge vor. Hinzugefügt wird nur, was du bestätigst. An Open-Meteo gehen nur der Suchbegriff und die Koordinaten.
+
+**Nach der Reise** lädt ein kurzer **Rückblick** ein: Was war zu viel, was hat gefehlt? Vorlagen ändern sich nur dort, wo du einen Haken setzt.
+Danach, spätestens nach 14 Tagen, liegt die Liste im Archiv. „Als Kopie neu starten“ übernimmt Reisearten, Mitreisende und selbst Ergänztes.
+
+### Umstieg von SmartFamilyChecklist
+
+1. Öffne im Browser `http://<server>:8090/api/master-items` (Adresse deines alten Tools) und speichere die Seite als `.json`-Datei.
+2. In Heimathafen: Listen → Vorlagen → „Importieren“. Personen, Urlaubsarten und Kategorien zuordnen, Vorschau prüfen, übernehmen.
+   Ein zweiter Import derselben Datei legt nichts doppelt an.
+3. Laufende Checklisten werden nicht übernommen, die packst du im alten Tool zu Ende.
+4. Vor dem Abschalten die alte Datenbank sichern: `docker compose exec db pg_dump -U checklist checklist > checkliste.sql`
 
 ## Essensplan, Rezepte und Mealie
 

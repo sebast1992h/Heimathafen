@@ -20,6 +20,7 @@ import { MorningWatcher } from "@/components/MorningParts";
 import { FrameOverlay } from "@/components/FrameOverlay";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { getMorningSettings } from "@/lib/morning";
+import { departingToday, nextTrip } from "@/lib/trips";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const now = nowIn(ctx.tz);
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName, role: p.role }));
   const birthdays = getUpcomingBirthdays(ctx.family.id, now.date);
+  // Am Abreisetag erscheint die Morgenansicht auch am Wochenende (sofern sie eingeschaltet ist)
+  const departing = departingToday(ctx.family.id, now.date), ms = getMorningSettings(), morning = { ...ms, weekend: ms.weekend || departing.length > 0 };
+  const trip = nextTrip(ctx.family.id, now.date);
   const wt = getWriteTargets(ctx.family.id);
   const notes = getDb().select().from(notifications).where(eq(notifications.userId, ctx.user.id)).orderBy(desc(notifications.createdAt)).limit(25).all();
   const unread = Number(getDb().select({ n: sql<number>`count(*)` }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))).get()?.n ?? 0);
@@ -44,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         {/* Suspense: ein langsamer Wetterdienst hält die Seite nicht auf */}
         <Suspense fallback={null}><HeaderWeather tz={ctx.tz} /></Suspense>
+        {trip && <Link href={`/listen/packen/${trip.id}`} className="tripchip" title={`${trip.title}: ${trip.text}`}>🧳 <b>{trip.title}</b> <span>{trip.text.startsWith("noch ") && <i>noch </i>}{trip.text.replace("noch ", "")}</span></Link>}
         <BirthdayStrip birthdays={birthdays} />
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
@@ -57,8 +62,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Fab mode={mode} people={people} today={now.date} />
       </main>
       <AutoRefresh />
-      {ctx.isDisplay && <MorningWatcher settings={getMorningSettings()} tz={ctx.tz} mode="enter" />}
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={getMorningSettings()} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
+      {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={morning} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
     </div>
     </PetsProvider>
     </ExpeditionsProvider>

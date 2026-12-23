@@ -24,6 +24,8 @@ export type CalItem = {
   holiday?: boolean; // gesetzlicher Feiertag oder Schulferien (nur Anzeige)
   schoolHoliday?: boolean; // Schulferien
   row?: EventRow; // zum Bearbeiten (selbst angelegt oder ein beschreibbarer Google-Termin)
+  trip?: { id: number; done: number; total: number }; // verknüpfte Packliste
+  tripRef?: string; // Kennung zum Anlegen einer Packliste aus diesem Termin (fehlt bei Serien, Feiertagen usw.)
   gcal?: { sourceId: number; extId: number }; // gesetzt, wenn der Termin in Google geändert werden darf
 };
 

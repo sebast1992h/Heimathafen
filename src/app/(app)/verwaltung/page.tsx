@@ -21,6 +21,7 @@ import { getMorningSettings } from "@/lib/morning";
 import { repeatLabel } from "@/lib/rules";
 import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
 import { getSetting } from "@/lib/settings";
+import type { User } from "@/db/schema";
 import type { Person } from "@/lib/types";
 import { getViewSettings } from "@/lib/view-settings";
 
@@ -34,6 +35,10 @@ const TABS = [
   ["geraet", "Benachrichtigungen und Gerät"],
   ["sicherung", "Datensicherung"],
 ] as const;
+/** Ohne passwordHash und pinHash: alles, was hier übergeben wird, steht im Quelltext der Seite. */
+const userFormData = (p: User) => ({
+  id: p.id, name: p.name, role: p.role, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName, aliases: p.aliases, email: p.email, inSchool: p.inSchool, birthday: p.birthday,
+});
 type Tab = (typeof TABS)[number][0];
 
 export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ tab?: string; google?: string; google_error?: string }> }) {
@@ -65,7 +70,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
             <small className="hint">{ROLE[p.role]}{p.email ? `, ${p.email}` : ", ohne Anmeldung"}</small>
             {ctx.canEdit && (
               <span style={{ marginLeft: "auto" }}>
-                <ModalButton label="Bearbeiten" title={p.name} className="btn small"><UserForm user={p} canDelete={p.role !== "admin" && p.id !== ctx.user.id} /></ModalButton>
+                <ModalButton label="Bearbeiten" title={p.name} className="btn small"><UserForm user={userFormData(p)} canDelete={p.role !== "admin" && p.id !== ctx.user.id} /></ModalButton>
               </span>
             )}
           </div>

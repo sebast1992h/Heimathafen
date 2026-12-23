@@ -13,7 +13,7 @@ import type { Person } from "@/lib/types";
 type Seg = "morning" | "day" | "evening";
 export type MobileItem = {
   id: number; title: string; emoji: string | null; timeOfDay: Seg; sub: string;
-  state: "open" | "pending" | "done"; own: boolean; byMe: boolean; // byMe: von dieser Person erledigt
+  state: "open" | "pending" | "done"; own: boolean; byMe: boolean; href?: string; // byMe: von dieser Person erledigt
 };
 
 const SEGS: [Seg, string, string][] = [["morning", "Morgens", "☀️"], ["day", "Tagsüber", "📋"], ["evening", "Abends", "🌙"]];
@@ -110,7 +110,7 @@ export function MobileChores({
           {shown.map((i) => (
             <ChoreCard
               key={i.id} choreId={i.id} emoji={i.emoji} title={i.title} date={date} state={i.state} disabled={disabled}
-              sub={i.own ? i.sub : `Für alle · ${i.sub}`} asUserId={person.id}
+              sub={i.own ? i.sub : `Für alle · ${i.sub}`} asUserId={person.id} href={i.href}
             />
           ))}
         </div>

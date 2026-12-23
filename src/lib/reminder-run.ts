@@ -8,6 +8,8 @@ import { notify } from "./push";
 import { planChoreReminders, planEventReminders, wallMin } from "./reminders";
 import { applyAssignees, foodLeft, planFoodReminders, planHealthReminders, planMedReminders } from "./pet-core";
 import { toMin } from "./dates";
+import { planTripReminders } from "./trip-core";
+import { tripsForReminder } from "./trips";
 import { dosesOn, getAbsences, healthOf, listPets } from "./pets";
 
 /** Ein Durchlauf: fällige Erinnerungen für Termine und Aufgaben erzeugen und senden. `at` nur für Tests. */
@@ -38,6 +40,10 @@ export async function runReminders(at: Date = new Date()) {
 
     // Haustiere: Gesundheitstermine, Medikamente und Futter melden wir den Eltern
     const parents = login.filter((u) => u.role !== "child").map((u) => u.id);
+    if (parents.length) {
+      const list = tripsForReminder(fam.id, now.date, (ms) => nowIn(fam.timezone, new Date(ms)).date);
+      await notify(planTripReminders(list, parents, now.date, toMin(now.time)).map((p) => ({ familyId: fam.id, kind: "trip", ...p })));
+    }
     const pets = listPets(fam.id);
     if (parents.length && pets.length) {
       const info = new Map(pets.map((p) => [p.id, { petName: p.name, petEmoji: p.emoji ?? "🐾" }]));
