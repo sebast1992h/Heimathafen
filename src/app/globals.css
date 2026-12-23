@@ -751,3 +751,7 @@ a.btn { text-decoration: none; }
   .top:has(.birthdays) .tripchip :is(b, i) { display: none; }
 }
 @media (min-width: 768px) and (max-width: 999px) { .tripchip { display: none; } .top:has(.tripchip) .title { flex-shrink: 1; } }
+
+/* Zugangsschlüssel */
+.tokenbox { flex-basis: 100%; }
+.tokenbox input { width: 100%; font-family: ui-monospace, monospace; }

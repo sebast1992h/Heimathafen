@@ -17,7 +17,7 @@ export function savePackTasks(tx: Tx, trip: Pick<Trip, "id" | "familyId" | "titl
   const values = { title: `Koffer packen: ${trip.title}`.slice(0, 80), onceDate: wish.date, points: wish.points };
   for (const c of have) {
     if (done(c.id)) continue;
-    if (c.assigneeId && wish.userIds.includes(c.assigneeId)) tx.update(chores).set(values).where(eq(chores.id, c.id)).run();
+    if (c.assigneeId && wish.userIds.includes(c.assigneeId)) tx.update(chores).set({ ...values, ...(c.onceDate !== wish.date ? { overdueSince: null } : {}) }).where(eq(chores.id, c.id)).run();
     else tx.update(chores).set({ active: false }).where(eq(chores.id, c.id)).run();
   }
   for (const assigneeId of wish.userIds) if (!have.some((c) => c.assigneeId === assigneeId))

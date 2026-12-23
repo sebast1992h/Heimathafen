@@ -76,6 +76,7 @@ export const chores = sqliteTable("chores", {
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   startsOn: text("starts_on").notNull(),
   onceDate: text("once_date"), // gesetzt = einmalige Aufgabe an genau diesem Tag
+  overdueSince: text("overdue_since"), // ursprünglicher Tag einer liegen gebliebenen einmaligen Aufgabe
   estimateMinutes: integer("estimate_minutes"), // geschätzte Dauer, optional
   remindTime: text("remind_time"), // "HH:MM": erinnert die Person, wenn die Aufgabe dann noch offen ist
   backlog: integer("backlog", { mode: "boolean" }).notNull().default(false), // true = ohne Tag im Backlog (nur Eltern)
