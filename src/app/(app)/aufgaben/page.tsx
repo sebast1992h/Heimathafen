@@ -5,6 +5,7 @@ import { choreCompletions, chores } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { ChoreCard } from "@/components/ChoreCard";
+import { More } from "@/components/Compact";
 import { MobileChores } from "@/components/MobileChores";
 import { ModalButton } from "@/components/Modal";
 import { approveCompletion, rejectCompletion } from "@/app/actions";
@@ -78,6 +79,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         <Link className="pill round" href={link(1)} aria-label="Nächster Tag">›</Link>
         {date !== today && <Link className="pill round" href="?">Heute</Link>}
         <div className="grow" />
+        <More badge={pending.length}>
         {ctx.canEdit && <Link className="btn" href="/aufgaben/expeditionen">🧭 Expeditionen</Link>}
         {ctx.canEdit && <Link className="btn" href="/aufgaben/backlog">Backlog{backlogCount ? ` (${backlogCount})` : ""}</Link>}
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
@@ -101,6 +103,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
             })}
           </div>
         </ModalButton>
+        </More>
       </div>
       {mp && (
         <MobileChores

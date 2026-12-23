@@ -1,3 +1,4 @@
+import { SwipeRow } from "@/components/Compact";
 import { AuditSection, type AuditQuery } from "@/components/AuditSection";
 import { ApiSection } from "@/components/ApiSection";
 import Link from "next/link";
@@ -56,9 +57,11 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   return (
     <div className="scroll">
       <nav className="tabs" aria-label="Verwaltung">
+        <SwipeRow className="tabrow">
         {TABS.map(([k, label]) => (
           <Link key={k} href={`/verwaltung?tab=${k}`} className={`tab${tab === k ? " on" : ""}`} aria-current={tab === k ? "page" : undefined}>{label}</Link>
         ))}
+        </SwipeRow>
       </nav>
       <div className="tabbody">
         {tab === "profile" && (

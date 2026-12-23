@@ -5,6 +5,7 @@ import { TimeGrid } from "@/components/TimeGrid";
 import { requireCtx } from "@/lib/auth";
 import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { addDays, addMonths, dowLabel, fmtDM, isDate, isoWeek, monthGrid, monthLabel, nowIn, toMin, weekDays, weekStart } from "@/lib/dates";
+import { More, ViewSelect } from "@/components/Compact";
 import { getViewSettings } from "@/lib/view-settings";
 
 type View = "day" | "week" | "month";
@@ -40,20 +41,21 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
     <>
       <div className="toolbar">
         <Link className="pill round" href={href(view, step(-1))} aria-label="Zurück">‹</Link>
-        {view === "day" && <span className="pill on">{dowLabel(anchor)}, {fmtDM(anchor)}{anchor === today ? " (heute)" : ""}</span>}
+        {view === "day" && <span className="pill on">{dowLabel(anchor)}, {fmtDM(anchor)}{anchor === today && <span className="isnow">&nbsp;(heute)</span>}</span>}
         {view === "week" && (
           <>
             <span className="pill on">{range(anchor)}</span>
-            <Link className="pill" href={href("week", addDays(anchor, 7))}>{range(addDays(anchor, 7))}</Link>
+            <Link className="pill nextweek" href={href("week", addDays(anchor, 7))}>{range(addDays(anchor, 7))}</Link>
           </>
         )}
         {view === "month" && <span className="pill on">{monthLabel(anchor)}</span>}
         <Link className="pill round" href={href(view, step(1))} aria-label="Weiter">›</Link>
-        {!days.includes(today) && <Link className="pill round" href={href(view, today)}>Heute</Link>}
+        {!days.includes(today) && <Link className="pill round today-btn" href={href(view, today)} aria-label="Heute"><span>Heute</span></Link>}
         {view === "week" && !rolling && <span className="kw">KW {isoWeek(weekStart(anchor))}</span>}
-        <EventSearch />
         <div className="grow" />
-        <div className="viewswitch" role="tablist" aria-label="Ansicht">
+        <ViewSelect label="Ansicht" value={view} options={VIEWS.map(([v, label]) => [v, label, href(v, anchor)])} />
+        <More><EventSearch /></More>
+        <div className="viewswitch swapped" role="tablist" aria-label="Ansicht">
           {VIEWS.map(([v, label]) => (
             <Link key={v} role="tab" aria-selected={view === v} className={`pill${view === v ? " on" : ""}`} href={href(v, anchor)}>{label}</Link>
           ))}

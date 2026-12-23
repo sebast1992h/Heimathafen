@@ -1,3 +1,4 @@
+import { Fold } from "./Compact";
 import Link from "next/link";
 import { AuditSettings, ClearHistoryButton, UndoButton } from "./AuditControls";
 import { ModalButton } from "./Modal";
@@ -19,6 +20,7 @@ export function AuditSection({ ctx, q }: { ctx: Ctx; q: AuditQuery }) {
   return (
     <>
       <h2 className="h3">Verlauf</h2>
+      <Fold label="Filter" count={(filter.who ? 1 : 0) + (filter.area ? 1 : 0) + (filter.days ? 1 : 0) + (filter.minor ? 1 : 0)}>
       <form className="audit-filter" action="/verwaltung">
         <input type="hidden" name="tab" value="verlauf" />
         <select name="wer" defaultValue={filter.who} aria-label="Wer">
@@ -36,6 +38,7 @@ export function AuditSection({ ctx, q }: { ctx: Ctx; q: AuditQuery }) {
         <label className="check"><input type="checkbox" name="alles" value="1" defaultChecked={filter.minor} /> auch Kleinigkeiten</label>
         <button className="btn small">Anzeigen</button>
       </form>
+      </Fold>
       <div className="list">
         {entries.length === 0 && <p className="hint">Nichts gefunden.</p>}
         {entries.map((e) => (

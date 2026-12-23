@@ -1,3 +1,4 @@
+import { More } from "@/components/Compact";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -58,16 +59,16 @@ export default async function PacklistePage({ params, searchParams }: { params: 
     <>
       <div className="toolbar">
         <Link className="pill round" href="/listen/packen" aria-label="Zurück zu den Packlisten">‹</Link>
-        <span className="pill on">{t.emoji} {t.title}</span>
+        <span className="pill on titlepill">{t.emoji} {t.title}</span>
         <span className="tinfo">{dowLabel(t.fromDate)} {rangeText(t.fromDate, t.toDate, today)} · {days === 1 ? "1 Tag" : `${days} Tage`}{t.placeName ? ` · ${t.placeName}` : ""}{state === "planned" ? ` · ${soon ?? "läuft gerade"}` : ""}</span>
         <div className="grow" />
         {ctx.canEdit && !readOnly && (
-          <>
+          <More>
             <ModalButton label="Gepäckstücke" title="Gepäckstücke" className="btn small"><BagManager tripId={t.id} bags={opts.bags} bagIds={bagIds} people={opts.people} /></ModalButton>
             <ModalButton label="Bearbeiten" title="Reise bearbeiten" className="btn small">
               <TripForm opts={opts} trip={form} />
             </ModalButton>
-          </>
+          </More>
         )}
       </div>
       {mayReview && q.rueckblick && <OpenModal title={`Rückblick: ${t.title}`} back={`/listen/packen/${t.id}`}>{review()}</OpenModal>}

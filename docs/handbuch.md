@@ -18,6 +18,10 @@
 - [Expeditionen (größere Vorhaben im Backlog)](#expeditionen-größere-vorhaben-im-backlog)
 - [Ansicht, Feiertage, Suche, Stundenplan, Listen](#ansicht-feiertage-suche-stundenplan-listen)
 
+## Am Handy
+
+Auf dem Handy bleibt oben nur eine Zeile. Der runde Knopf mit ▾ wählt, wen du siehst. Seltene Aktionen wie Expeditionen, Backlog, Freigaben, Suche oder „Woche kopieren“ stehen unter **⋯**. Filter im Backlog und im Verlauf öffnest du über **Filter**, die Wochenleiste über **Woche**. Die Uhr zeigt das Handy selbst, deshalb fehlt sie hier. Der Plus-Knopf verschwindet beim Runterscrollen und kommt beim Hochscrollen wieder.
+
 ## Schulferien und freie Tage
 
 Unter Verwaltung → Ansicht und Feiertage wählst du das Bundesland und schaltest „Schulferien anzeigen“ ein oder aus (ohne schulpflichtige Kinder einfach aus).

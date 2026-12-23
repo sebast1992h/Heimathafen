@@ -62,7 +62,32 @@ export function PersonFilter({ people, filterId, meId, progress }: { people: Per
   // Am Handy zeigt "Aufgaben" ohne Auswahl die angemeldete Person: dann deren Avatar hervorheben
   const meMode = filterId === null && usePathname().startsWith("/aufgaben");
   const set = (id: number | null) => start(async () => { await setFilter(id); });
+  const [open, setOpen] = useState(false);
+  const shown = people.find((p) => p.id === (filterId ?? (meMode ? meId : null)));
+  const pick = (id: number | null) => { setOpen(false); set(id); };
+  const face = (p: Person) => progress[p.id]?.total ? (
+    <span className="pring" style={{ ...colorVars(p.colorKey), "--p": Math.round((progress[p.id].done / progress[p.id].total) * 100) } as CSSProperties}><Avatar p={p} size="md" /></span>
+  ) : <Avatar p={p} size="md" />;
+  const everyone = <svg viewBox="0 0 24 24" aria-hidden><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14c3 0 6 1.4 6 4.5" /></svg>;
   return (
+    <>
+    {/* Handy: ein Knopf mit der gewählten Person statt aller Bilder */}
+    <button type="button" className="whobtn" onClick={() => setOpen(true)} aria-label={`Person wählen, gewählt: ${shown?.name ?? "Alle"}`}>
+      {shown ? face(shown) : <span className="allbtn on">{everyone}</span>}<span aria-hidden>▾</span>
+    </button>
+    {open && (
+      <ModalShell title="Wen anzeigen?" onClose={() => setOpen(false)}>
+        <div className="wholist">
+          <button type="button" className={filterId === null ? "on" : ""} aria-pressed={filterId === null} onClick={() => pick(null)}><span className="allbtn">{everyone}</span><b>Alle</b></button>
+          {people.map((p) => (
+            <button type="button" key={p.id} className={filterId === p.id ? "on" : ""} aria-pressed={filterId === p.id} onClick={() => pick(p.id)} style={colorVars(p.colorKey)}>
+              {face(p)}<b>{p.name}</b>
+              {progress[p.id]?.total ? <small>{progress[p.id].done} von {progress[p.id].total} erledigt</small> : null}
+            </button>
+          ))}
+        </div>
+      </ModalShell>
+    )}
     <div className={`avatars${meMode ? " has-me" : ""}`}>
       <button type="button" className={`allbtn${filterId === null ? " on" : ""}`} onClick={() => set(null)} aria-label="Alle anzeigen">
         <svg viewBox="0 0 24 24" aria-hidden><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14c3 0 6 1.4 6 4.5" /></svg>
@@ -88,6 +113,7 @@ export function PersonFilter({ people, filterId, meId, progress }: { people: Per
         </button>
       ))}
     </div>
+    </>
   );
 }
 
@@ -102,10 +128,28 @@ export function LockButton({ canEdit }: { canEdit: boolean }) {
 export function Fab({ mode, people, today }: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"event" | "chore" | "reward">("event");
+  const path = usePathname();
+  const [tucked, setTucked] = useState(false);
+  // Handy: beim Runterscrollen macht der Plus-Knopf Platz, damit er nichts verdeckt
+  useEffect(() => {
+    const last = new WeakMap<Element, number>();
+    const onScroll = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof Element)) return;
+      const before = last.get(el) ?? 0, now = el.scrollTop;
+      if (Math.abs(now - before) < 8) return;
+      last.set(el, now);
+      setTucked(now > before && now > 40);
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
+  useEffect(() => setTucked(false), [path]);
+  if (path.startsWith("/verwaltung") || path.startsWith("/konto")) return null; // dort gibt es nichts anzulegen
   const title = mode === "edit" ? "Neu anlegen" : mode === "unlock" ? "Bearbeiten entsperren" : "Nur für Eltern";
   return (
     <>
-      <button type="button" className="fab" onClick={() => setOpen(true)} aria-label="Neu anlegen">+</button>
+      <button type="button" className={`fab${tucked ? " tucked" : ""}`} onClick={() => setOpen(true)} aria-label="Neu anlegen">+</button>
       {open && (
         <ModalShell title={title} onClose={() => setOpen(false)}>
           {mode === "edit" && (

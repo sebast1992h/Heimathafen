@@ -3,6 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bringLinks, listItems, lists } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
+import { SwipeRow } from "@/components/Compact";
 import { ListForm } from "@/components/Forms";
 import { AddItem, ItemRow, SortableItems } from "@/components/ListParts";
 import { ListTabs } from "@/components/ListTabs";
@@ -37,12 +38,14 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
     <>
       <div className="toolbar">
         <ListTabs on="listen" canEdit={ctx.canEdit} />
+        <SwipeRow className="listpills">
         {all.map((l) => (
           <Link key={l.id} href={`?l=${l.id}`} className={`pill${sel?.id === l.id ? " on" : ""}`}>
             {l.emoji} {l.title}{l.hidden && " 🎁"}{open(l.id).length > 0 && <span className="cnt">{open(l.id).length}</span>}
           </Link>
         ))}
         {ctx.canEdit && <ModalButton label="+ Neue Liste" title="Neue Liste" className="pill round"><ListForm /></ModalButton>}
+        </SwipeRow>
       </div>
       {!sel ? (
         <p className="empty">Noch keine Liste. {ctx.canEdit ? "Mit „+ Neue Liste“ legst du eine an." : "Ein Elternteil kann eine Liste anlegen."}</p>

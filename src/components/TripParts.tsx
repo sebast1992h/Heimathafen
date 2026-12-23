@@ -136,6 +136,9 @@ export function TripView({ tripId, items: given, owners, everyone, cats, bags, c
         <div className="viewswitch tmode" role="tablist" aria-label="Ansicht">
           {([["who", "Personen"], ["cat", "Kategorien"], ["bag", "Gepäck"]] as const).map(([k, l]) => <button type="button" key={k} role="tab" aria-selected={mode === k} className={`pill${mode === k ? " on" : ""}`} onClick={() => setMode(k)}>{l}</button>)}
         </div>
+        <select className="viewselect tmodesel" aria-label="Ansicht" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+          <option value="who">Personen</option><option value="cat">Kategorien</option><option value="bag">Gepäck</option>
+        </select>
         <button type="button" className={`iconbtn teye${hide ? " off" : ""}`} aria-pressed={hide} title={hide ? "Erledigtes einblenden" : "Erledigtes ausblenden"} aria-label={hide ? "Erledigtes einblenden" : "Erledigtes ausblenden"} onClick={toggleHide}>{hide ? "🙈" : "👁️"}</button>
       </div>
       {err && <p className="form-error" role="alert" style={{ padding: "0 1.5rem" }}>{err}</p>}

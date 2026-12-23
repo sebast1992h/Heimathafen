@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { More, ViewSelect } from "@/components/Compact";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bringLinks, lists, mealPlan, recipes } from "@/db/schema";
@@ -56,11 +57,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
             <Link className="pill round" href={href("plan", addDays(anchor, -7))} aria-label="Vorherige Woche">‹</Link>
             <span className="pill on">{range}</span>
             <Link className="pill round" href={href("plan", addDays(anchor, 7))} aria-label="Nächste Woche">›</Link>
-            {!days.includes(today) && <Link className="pill round" href={href("plan", today)}>Heute</Link>}
-            <span className="kw">KW {isoWeek(start)}</span>
-            {ctx.canEdit && (
-              <ModalButton label="Woche kopieren …" title="Woche kopieren" className="btn small"><CopyDialog mode="week" fromDate={days[0]} /></ModalButton>
-            )}
+            {!days.includes(today) && <Link className="pill round today-btn" href={href("plan", today)} aria-label="Heute"><span>Heute</span></Link>}
           </>
         )}
         {tab === "rezepte" && ctx.canEdit && (
@@ -69,7 +66,16 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
           </ModalButton>
         )}
         <div className="grow" />
-        <div className="viewswitch" role="tablist" aria-label="Bereich">
+        <ViewSelect label="Bereich" value={tab} options={[["plan", "Plan", href("plan", anchor)], ["rezepte", "Rezepte", href("rezepte", anchor)]]} />
+        {tab === "plan" && (
+          <More>
+            <span className="kw">KW {isoWeek(start)}</span>
+            {ctx.canEdit && (
+              <ModalButton label="Woche kopieren …" title="Woche kopieren" className="btn small"><CopyDialog mode="week" fromDate={days[0]} /></ModalButton>
+            )}
+          </More>
+        )}
+        <div className="viewswitch swapped" role="tablist" aria-label="Bereich">
           <Link role="tab" aria-selected={tab === "plan"} className={`pill${tab === "plan" ? " on" : ""}`} href={href("plan", anchor)}>Plan</Link>
           <Link role="tab" aria-selected={tab === "rezepte"} className={`pill${tab === "rezepte" ? " on" : ""}`} href={href("rezepte", anchor)}>Rezepte</Link>
         </div>
