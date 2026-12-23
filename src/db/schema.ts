@@ -276,8 +276,9 @@ export const mealPlan = sqliteTable(
     title: text("title").notNull(),
     emoji: text("emoji"),
     leftover: integer("leftover", { mode: "boolean" }).notNull().default(false),
+    course: text("course").notNull().default("Hauptgericht"), // Gang: Vorspeise, Hauptgericht … oder eigener Name
   },
-  (t) => [uniqueIndex("meal_slot").on(t.familyId, t.date, t.slot)],
+  (t) => [index("meal_day").on(t.familyId, t.date, t.slot)],
 );
 
 // Gemerkte Kategorie je Artikelname (wenn jemand sie von Hand ändert), gilt künftig auch für Zutaten und Bring!-Einträge.

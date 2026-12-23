@@ -7,6 +7,7 @@ import { DayHead, MealCell, RecipeCard } from "@/components/MealCell";
 import { MealDialog } from "@/components/MealDialog";
 import { ModalButton } from "@/components/Modal";
 import { requireCtx } from "@/lib/auth";
+import { sortDishes } from "@/lib/courses";
 import { addDays, dayNum, dowLabel, fmtDM, isDate, isoWeek, nowIn, weekStart } from "@/lib/dates";
 import type { Ingredient, ListOpt, RecipeInfo } from "@/lib/types";
 
@@ -84,16 +85,15 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
             {SLOTS.map((s) => (
               <div key={s.key} style={{ display: "contents" }}>
                 <div className="mlabel"><span>{s.emoji}</span><b>{s.label}</b></div>
-                {days.map((d) => {
-                  const m = meals.find((x) => x.date === d && x.slot === s.key) ?? null;
-                  return (
-                    <MealCell
-                      key={d + s.key} date={d} slot={s.key} color={s.color} heading={`${dowLabel(d)}, ${fmtDM(d)} · ${s.label}`}
-                      meal={m && { id: m.id, title: m.title, emoji: m.emoji, leftover: m.leftover }}
-                      recipe={m?.recipeId ? byId.get(m.recipeId) ?? null : null} {...common}
-                    />
-                  );
-                })}
+                {days.map((d) => (
+                  <MealCell
+                    key={d + s.key} date={d} slot={s.key} color={s.color} heading={`${dowLabel(d)}, ${fmtDM(d)} · ${s.label}`}
+                    dishes={sortDishes(meals.filter((x) => x.date === d && x.slot === s.key)).map((m) => ({
+                      id: m.id, title: m.title, emoji: m.emoji, leftover: m.leftover, course: m.course,
+                      recipe: m.recipeId ? byId.get(m.recipeId) ?? null : null,
+                    }))} {...common}
+                  />
+                ))}
               </div>
             ))}
           </div>

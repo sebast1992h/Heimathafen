@@ -2,15 +2,17 @@
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { CopyDialog } from "./CopyDialog";
+import { CoursePicker } from "./CoursePicker";
 import { ModalButton, useModalClose } from "./Modal";
 import {
-  addIngredientsToList, deleteMeal, deleteRecipe, pickerPrepare, pickerSearch, reloadRecipeImage, saveMeal, uploadRecipeImage,
+  addIngredientsToList, deleteMeal, deleteRecipe, pickerPrepare, pickerSearch, reloadRecipeImage, saveMeal, setMealCourse, uploadRecipeImage,
   type Prepared, type SearchResult,
 } from "@/app/meal-actions";
+import { MAIN_COURSE } from "@/lib/courses";
 import type { ListOpt, RecipeInfo } from "@/lib/types";
 
 type Stage = "view" | "pick" | "confirm" | "done";
-type MealView = { id: number; title: string; emoji: string | null; leftover: boolean };
+type MealView = { id: number; title: string; emoji: string | null; leftover: boolean; course: string };
 type Choice = { kind: string; recipeId?: number; slug?: string; url?: string; title?: string; mealieId?: string; hasImage?: boolean };
 
 export function Thumb({ imageName, emoji, size = "md" }: { imageName: string | null; emoji: string | null; size?: "sm" | "md" | "lg" }) {
@@ -25,6 +27,7 @@ const SOURCE = { mealie: "Aus Mealie", web: "Von einer Webseite", free: "Eigener
 
 export function MealDialog(props: {
   mode: "meal" | "add" | "recipe"; date?: string; slot?: string; meal?: MealView | null; recipe?: RecipeInfo | null;
+  course?: string; onAddCourse?: () => void; onBack?: () => void;
   canEdit: boolean; lists: ListOpt[]; defaultListId: number | null;
 }) {
   const { mode, meal, recipe, lists } = props;
@@ -38,6 +41,7 @@ export function MealDialog(props: {
   const [listId, setListId] = useState<number | null>(props.defaultListId ?? lists[0]?.id ?? null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [course, setCourse] = useState(meal?.course ?? props.course ?? MAIN_COURSE);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const seq = useRef(0);
@@ -85,7 +89,7 @@ export function MealDialog(props: {
     const wantList = (listOnly || yes) && prep.ingredients.length > 0 && listId !== null;
     const r = listOnly
       ? await addIngredientsToList(prep.recipeId!, listId!, [...checked])
-      : await saveMeal({ date: props.date!, slot: props.slot!, recipeId: prep.recipeId, leftover: prep.leftover, addToList: wantList, listId, indexes: [...checked] });
+      : await saveMeal({ date: props.date!, slot: props.slot!, course, mealId: meal?.id, recipeId: prep.recipeId, leftover: prep.leftover, addToList: wantList, listId, indexes: [...checked] });
     setBusy(false);
     if ("error" in r) return setError(r.error);
     setNote(listOnly ? report(r) : wantList ? report(r, "Eingetragen. ") : "Eingetragen.");
@@ -132,6 +136,7 @@ export function MealDialog(props: {
     const title = recipe?.title ?? meal?.title ?? "";
     return (
       <div className="mealview">
+        {props.onBack && <button type="button" className="btn small" style={{ marginBottom: ".6rem" }} onClick={props.onBack}>‹ Zurück zum Menü</button>}
         <div className="mv-head">
           <Thumb imageName={recipe?.imageName ?? null} emoji={recipe?.emoji ?? meal?.emoji ?? null} size="lg" />
           <div>
@@ -142,6 +147,10 @@ export function MealDialog(props: {
             )}
           </div>
         </div>
+        {mode === "meal" && meal && props.canEdit && (
+          <CoursePicker value={course} onChange={setCourse} onCommit={async (v) => { const r = await setMealCourse(meal.id, v); if ("error" in r) setError(r.error); }} />
+        )}
+        {mode === "meal" && error && <p className="form-error" role="alert">{error}</p>}
         {recipe && recipe.ingredients.length > 0 && (
           <>
             <div className="sect">Zutaten</div>
@@ -154,6 +163,7 @@ export function MealDialog(props: {
           <div className="actions" style={{ justifyContent: "flex-start", marginTop: "1.2rem" }}>
             {mode === "meal" && meal && (
               <>
+                {props.onAddCourse && <button type="button" className="btn primary" onClick={props.onAddCourse}>+ Gang hinzufügen</button>}
                 <button type="button" className="btn" onClick={() => setStage("pick")}>Anderes Gericht wählen</button>
                 <ModalButton label="Kopieren …" title="Essen kopieren" className="btn"><CopyDialog mode="meal" fromDate={props.date!} fromSlot={props.slot} /></ModalButton>
                 <ActionButton action={() => deleteMeal(meal.id)} className="btn danger">Aus dem Plan entfernen</ActionButton>
@@ -180,6 +190,8 @@ export function MealDialog(props: {
   if (stage === "pick") {
     return (
       <div>
+        {mode === "meal" && <CoursePicker value={course} onChange={setCourse} />}
+        {props.onBack && !meal && <button type="button" className="btn small" style={{ marginBottom: ".6rem" }} onClick={props.onBack}>‹ Zurück zum Menü</button>}
         <input
           className="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
           placeholder="Rezept suchen, Webadresse einfügen oder Gericht eintippen"

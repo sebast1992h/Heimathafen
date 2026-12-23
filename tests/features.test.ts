@@ -29,7 +29,7 @@ describe("Kategorien erraten", () => {
 });
 
 describe("Mahlzeiten kopieren", () => {
-  const m = (date: string, slot: string, title = "X"): MealRow => ({ date, slot, recipeId: 1, title, emoji: null, leftover: false });
+  const m = (date: string, slot: string, title = "X"): MealRow => ({ date, slot, recipeId: 1, title, emoji: null, leftover: false, course: "Hauptgericht" });
   it("kopiert einen Tag auf ein Ziel und überspringt Belegtes", () => {
     const src = [m("2026-12-14", "lunch"), m("2026-12-14", "dinner")];
     const p = planCopy(src, (x) => ({ date: "2026-12-16", slot: x.slot }), [{ date: "2026-12-16", slot: "lunch" }], false);

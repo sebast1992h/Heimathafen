@@ -216,6 +216,10 @@ holt die Zutaten nach, sobald Mealie sie wieder liefert.
 
 Webadressen für Rezepte werden nur aus dem Internet geladen, nie aus dem Heimnetz (Schutz vor Missbrauch). Mealie ist davon ausgenommen.
 
+## Wetter mit Kleidungsempfehlung
+
+Sobald unter **Verwaltung → Anzeige → Morgenansicht** ein Ort eingestellt ist, stehen Wetter und Kleidungsempfehlung in der Kopfzeile jeder Seite, auch wenn die Morgenansicht ausgeschaltet ist. Antippen zeigt Tiefst- und Höchstwert, Regenrisiko und die ganze Empfehlung. Auf schmaleren Tablets erscheint in der Kopfzeile nur die Temperatur. Die Daten kommen von Open-Meteo und werden 30 Minuten zwischengespeichert.
+
 ## Profilfotos, Listen, Punkteverlauf, Essensplan kopieren, Google schreiben
 
 **Profilfotos:** Beim Bearbeiten eines Profils (Verwaltung) ein Foto hochladen. Es wird quadratisch auf 256 px zugeschnitten und überall statt
@@ -229,6 +233,8 @@ bleiben in Heimathafen (Bring! sortiert in der App nach eigenen Kategorien).
 
 **Punkte-Verlauf:** Unter „Schätze“ der Reiter „Verlauf“: alle Buchungen nach Tagen, filterbar nach Person, mit Stand nach jeder Buchung,
 Gesamtstand und Wochensumme (+ / −).
+
+**Mehrere Gänge je Mahlzeit:** Tippe auf eine geplante Mahlzeit → „+ Gang hinzufügen“. Als Gang stehen Vorspeise, Hauptgericht, Beilage, Dessert oder ein eigener Name zur Wahl; die Zelle zeigt alle Gänge in Essensreihenfolge. Jeder Gang lässt sich einzeln ändern, ersetzen oder entfernen. Kopieren nimmt immer die ganze Mahlzeit mit, „überschreiben“ ersetzt die ganze Zielmahlzeit.
 
 **Essensplan kopieren:** Tippe auf eine Mahlzeit → „Kopieren …“ (anderer Tag und andere Mahlzeit möglich), auf einen Tageskopf → ganzen Tag
 kopieren, oder oben „Woche kopieren …“ (die Zielwoche ergibt sich aus dem gewählten Datum). Schon geplante Mahlzeiten im Ziel werden

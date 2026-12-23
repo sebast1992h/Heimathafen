@@ -1,16 +1,22 @@
 // Planung beim Kopieren von Mahlzeiten (einzeln, Tag oder Woche). Reine Logik ohne Datenbank.
 import { addDays, weekStart } from "./dates";
 
-export type MealRow = { date: string; slot: string; recipeId: number | null; title: string; emoji: string | null; leftover: boolean };
+export type MealRow = { date: string; slot: string; recipeId: number | null; title: string; emoji: string | null; leftover: boolean; course: string };
 export type Target = { date: string; slot: string };
-export type CopyPlan = { insert: MealRow[]; replaced: number; skipped: number };
+export type CopyPlan = { insert: MealRow[]; clear: Target[]; copied: number; replaced: number; skipped: number };
 
+/** Kopiert Mahlzeiten als Ganzes (mit allen Gängen). Gezählt werden Mahlzeiten, nicht Gerichte. */
 export function planCopy(sources: MealRow[], map: (m: MealRow) => Target | null, existing: Target[], overwrite: boolean): CopyPlan {
   const taken = new Set(existing.map((e) => `${e.date}|${e.slot}`));
-  const plan: CopyPlan = { insert: [], replaced: 0, skipped: 0 };
-  const seen = new Set<string>();
+  const groups = new Map<string, MealRow[]>();
   for (const m of sources) {
-    const t = map(m);
+    const k = `${m.date}|${m.slot}`;
+    groups.set(k, [...(groups.get(k) ?? []), m]);
+  }
+  const plan: CopyPlan = { insert: [], clear: [], copied: 0, replaced: 0, skipped: 0 };
+  const seen = new Set<string>();
+  for (const dishes of groups.values()) {
+    const t = map(dishes[0]);
     if (!t) continue;
     const key = `${t.date}|${t.slot}`;
     if (seen.has(key)) continue; // zwei Quellen auf dasselbe Ziel: die erste gewinnt
@@ -18,8 +24,10 @@ export function planCopy(sources: MealRow[], map: (m: MealRow) => Target | null,
     if (taken.has(key)) {
       if (!overwrite) { plan.skipped++; continue; }
       plan.replaced++;
+      plan.clear.push(t);
     }
-    plan.insert.push({ ...m, date: t.date, slot: t.slot });
+    plan.copied++;
+    plan.insert.push(...dishes.map((m) => ({ ...m, date: t.date, slot: t.slot })));
   }
   return plan;
 }

@@ -436,7 +436,7 @@ export function MorningSettingsForm({ settings }: { settings: MorningSettings })
         <Field label="Ende"><input type="time" name="end" required defaultValue={settings.end} /></Field>
       </div>
       <label className="check"><input type="checkbox" name="weekend" defaultChecked={settings.weekend} /> Auch am Wochenende</label>
-      <Field label="Ort für das Wetter" as="div" hint="Zuerst suchen, dann in der Liste auswählen. Leer lassen für kein Wetter.">
+      <Field label="Ort für das Wetter" as="div" hint="Gilt für die Kopfzeile und die Morgenansicht. Zuerst suchen, dann in der Liste auswählen. Leer lassen für kein Wetter.">
         <div style={{ display: "flex", gap: ".5rem" }}>
           <input name="place" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setPick({ lat: "", lon: "" }); }} placeholder="z. B. Kiel" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} />
           <button type="button" className="btn" onClick={search}>Suchen</button>
