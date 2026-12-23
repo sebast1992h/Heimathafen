@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Clock tz={ctx.tz} initial={now.time} />
         </div>
         {/* Suspense: ein langsamer Wetterdienst hält die Seite nicht auf */}
-        <Suspense fallback={null}><HeaderWeather tz={ctx.tz} /></Suspense>
+        <Suspense fallback={null}><HeaderWeather tz={ctx.tz} link={!ctx.isDisplay} /></Suspense>
         {trip && <Link href={`/listen/packen/${trip.id}`} className="tripchip" title={`${trip.title}: ${trip.text}`}>🧳 <b>{trip.title}</b> <span>{trip.text.startsWith("noch ") && <i>noch </i>}{trip.text.replace("noch ", "")}</span></Link>}
         <BirthdayStrip birthdays={birthdays} />
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />

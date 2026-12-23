@@ -2,6 +2,7 @@
   "name": "heimathafen",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev -p 3010",
     "build": "next build",

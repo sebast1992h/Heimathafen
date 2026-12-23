@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { choreCompletions, chores, packChecks, timetable } from "@/db/schema";
 import { AutoRefresh, Clock } from "@/components/Shell";
 import { Avatar } from "@/components/Avatar";
+import { WeatherSource } from "@/components/WeatherSource";
 import { ChoreCard } from "@/components/ChoreCard";
 import { FrameOverlay } from "@/components/FrameOverlay";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
@@ -92,6 +93,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
             <span className="we">{w.emoji}</span>
             <span className="wt"><b>{weather.temp}°</b><small>{w.text} · {weather.min}° / {weather.max}°{weather.rain >= 20 ? ` · Regenrisiko ${weather.rain} %` : ""}</small></span>
             <span className="wh">👕 {clothingHint(weather)}</span>
+            <small className="wsource"><WeatherSource link={!ctx.isDisplay} /></small>
           </div>
         )}
         {tripRows.map(({ t, items }) => { const l = items.filter((i) => i.phase === "last"); return (

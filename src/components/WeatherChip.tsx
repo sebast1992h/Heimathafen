@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { ModalShell } from "./Modal";
+import { WeatherSource } from "./WeatherSource";
 
 /** Wetter in der Kopfzeile; Antippen zeigt die ganze Empfehlung. */
-export function WeatherChip({ emoji, temp, text, range, clothing, place }: { emoji: string; temp: number; text: string; range: string; clothing: string; place: string }) {
+export function WeatherChip({ emoji, temp, text, range, clothing, place, link }: { emoji: string; temp: number; text: string; range: string; clothing: string; place: string; link: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -18,6 +19,7 @@ export function WeatherChip({ emoji, temp, text, range, clothing, place }: { emo
             <p className="wbig"><span>{emoji}</span> {temp}°</p>
             <p>{text} · {range}</p>
             <p className="wwear">👕 {clothing}</p>
+            <p className="wsource"><WeatherSource link={link} /></p>
           </div>
         </ModalShell>
       )}
