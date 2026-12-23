@@ -17,7 +17,7 @@ export async function TripWeather({ ctx, trip }: { ctx: Ctx; trip: Trip }) {
     if (!items.length) return null;
     return (
       <WeatherHint key={n.key} tripId={trip.id} wkey={n.key} emoji={WEATHERS.find((w) => w.key === n.key)!.emoji} text={weatherText(n)}
-        names={[...new Set(items.map((i) => i.name))].join(", ")} count={items.length} until={last < trip.toDate ? fmtDM(last) : undefined} />
+        names={[...new Set(items.map((i) => i.name))].join(", ")} count={items.length} link={!ctx.isDisplay} until={last < trip.toDate ? fmtDM(last) : undefined} />
     );
   });
 }

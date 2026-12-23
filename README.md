@@ -504,3 +504,11 @@ npm run dev      # http://localhost:3010, Daten in ./data
 npm test         # Logik-Tests (Datum, Wiederholung, Layout)
 npm run db:generate   # nach Änderungen an src/db/schema.ts neue Migration erzeugen
 ```
+
+## Lizenz
+
+Heimathafen steht unter der [MIT-Lizenz](LICENSE). Die verwendeten Pakete behalten ihre eigenen Lizenzen, siehe [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)
+(nach Änderungen an den Abhängigkeiten neu erzeugen mit `node scripts/licenses.mjs`).
+
+Daten zur Laufzeit: Wetter von [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, die freie Schnittstelle nur für nicht kommerzielle Nutzung),
+Ferientermine von [OpenHolidays](https://openholidaysapi.org/) (ODbL).

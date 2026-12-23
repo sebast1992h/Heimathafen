@@ -1,4 +1,5 @@
 "use client";
+import { WeatherSource } from "./WeatherSource";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { addTripItem, addWeatherItems, buyTripItem, checkTripItem, declineWeather, deleteBag, moveToBag, removeTripItem, saveBag, toggleTripBag, updateTripItem } from "@/app/trip-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
@@ -289,10 +290,10 @@ export function BagManager({ tripId, bags, bagIds, people }: { tripId: number; b
 }
 
 /** Vorschlag zum Wetter am Reiseziel: hinzufügen oder ablehnen, nie von allein. */
-export function WeatherHint({ tripId, wkey, emoji, text, names, count, until }: { tripId: number; wkey: string; emoji: string; text: string; names: string; count: number; until?: string }) {
+export function WeatherHint({ tripId, wkey, emoji, text, names, count, until, link }: { tripId: number; wkey: string; emoji: string; text: string; names: string; count: number; until?: string; link: boolean }) {
   return (
     <div className="tbanner" data-weather={wkey}>
-      <span>{emoji} {text}. {names} mitnehmen?{until && <small> Vorhersage reicht erst bis {until}</small>}</span>
+      <span>{emoji} {text}. {names} mitnehmen?{until && <small> Vorhersage reicht erst bis {until}</small>} <small className="wsource"><WeatherSource link={link} /></small></span>
       <ActionButton action={() => addWeatherItems(tripId, wkey)} className="btn primary small" keepOpen>{count} hinzufügen</ActionButton>
       <ActionButton action={() => declineWeather(tripId, wkey)} className="btn small" keepOpen>Nicht nötig</ActionButton>
     </div>

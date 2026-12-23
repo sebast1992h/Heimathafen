@@ -579,6 +579,7 @@ a.btn { text-decoration: none; }
 .wdetail { text-align: center; }
 .wdetail .wbig { font-size: 3rem; font-weight: 800; margin: 0; }
 .wdetail .wwear { font-size: 1.2rem; font-weight: 800; }
+.wsource { font-size: .7rem; font-weight: 600; color: var(--ink2); }
 @media (min-width: 768px) and (max-width: 1100px) { .wchip { flex: 0 0 auto; } .wchip .wc { display: none; } }
 @media (max-width: 767px) { .wchip { order: 4; flex: 0 0 100%; min-height: 2.6rem; padding: .3rem .8rem; } .wchip .we { font-size: 1.3rem; } .wchip b { font-size: 1.1rem; } }
 
