@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { findPlaces } from "@/app/actions";
-import { deleteTrip, previewTrip, saveTrip, type TripPreview } from "@/app/trip-actions";
+import { archiveTrip, deleteTrip, previewTrip, saveTrip, type TripPreview } from "@/app/trip-actions";
 import { ActionButton } from "./ActionForm";
 import { Avatar } from "./Avatar";
 import { Field } from "./Forms";
@@ -15,7 +15,7 @@ import type { Person } from "@/lib/types";
 
 export type BagOpt = { id: number; name: string; emoji: string | null; userId: number | null };
 export type TripFormOpts = { types: Meta[]; bags: BagOpt[]; people: Person[]; pets: Person[]; today: string; hasGear: boolean };
-export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; lat?: number | null; lon?: number | null; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[]; link?: string; task?: { userIds: number[]; date: string; points: number } };
+export type TripFormData = { id?: number; title: string; emoji: string; from: string; to: string; place: string; lat?: number | null; lon?: number | null; typeIds: number[]; bagIds: number[]; userIds: number[]; petIds: number[]; link?: string; copyFrom?: number; task?: { userIds: number[]; date: string; points: number } };
 
 const names = (l: string[]) => { const u = [...new Set(l)]; return u.slice(0, 6).join(", ") + (u.length > 6 ? ` und ${u.length - 6} weitere` : ""); };
 
@@ -101,7 +101,8 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
     }}>
       {trip.id && <input type="hidden" name="id" value={trip.id} />}
       {trip.link && <input type="hidden" name="link" value={trip.link} />}
-      {note && <div className="tripnote">📅 {note}</div>}
+      {trip.copyFrom && <input type="hidden" name="copyFrom" value={trip.copyFrom} />}
+      {note && <div className="tripnote">{trip.copyFrom ? "🔁" : "📅"} {note}</div>}
       <Field label="Name"><input name="title" required maxLength={60} defaultValue={trip.title} placeholder="z. B. Ostsee" autoComplete="off" /></Field>
       <div className="row">
         <Field label="Von"><input type="date" name="from" required value={from} onChange={(e) => { setFrom(e.target.value); if (!to || to < e.target.value) setTo(e.target.value); }} /></Field>
@@ -153,11 +154,12 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
               <small>Abgehaktes, selbst Ergänztes und von Hand Geändertes bleibt.</small>
             </>
           ))
-          : <span>Ergibt <b>{pre.total} Einträge</b>: {pre.before} vorher erledigen, {pre.pack} einpacken, {pre.last} kurz vor Abfahrt</span>}
+          : <span>Ergibt <b>{pre.total} Einträge</b>: {pre.before} vorher erledigen, {pre.pack} einpacken, {pre.last} kurz vor Abfahrt{pre.copied > 0 && <>, dazu <b>{pre.copied}</b> selbst Ergänzte{pre.copied === 1 ? "r" : ""} von damals</>}</span>}
       </div>
       {err && <p className="form-error" role="alert">{err}</p>}
       <div className="actions">
         {trip.id && <ActionButton action={async () => { const r = await deleteTrip(trip.id!); if ("ok" in r) router.push("/listen/packen"); return r; }} className="btn danger" confirm={`Packliste „${trip.title}“ mit allen Einträgen löschen?`}>Löschen</ActionButton>}
+        {trip.id && <ActionButton action={() => archiveTrip(trip.id!, true)} className="btn" confirm={`Packliste „${trip.title}“ ins Archiv legen? Offene Aufgaben „Koffer packen“ entfallen.`}>Archivieren</ActionButton>}
         <button className="btn primary" disabled={busy}>{busy ? "Einen Moment …" : trip.id ? "Speichern" : "Packliste anlegen"}</button>
       </div>
     </form>

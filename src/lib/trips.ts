@@ -211,6 +211,12 @@ export function tripsForReminder(familyId: number, today: string, dayOf: (ms: nu
   });
 }
 
+/** Selbst Ergänztes einer früheren Reise für eine Kopie: nur Mitreisende, ohne „nicht gebraucht“ und ohne das, was die Vorlagen schon liefern. */
+export function copiedItems(sourceId: number, d: TripDraft, desired: GenItem[]): TripItem[] {
+  const have = new Set(desired.map(itemKey));
+  return itemsOf(sourceId).filter((i) => i.origin === "manual" && !i.unused && (!i.userId || d.userIds.includes(i.userId)) && (!i.petId || d.petIds.includes(i.petId)) && !have.has(itemKey(i)));
+}
+
 /** Was fehlt bei diesem Wetter noch auf der Liste? Von Hand Entferntes wird nicht wieder vorgeschlagen. */
 export function weatherItems(trip: Trip, people: User[], key: WeatherKey, gear = listGear(trip.familyId)): GenItem[] {
   const have = new Set(getDb().select().from(tripItems).where(eq(tripItems.tripId, trip.id)).all().map(itemKey));

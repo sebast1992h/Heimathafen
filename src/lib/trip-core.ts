@@ -164,6 +164,16 @@ export function tripState(t: { toDate: string; reviewedAt: number | null; archiv
   return t.reviewedAt || dayIndex(today) - dayIndex(t.toDate) > REVIEW_DAYS ? "archive" : "review";
 }
 
+// ---- Rückblick ----
+/** Was hieße „nicht mehr vorschlagen“ für diesen Vorlagen-Eintrag? Nur die Reisearten dieser Reise verlieren ihn; bleibt keine übrig oder gehört er zur Grundausstattung, entfällt er ganz. */
+export function dropPlan(g: Pick<GearRule, "always" | "typeIds">, tripTypeIds: number[]): { types: number[] } | "delete" | null {
+  if (g.always) return "delete";
+  const types = g.typeIds.filter((t) => tripTypeIds.includes(t));
+  return !types.length ? null : types.length === g.typeIds.length ? "delete" : { types };
+}
+/** Wiederherstellen geht nur, solange die Reise nicht ohnehin schon von selbst ins Archiv gehört. */
+export const canRestore = (toDate: string, today: string) => tripState({ toDate, reviewedAt: null, archivedAt: null }, today) !== "archive";
+
 // ---- Wetter am Reiseziel ----
 export type WeatherDay = { date: string; max: number; min: number; rain: number; code: number };
 const isSnow = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;

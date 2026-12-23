@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { listItems, pets, tripBags, tripItems, trips, tripTravelers, type Trip, type TripItem } from "@/db/schema";
+import { listItems, pets, tripBags, tripGear, tripGearTypes, tripItems, trips, tripTravelers, type Trip, type TripItem } from "@/db/schema";
 import { getContext, type Ctx } from "@/lib/auth";
 import { parseIds } from "@/lib/backlog";
 import { putOnShoppingList } from "@/lib/shopping";
@@ -12,8 +12,8 @@ import { dropPackTasks, savePackTasks, syncPackTasks } from "@/lib/trip-task";
 import { COLOR_KEYS } from "@/lib/colors";
 import { addDays, isDate, nowIn } from "@/lib/dates";
 import { listPets } from "@/lib/pets";
-import { countItems, generate, isPhase, isWeatherKey, tripDays, tripState } from "@/lib/trip-core";
-import { findEvent, getTrip, insertItems, listBags, listGear, listTrips, listTripCategories, listTripTypes, planTripUpdate, refOf, travelersOf, tripInput, weatherItems, type TripDraft } from "@/lib/trips";
+import { canRestore, countItems, dropPlan, generate, isPhase, isWeatherKey, normName, tripDays, tripState } from "@/lib/trip-core";
+import { bagFor, copiedItems, findEvent, getTrip, insertItems, itemsOf, listBags, listGear, listTrips, listTripCategories, listTripTypes, planTripUpdate, refOf, travelersOf, tripInput, weatherItems, type TripDraft } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
@@ -63,7 +63,7 @@ function parseTrip(ctx: Ctx, fd: FormData): Parsed | { error: string } {
   return { id, from, to, userIds, petIds: pick("petId", listPets(fam)), typeIds: pick("typeId", listTripTypes(fam)), bagIds: pick("bagId", listBags(fam)) };
 }
 
-export type TripPreview = { total: number; before: number; pack: number; last: number; update: { add: string[]; qty: number; remove: string[] } | null };
+export type TripPreview = { total: number; before: number; pack: number; last: number; copied: number; update: { add: string[]; qty: number; remove: string[] } | null };
 /** Was käme heraus? Ändert nichts. */
 export async function previewTrip(fd: FormData): Promise<{ preview: TripPreview } | { error: string }> {
   const ctx = await needEdit();
@@ -79,7 +79,8 @@ export async function previewTrip(fd: FormData): Promise<{ preview: TripPreview 
     const names = u.remove.length ? getDb().select({ n: tripItems.name }).from(tripItems).where(inArray(tripItems.id, u.remove)).all().map((r) => r.n) : [];
     update = { add: u.add.map((i) => i.name), qty: u.qty.length, remove: names };
   }
-  return { preview: { total: items.length, before: c("before"), pack: c("pack"), last: c("last"), update } };
+  const src = !d.id && getTrip(ctx.family.id, Number(fd.get("copyFrom"))), copied = src ? copiedItems(src.id, d, items).length : 0;
+  return { preview: { total: items.length, before: c("before"), pack: c("pack"), last: c("last"), copied, update } };
 }
 
 export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } | { error: string }> {
@@ -102,6 +103,8 @@ export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } |
   const linked = link ? { eventId: link.eventId, googleSourceId: link.google?.sourceId ?? null, googleEventId: link.google?.googleId ?? null } : {};
   if (link && listTrips(fam).some((t) => refOf(t) === str(fd, "link"))) return fail("Zu diesem Termin gibt es schon eine Packliste.");
   const desired = generate(listGear(fam), tripInput(fam, ctx.people, d));
+  const src = d.id ? undefined : getTrip(fam, Number(fd.get("copyFrom")));
+  const own = src ? copiedItems(src.id, d, desired) : [];
   const id = db.transaction((tx) => {
     let tid = d.id;
     if (tid) {
@@ -118,6 +121,10 @@ export async function saveTrip(fd: FormData): Promise<{ ok: true; id: number } |
       const colors = COLOR_KEYS.filter((c) => c !== "grey");
       tid = tx.insert(trips).values({ ...values, ...linked, familyId: fam, colorKey: colors[(listTrips(fam).length + 5) % colors.length] }).returning().get().id;
       insertItems(tx, tid, desired, bags, d.bagIds);
+      for (const i of own) tx.insert(tripItems).values({
+        tripId: tid, name: i.name, categoryId: i.categoryId, qty: i.qty, phase: i.phase, userId: i.userId, petId: i.petId, origin: "manual", byChild: i.byChild,
+        bagId: i.bagId && d.bagIds.includes(i.bagId) ? i.bagId : i.phase === "before" ? null : bagFor(bags, d.bagIds, i.userId),
+      }).run();
     }
     for (const userId of d.userIds) tx.insert(tripTravelers).values({ tripId: tid, userId }).run();
     for (const petId of d.petIds) tx.insert(tripTravelers).values({ tripId: tid, petId }).run();
@@ -142,6 +149,57 @@ export async function deleteTrip(id: number): Promise<Result> {
     tx.delete(tripTravelers).where(eq(tripTravelers.tripId, id)).run();
     tx.delete(trips).where(eq(trips.id, id)).run();
     dropPackTasks(tx, id);
+  });
+  refresh();
+  return ok;
+}
+
+// ============ Rückblick und Archiv ============
+export type ReviewInput = { unused: number[]; drop: number[]; add: { name: string; scope: "once" | "each"; typeId: number }[] };
+/** Rückblick speichern (oder mit leeren Angaben überspringen), danach ist die Reise im Archiv. An den Vorlagen ändert sich nur, was in `drop` und `add` steht. */
+export async function reviewTrip(id: number, d: ReviewInput): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb(), fam = ctx.family.id, trip = getTrip(fam, id);
+  if (!trip) return fail("Packliste nicht gefunden.");
+  if (trip.toDate >= nowIn(ctx.tz).date) return fail("Den Rückblick gibt es erst nach der Reise.");
+  if (trip.reviewedAt) return fail("Der Rückblick ist schon gespeichert.");
+  const items = itemsOf(id), unused = new Set(d.unused), typeIds = parseIds(trip.typeIds), types = listTripTypes(fam), gear = listGear(fam);
+  const add = d.add.slice(0, 50).map((a) => ({ name: String(a.name).trim().slice(0, 80), scope: a.scope === "each" ? "each" as const : "once" as const, typeId: types.some((t) => t.id === a.typeId) ? a.typeId : 0, always: a.typeId === 0 })).filter((a) => a.name);
+  if (add.some((a) => !a.typeId && !a.always)) return fail("Diese Reiseart gibt es nicht mehr. Bitte neu wählen.");
+  db.transaction((tx) => {
+    for (const i of items) if (i.unused !== unused.has(i.id)) tx.update(tripItems).set({ unused: unused.has(i.id) }).where(eq(tripItems.id, i.id)).run();
+    for (const gid of new Set(d.drop)) {
+      const g = gear.find((x) => x.id === gid), plan = g && items.some((i) => i.gearId === gid) ? dropPlan(g, typeIds) : null;
+      if (!plan) continue;
+      tx.delete(tripGearTypes).where(plan === "delete" ? eq(tripGearTypes.gearId, gid) : and(eq(tripGearTypes.gearId, gid), inArray(tripGearTypes.typeId, plan.types))).run();
+      if (plan === "delete") tx.delete(tripGear).where(eq(tripGear.id, gid)).run();
+    }
+    for (const a of add) {
+      // Gibt es den Eintrag schon, kommt nur die Reiseart dazu
+      const have = tx.select().from(tripGear).where(eq(tripGear.familyId, fam)).all().find((g) => normName(g.name) === normName(a.name) && !g.weather);
+      if (have?.always) continue;
+      if (have && a.always) { tx.update(tripGear).set({ always: true }).where(eq(tripGear.id, have.id)).run(); tx.delete(tripGearTypes).where(eq(tripGearTypes.gearId, have.id)).run(); continue; }
+      const gid = have?.id ?? tx.insert(tripGear).values({ familyId: fam, name: a.name, scope: a.scope, always: a.always }).returning().get().id;
+      if (a.typeId) tx.insert(tripGearTypes).values({ gearId: gid, typeId: a.typeId }).onConflictDoNothing().run();
+    }
+    tx.update(trips).set({ reviewedAt: Date.now() }).where(eq(trips.id, id)).run();
+    dropPackTasks(tx, id);
+  });
+  refresh();
+  return ok;
+}
+
+/** Von Hand ins Archiv (z. B. abgesagte Reise) oder zurück. */
+export async function archiveTrip(id: number, archived: boolean): Promise<Result> {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const trip = getTrip(ctx.family.id, id);
+  if (!trip) return fail("Packliste nicht gefunden.");
+  if (!archived && !canRestore(trip.toDate, nowIn(ctx.tz).date)) return fail("Die Reise ist schon länger vorbei. Du kannst sie als Kopie neu starten.");
+  getDb().transaction((tx) => {
+    tx.update(trips).set(archived ? { archivedAt: Date.now() } : { archivedAt: null, reviewedAt: null }).where(eq(trips.id, id)).run();
+    if (archived) dropPackTasks(tx, id);
   });
   refresh();
   return ok;

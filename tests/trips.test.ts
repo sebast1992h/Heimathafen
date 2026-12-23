@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ageGroup, amountText, planTripReminders, audienceText, countdownText, generate, planUpdate, qtyFor, rangeText, tripDays, tripState, weatherNeeds, weatherText,
+  ageGroup, amountText, planTripReminders, audienceText, countdownText, generate, planUpdate, qtyFor, rangeText, canRestore, dropPlan, tripDays, tripState, weatherNeeds, weatherText,
   type ExistingItem, type GearRule, type GenItem, type TripInput,
 } from "../src/lib/trip-core";
 import { parseDaily } from "../src/lib/weather";
@@ -178,5 +178,17 @@ describe("Wetter am Reiseziel", () => {
   it("liest Tageswerte, lückenhafte Tage entfallen", () => {
     expect(parseDaily({ daily: { time: ["2027-07-17", "2027-07-18"], temperature_2m_max: [20.4, null], temperature_2m_min: [11.6, null], precipitation_probability_max: [null, 1], weather_code: [3, 3] } })).toEqual([{ date: "2027-07-17", max: 20, min: 12, rain: 0, code: 3 }]);
     expect(parseDaily({})).toBeNull();
+  });
+});
+
+describe("Rückblick", () => {
+  it("nimmt Vorlagen nur bei den Reisearten dieser Reise weg", () => {
+    expect(dropPlan({ always: false, typeIds: [1, 2, 3] }, [2, 9])).toEqual({ types: [2] });
+    expect(dropPlan({ always: false, typeIds: [1, 2] }, [1, 2])).toBe("delete");
+    expect(dropPlan({ always: true, typeIds: [] }, [1])).toBe("delete");
+    expect(dropPlan({ always: false, typeIds: [4] }, [1])).toBeNull(); // Vorlage inzwischen geändert
+  });
+  it("Wiederherstellen bis 14 Tage nach der Reise", () => {
+    expect(canRestore("2027-07-24", "2027-07-20")).toBe(true); expect(canRestore("2027-07-24", "2027-08-07")).toBe(true); expect(canRestore("2027-07-24", "2027-08-08")).toBe(false);
   });
 });

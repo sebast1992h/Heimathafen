@@ -13,7 +13,7 @@ import { colorVars } from "@/lib/colors";
 import { countItems, percent, PHASES, type Phase } from "@/lib/trip-core";
 import type { Person } from "@/lib/types";
 
-export type ItemView = { id: number; name: string; qty: number; phase: Phase; userId: number | null; petId: number | null; categoryId: number | null; bagId: number | null; checked: boolean; byChild: boolean; shop: null | "open" | "bought" };
+export type ItemView = { id: number; name: string; qty: number; phase: Phase; userId: number | null; petId: number | null; categoryId: number | null; bagId: number | null; checked: boolean; byChild: boolean; unused: boolean; shop: null | "open" | "bought" };
 /** Spalte: "u3" Person, "p1" Tier, "" für alle */
 export type OwnerView = { key: string; p: Person };
 type Mode = "who" | "cat" | "bag";
@@ -96,7 +96,7 @@ export function TripView({ tripId, items: given, owners, everyone, cats, bags, c
       <div key={i.id} className={`ti${i.checked ? " done" : ""}`} data-item={i.name}>
         {grip && <span className="grip" aria-label={`${i.name} in ein anderes Gepäckstück ziehen`} onPointerDown={(e) => startDrag(e, i)}>⠿</span>}
         <button type="button" className="tck" aria-pressed={i.checked} aria-label={`${i.name} ${i.checked ? "wieder öffnen" : "abhaken"}`} disabled={readOnly} onClick={() => check(i)}>{CHK}</button>
-        <button type="button" className="tn" onClick={() => setOpen(i.id)}><span>{i.name}</span>{i.shop && !i.checked && <em className={`tshop${i.shop === "bought" ? " ok" : ""}`} title={i.shop === "bought" ? "Gekauft, noch nicht eingepackt" : "Steht auf der Einkaufsliste"}>🛒{i.shop === "bought" ? " ✓" : ""}</em>}{i.qty > 1 && <small>{i.qty}×</small>}</button>
+        <button type="button" className="tn" onClick={() => setOpen(i.id)}><span>{i.name}</span>{i.shop && !i.checked && <em className={`tshop${i.shop === "bought" ? " ok" : ""}`} title={i.shop === "bought" ? "Gekauft, noch nicht eingepackt" : "Steht auf der Einkaufsliste"}>🛒{i.shop === "bought" ? " ✓" : ""}</em>}{i.unused && <em className="tunused">nicht gebraucht</em>}{i.qty > 1 && <small>{i.qty}×</small>}</button>
         {o && <Avatar p={o} size="sm" />}
       </div>
     );
