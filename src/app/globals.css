@@ -743,3 +743,11 @@ a.btn { text-decoration: none; }
 .trevadd label { flex: 1 1 100%; }
 .trevadd select { flex: 1; min-width: 11rem; }
 .tunused { font-style: normal; font-size: .72rem; font-weight: 800; color: var(--muted); margin-left: auto; white-space: nowrap; }
+/* Countdown und Geburtstage teilen sich den Platz: unter 1500 px zeigt der Countdown dann nur die Tage, die Abstände werden kleiner. Unter 1000 px (Tablet hochkant) ist für ihn kein Platz. */
+@media (min-width: 1000px) { .top:has(.tripchip) .iconbtn { flex: none; } }
+@media (min-width: 1000px) and (max-width: 1500px) {
+  .top:has(.tripchip):has(.birthdays) { gap: .6rem; }
+  .top:has(.birthdays) .tripchip { flex: none; padding: .55rem .8rem; }
+  .top:has(.birthdays) .tripchip :is(b, i) { display: none; }
+}
+@media (min-width: 768px) and (max-width: 999px) { .tripchip { display: none; } .top:has(.tripchip) .title { flex-shrink: 1; } }

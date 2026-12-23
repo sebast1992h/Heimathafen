@@ -32,7 +32,7 @@ function PlaceField({ place, lat, lon }: { place: string; lat: number | null; lo
     if ("error" in r) { setMsg(r.error); setFound([]); } else { setFound(r.places); if (!r.places.length) setMsg("Nichts gefunden. Oft hilft nur der Ortsname."); }
   });
   return (
-    <Field label="Ziel (optional)" as="div" hint={spot ? "🌦️ Wettervorschläge erscheinen, sobald die Vorhersage bis zur Reise reicht." : "Für Wettervorschläge auf „Suchen“ tippen und den Ort auswählen. Abgefragt werden nur die Koordinaten."}>
+    <Field label="Ziel (optional)" as="div" hint={spot ? "🌦️ Wettervorschläge erscheinen, sobald die Vorhersage bis zur Reise reicht." : "Für Wettervorschläge auf „Suchen“ tippen und den Ort auswählen. An den Wetterdienst gehen nur der Suchbegriff und die Koordinaten."}>
       <div className="placerow">
         <input name="place" maxLength={80} value={q} autoComplete="off" aria-label="Ziel" onChange={(e) => { setQ(e.target.value); setSpot(null); }} onKeyDown={(e) => { if (e.key === "Enter" && q.trim()) { e.preventDefault(); search(); } }} />
         <button type="button" className="btn" disabled={busy || !q.trim()} onClick={search}>{spot ? "✓" : "Suchen"}</button>
