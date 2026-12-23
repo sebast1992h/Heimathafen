@@ -164,6 +164,31 @@ export function tripState(t: { toDate: string; reviewedAt: number | null; archiv
   return t.reviewedAt || dayIndex(today) - dayIndex(t.toDate) > REVIEW_DAYS ? "archive" : "review";
 }
 
+// ---- Erinnerungen an die Eltern ----
+export const REMIND_FROM_MIN = 17 * 60; // ab 17 Uhr, wenn abends gepackt wird
+export type TripForReminder = { id: number; title: string; emoji: string | null; from: string; createdToday: boolean; openBefore: string[]; openPack: number; openLast: number };
+export type TripReminder = { userId: number; title: string; body: string; url: string; dedupeKey: string };
+/** 7 Tage, 2 Tage und 1 Tag vor der Abreise, je Stufe einmal und nur, wenn noch etwas offen ist. Kurzfristig angelegte Reisen lösen nur die passende Stufe aus. */
+export function planTripReminders(list: TripForReminder[], parentIds: number[], today: string, nowMin: number): TripReminder[] {
+  const out: TripReminder[] = [];
+  if (nowMin < REMIND_FROM_MIN) return out;
+  for (const t of list) {
+    const n = dayIndex(t.from) - dayIndex(today);
+    const stage = n < 1 || n > 7 ? null : n === 1 ? "1" : n === 2 ? "2" : "7";
+    if (!stage || (t.createdToday && n > 1)) continue; // gerade erst angelegt: noch nicht drängeln
+    if (!t.openBefore.length && !t.openPack && !(stage === "1" && t.openLast)) continue;
+    const things = (k: number) => (k === 1 ? "1 Eintrag" : `${k} Einträge`);
+    const parts = [
+      t.openBefore.length ? `Vorher erledigen: ${t.openBefore.slice(0, 3).join(", ")}${t.openBefore.length > 3 ? ` und ${t.openBefore.length - 3} weitere` : ""}` : "",
+      t.openPack ? `${things(t.openPack)} einzupacken` : "",
+      stage === "1" && t.openLast ? `${things(t.openLast)} kurz vor Abfahrt` : "",
+    ].filter(Boolean);
+    for (const userId of parentIds)
+      out.push({ userId, title: `${t.emoji ?? TRIP.emoji} ${t.title}: ${n === 1 ? "morgen geht’s los" : `noch ${n} Tage`}`, body: parts.join(" · "), url: `/listen/packen/${t.id}`, dedupeKey: `trip:${t.id}:${t.from}:${stage}` });
+  }
+  return out;
+}
+
 const num = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 /** "1 pro Tag, höchstens 7" oder "2 Stück" */
 export function amountText(g: { amount: number; perDay: boolean; maxQty: number | null }): string {

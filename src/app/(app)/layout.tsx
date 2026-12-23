@@ -20,7 +20,7 @@ import { MorningWatcher } from "@/components/MorningParts";
 import { FrameOverlay } from "@/components/FrameOverlay";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { getMorningSettings } from "@/lib/morning";
-import { nextTrip } from "@/lib/trips";
+import { departingToday, nextTrip } from "@/lib/trips";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +29,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const now = nowIn(ctx.tz);
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName, role: p.role }));
   const birthdays = getUpcomingBirthdays(ctx.family.id, now.date);
+  // Am Abreisetag erscheint die Morgenansicht auch am Wochenende (sofern sie eingeschaltet ist)
+  const departing = departingToday(ctx.family.id, now.date), ms = getMorningSettings(), morning = { ...ms, weekend: ms.weekend || departing.length > 0 };
   const trip = nextTrip(ctx.family.id, now.date);
   const wt = getWriteTargets(ctx.family.id);
   const notes = getDb().select().from(notifications).where(eq(notifications.userId, ctx.user.id)).orderBy(desc(notifications.createdAt)).limit(25).all();
@@ -60,8 +62,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Fab mode={mode} people={people} today={now.date} />
       </main>
       <AutoRefresh />
-      {ctx.isDisplay && <MorningWatcher settings={getMorningSettings()} tz={ctx.tz} mode="enter" />}
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={getMorningSettings()} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
+      {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={morning} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
     </div>
     </PetsProvider>
     </ExpeditionsProvider>

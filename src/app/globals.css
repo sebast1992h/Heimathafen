@@ -719,3 +719,9 @@ a.btn { text-decoration: none; }
 .chk.go { color: var(--strong); font-size: 1.8rem; font-weight: 800; }
 @media (max-width: 767px) { .top:has(.tripchip) .title { flex: 1 0 auto; } }
 @media (max-width: 380px) { .tripchip { padding: .35rem .5rem; font-size: .75rem; } .top:has(.tripchip) { gap: .3rem; padding-left: .7rem; padding-right: .7rem; } }
+
+/* Packlisten: Morgenansicht am Abreisetag */
+.mtrip { background: #cfe3f8; color: #1f4b80; }
+.mtrip .wt b { font-size: 1.3rem; line-height: 1.2; }
+.mtrip small { color: inherit; }
+.tmore { font-weight: 800; color: var(--ink2); padding: .2rem .4rem; }

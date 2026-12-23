@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, packChecks, timetable } from "@/db/schema";
@@ -6,7 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { ChoreCard } from "@/components/ChoreCard";
 import { FrameOverlay } from "@/components/FrameOverlay";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
-import { MorningEnd, MorningWatcher, PackItem } from "@/components/MorningParts";
+import { MorningEnd, MorningWatcher, PackItem, TripPackItem } from "@/components/MorningParts";
 import { requireCtx } from "@/lib/auth";
 import { colorVars } from "@/lib/colors";
 import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
@@ -19,6 +21,7 @@ import { DoseButton, PetQuick } from "@/components/PetParts";
 import { applyAssignees } from "@/lib/pet-core";
 import { quickItems } from "@/lib/pet-view";
 import { dosesOn, getAbsences, listPets } from "@/lib/pets";
+import { departingToday, itemsOf, travelersOf } from "@/lib/trips";
 import { getWeather } from "@/lib/weather";
 import type { CalItem } from "@/lib/cal";
 
@@ -32,7 +35,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const q = await searchParams;
   const preview = q.preview === "1";
   const now = nowIn(ctx.tz), today = now.date, wd = isoWeekday(today);
-  const set = getMorningSettings(), vs = getViewSettings();
+  const trips = departingToday(ctx.family.id, today), ms = getMorningSettings(), set = { ...ms, weekend: ms.weekend || trips.length > 0 }, vs = getViewSettings();
   const db = getDb();
 
   const weather = set.lat !== null && set.lon !== null ? await getWeather(set.lat, set.lon, ctx.tz) : null;
@@ -52,6 +55,24 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const lessons = db.select().from(timetable).where(and(eq(timetable.familyId, ctx.family.id), eq(timetable.weekday, wd))).all();
   const ids = ctx.people.map((p) => p.id);
   const checks = ids.length ? db.select().from(packChecks).where(and(eq(packChecks.date, today), inArray(packChecks.personId, ids))).all() : [];
+  // Abreisetag: was ist kurz vor Abfahrt noch zu tun?
+  const tripRows = trips.map((t) => ({ t, items: itemsOf(t.id), who: travelersOf([t.id]).get(t.id)! }));
+  const tripPart = (owner: { userId?: number; petId?: number }) => tripRows.map(({ t, items, who }) => {
+    const mine = items.filter((i) => owner.userId ? i.userId === owner.userId && who.userIds.includes(owner.userId) : owner.petId ? i.petId === owner.petId && who.petIds.includes(owner.petId)
+      : !(i.userId && who.userIds.includes(i.userId)) && !(i.petId && who.petIds.includes(i.petId)));
+    const open = mine.filter((i) => i.phase !== "last" && !i.checkedAt), last = mine.filter((i) => i.phase === "last");
+    if (!open.length && !last.length) return null;
+    return (
+      <Fragment key={t.id}>
+        {open.length > 0 && <div className="msect">⚠️ Noch einpacken{trips.length > 1 ? ` (${t.title})` : ""}</div>}
+        {open.slice(0, 6).map((i) => <TripPackItem key={i.id} id={i.id} name={i.name} qty={i.qty} done={false} />)}
+        {open.length > 6 && <Link className="tmore" href={`/listen/packen/${t.id}`}>und {open.length - 6} weitere ›</Link>}
+        {last.length > 0 && <div className="msect">🧳 Kurz vor Abfahrt{trips.length > 1 ? ` (${t.title})` : ""}</div>}
+        {last.map((i) => <TripPackItem key={i.id} id={i.id} name={i.name} qty={i.qty} done={!!i.checkedAt} />)}
+      </Fragment>
+    );
+  });
+  const familyTrip = tripPart({}).filter(Boolean);
   const w = weather ? weatherInfo(weather.code) : null;
 
   const familyEvents = events.filter((e) => e.personIds.length === 0 && !e.petId);
@@ -73,6 +94,11 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
             <span className="wh">👕 {clothingHint(weather)}</span>
           </div>
         )}
+        {tripRows.map(({ t, items }) => { const l = items.filter((i) => i.phase === "last"); return (
+          <Link className="mweather mtrip" key={t.id} href={`/listen/packen/${t.id}`}>
+            <span className="we">🧳</span><span className="wt"><b>Heute geht’s los: {t.title}</b><small>Kurz vor Abfahrt: {l.filter((i) => i.checkedAt).length} von {l.length} erledigt</small></span>
+          </Link>
+        ); })}
         <div className="grow" />
         <MorningEnd tz={ctx.tz} preview={preview} />
       </header>
@@ -98,7 +124,8 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
               {(off ? [] : les).map((l) => <div className="mles" key={l.id}><span>{l.emoji}</span><b>{l.subject}</b><small>{l.startTime}{l.room ? ` · ${l.room}` : ""}</small></div>)}
               {pack.length > 0 && <div className="msect">🎒 Schultasche</div>}
               {pack.map((it) => <PackItem key={it} personId={p.id} date={today} item={it} done={packed.has(it)} disabled={false} />)}
-              {mine.length + todo.length + (off ? 0 : les.length) === 0 && !off && <p className="hint">Heute nichts Besonderes</p>}
+              {tripPart({ userId: p.id })}
+              {mine.length + todo.length + (off ? 0 : les.length) === 0 && !off && !tripRows.some((r) => r.who.userIds.includes(p.id)) && <p className="hint">Heute nichts Besonderes</p>}
             </section>
           );
         })}
@@ -112,16 +139,18 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
               {ds.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={`${d.name}${d.dose ? ` · ${d.dose}` : ""}`} sub={d.given ? "Gegeben" : `${d.time} Uhr`} given={d.given} asUserId={ctx.filterId ?? undefined} />)}
               {mine.length > 0 && <div className="msect">📅 Termine</div>}
               {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.petBirthday ? "heute" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+              {tripPart({ petId: pt.id })}
             </section>
           );
         })}
-        {(familyEvents.length > 0 || familyChores.length > 0) && (
+        {(familyEvents.length > 0 || familyChores.length > 0 || familyTrip.length > 0) && (
           <section className="mcol" style={colorVars("grey")} data-person="Familie">
             <div className="colhead"><span>👨‍👩‍👧 Familie</span></div>
             {familyEvents.length > 0 && <div className="msect">📅 Termine</div>}
             {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.schoolHoliday ? "Schulferien" : e.holiday ? "Feiertag" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
             {familyChores.length > 0 && <div className="msect">☀️ Morgens</div>}
             {familyChores.map((c) => <ChoreCard key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={today} sub={c.points ? `+${c.points}` : ""} state={stateOf(c.id) as "open" | "pending" | "done"} disabled={false} />)}
+            {familyTrip}
           </section>
         )}
       </div>

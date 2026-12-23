@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ageGroup, amountText, audienceText, countdownText, generate, planUpdate, qtyFor, rangeText, tripDays, tripState,
+  ageGroup, amountText, planTripReminders, audienceText, countdownText, generate, planUpdate, qtyFor, rangeText, tripDays, tripState,
   type ExistingItem, type GearRule, type GenItem, type TripInput,
 } from "../src/lib/trip-core";
 import { SEED_CATEGORIES, SEED_GEAR, SEED_TYPES } from "../src/lib/trip-seed";
@@ -139,5 +139,24 @@ describe("Startvorlage", () => {
       expect(SEED_CATEGORIES.some((c) => c.key === g.cat), g.key).toBe(true);
       for (const t of g.types ?? []) expect(SEED_TYPES.some((x) => x.key === t), g.key).toBe(true);
     }
+  });
+});
+
+describe("Erinnerungen", () => {
+  const t = { id: 4, title: "Ostsee", emoji: "🏖️", from: "2027-07-17", createdToday: false, openBefore: ["A", "B", "C", "D"], openPack: 1, openLast: 9 };
+  const at = (today: string, x = {}, min = 17 * 60) => planTripReminders([{ ...t, ...x }], [1, 2], today, min);
+  it("7, 2 und 1 Tag vorher, je Stufe ein Schlüssel", () => {
+    expect(at("2027-07-09")).toHaveLength(0); expect(at("2027-07-17")).toHaveLength(0); expect(at("2027-07-18")).toHaveLength(0);
+    expect(at("2027-07-10").map((r) => r.dedupeKey)).toEqual(["trip:4:2027-07-17:7", "trip:4:2027-07-17:7"]);
+    expect(new Set(["10", "11", "12", "13", "14"].map((d) => at(`2027-07-${d}`)[0].dedupeKey)).size).toBe(1);
+    expect(at("2027-07-15")[0].dedupeKey).toMatch(/:2$/); expect(at("2027-07-16")[0].dedupeKey).toMatch(/:1$/);
+  });
+  it("Text", () => {
+    expect(at("2027-07-10")[0]).toMatchObject({ title: "🏖️ Ostsee: noch 7 Tage", body: "Vorher erledigen: A, B, C und 1 weitere · 1 Eintrag einzupacken", url: "/listen/packen/4" });
+    expect(at("2027-07-16", { openBefore: [] })[0]).toMatchObject({ title: "🏖️ Ostsee: morgen geht’s los", body: "1 Eintrag einzupacken · 9 Einträge kurz vor Abfahrt" });
+  });
+  it("erst ab 17 Uhr, nicht direkt nach dem Anlegen, nicht wenn alles erledigt ist", () => {
+    expect(at("2027-07-10", {}, 17 * 60 - 1)).toHaveLength(0); expect(at("2027-07-12", { createdToday: true })).toHaveLength(0); expect(at("2027-07-16", { createdToday: true })).toHaveLength(2);
+    expect(at("2027-07-10", { openBefore: [], openPack: 0 })).toHaveLength(0); expect(at("2027-07-16", { openBefore: [], openPack: 0, openLast: 0 })).toHaveLength(0);
   });
 });

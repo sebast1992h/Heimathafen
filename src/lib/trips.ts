@@ -5,7 +5,7 @@ import { parseIds } from "./backlog";
 import { addDays } from "./dates";
 import type { CalItem } from "./cal";
 import { listPets } from "./pets";
-import { ageGroup, countdownText, COUNTDOWN_DAYS, generate, isGroup, itemKey, normName, planUpdate, type Count, type GearRule, type GenItem, type TripInput, type TripUpdate } from "./trip-core";
+import { ageGroup, countdownText, COUNTDOWN_DAYS, generate, isGroup, itemKey, normName, planUpdate, type Count, type GearRule, type GenItem, type TripForReminder, type TripInput, type TripUpdate } from "./trip-core";
 import { SEED_CATEGORIES, SEED_GEAR, SEED_TYPES } from "./trip-seed";
 
 export type Db = ReturnType<typeof getDb>;
@@ -198,4 +198,15 @@ export function attachTrips(familyId: number, items: CalItem[]): CalItem[] {
 export function nextTrip(familyId: number, today: string): { id: number; title: string; text: string } | null {
   const t = listTrips(familyId).find((x) => !x.archivedAt && x.fromDate >= today && x.fromDate <= addDays(today, COUNTDOWN_DAYS));
   return t ? { id: t.id, title: t.title, text: countdownText(t.fromDate, today)! } : null;
+}
+
+/** Reisen, die heute beginnen (für Morgenansicht und Wanddisplay). */
+export const departingToday = (familyId: number, today: string): Trip[] => listTrips(familyId).filter((t) => t.fromDate === today && !t.archivedAt);
+
+/** Kommende Reisen mit dem, was noch offen ist. */
+export function tripsForReminder(familyId: number, today: string, dayOf: (ms: number) => string): TripForReminder[] {
+  return listTrips(familyId).filter((t) => !t.archivedAt && t.fromDate > today && t.fromDate <= addDays(today, 7)).map((t) => {
+    const open = itemsOf(t.id).filter((i) => !i.checkedAt), of = (p: string) => open.filter((i) => i.phase === p);
+    return { id: t.id, title: t.title, emoji: t.emoji, from: t.fromDate, createdToday: dayOf(t.createdAt) === today, openBefore: of("before").map((i) => i.name), openPack: of("pack").length, openLast: of("last").length };
+  });
 }

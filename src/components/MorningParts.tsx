@@ -2,6 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { togglePack } from "@/app/actions";
+import { checkTripItem } from "@/app/trip-actions";
 import { inMorning, type MorningSettings } from "@/lib/morning-core";
 
 const OFF_KEY = "hh_morning_off";
@@ -12,8 +13,8 @@ export function berlinNow(tz: string) {
   return { date: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute), weekday: WD[p.weekday] ?? 1 };
 }
 
-/** Wechselt am Wanddisplay zu den eingestellten Zeiten in die Morgenansicht und danach zurück. */
-export function MorningWatcher({ settings, tz, mode }: { settings: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; tz: string; mode: "enter" | "stay" }) {
+/** Wechselt am Wanddisplay zu den eingestellten Zeiten in die Morgenansicht und danach zurück. `except`: Seite, die offen bleiben darf (Packliste am Abreisetag). */
+export function MorningWatcher({ settings, tz, mode, except }: { settings: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; tz: string; mode: "enter" | "stay"; except?: string }) {
   const router = useRouter();
   const path = usePathname();
   useEffect(() => {
@@ -23,13 +24,13 @@ export function MorningWatcher({ settings, tz, mode }: { settings: Pick<MorningS
       let dismissed = false;
       try { dismissed = localStorage.getItem(OFF_KEY) === n.date; } catch { /* Speicher gesperrt */ }
       if (mode === "enter") {
-        if (active && !dismissed && path !== "/morgen" && !path.startsWith("/verwaltung") && path !== "/konto" && !document.querySelector("[data-modal]")) router.replace("/morgen");
+        if (active && !dismissed && path !== except && path !== "/morgen" && !path.startsWith("/verwaltung") && path !== "/konto" && !document.querySelector("[data-modal]")) router.replace("/morgen");
       } else if (!active || dismissed) router.replace("/kalender");
     };
     check();
     const id = setInterval(check, 15_000);
     return () => clearInterval(id);
-  }, [settings, tz, mode, path, router]);
+  }, [settings, tz, mode, except, path, router]);
   return null;
 }
 
@@ -51,6 +52,18 @@ export function PackItem({ personId, date, item, done, disabled }: { personId: n
     <button type="button" className={`pack${done ? " done" : ""}${pending ? " busy" : ""}`} disabled={disabled || pending} aria-pressed={done}
       title={err} onClick={() => start(async () => { const r = await togglePack(personId, date, item); setErr("error" in r ? r.error : ""); })}>
       <span className="pk">{done ? "✓" : ""}</span>{item}
+    </button>
+  );
+}
+
+/** Eintrag der Packliste in der Morgenansicht am Abreisetag. */
+export function TripPackItem({ id, name, qty, done }: { id: number; name: string; qty: number; done: boolean }) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState("");
+  return (
+    <button type="button" className={`pack${done ? " done" : ""}${pending ? " busy" : ""}`} disabled={pending} aria-pressed={done} title={err}
+      onClick={() => start(async () => { const r = await checkTripItem(id, !done); setErr("error" in r ? r.error : ""); })}>
+      <span className="pk">{done ? "✓" : ""}</span>{name}{qty > 1 ? ` (${qty}×)` : ""}
     </button>
   );
 }
