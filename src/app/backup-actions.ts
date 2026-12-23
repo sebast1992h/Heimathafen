@@ -1,5 +1,6 @@
 "use server";
 
+import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/auth";
 import { parseBackupName, clampKeep } from "@/lib/backup-core";
@@ -17,7 +18,7 @@ async function need() {
   return ctx && ctx.canEdit && ctx.user.role !== "child" ? ctx : null;
 }
 
-export async function saveBackupSettings(fd: FormData): Promise<Result> {
+export const saveBackupSettings = audited("saveBackupSettings", async (fd: FormData): Promise<Result> => {
   if (!(await need())) return LOCKED;
   const at = String(fd.get("at") ?? "");
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) return fail("Bitte eine Uhrzeit angeben.");
@@ -26,14 +27,14 @@ export async function saveBackupSettings(fd: FormData): Promise<Result> {
   setSetting("backup_keep", String(clampKeep(fd.get("keep"))));
   revalidatePath("/", "layout");
   return ok;
-}
+});
 
-export async function backupNow(): Promise<Result> {
+export const backupNow = audited("backupNow", async (): Promise<Result> => {
   if (!(await need())) return LOCKED;
   const r = await runBackup("manual");
   revalidatePath("/", "layout");
   return r.ok ? ok : fail(r.message);
-}
+});
 
 /** Bereitet vor, legt vorher eine Sicherheitskopie des jetzigen Stands an und startet die App neu. */
 export async function restoreBackup(name: string): Promise<Result> {

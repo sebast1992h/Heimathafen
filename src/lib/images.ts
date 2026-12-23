@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { DATA_DIR } from "@/db";
+import { trashFile } from "./trash";
 
 const dir = () => path.join(DATA_DIR, "images");
 const NAME = /^[a-f0-9]{24}\.webp$/;
@@ -49,7 +50,7 @@ export async function storeFramePhoto(input: Buffer): Promise<string> {
 
 export function removeImage(name: string): void {
   if (!NAME.test(name)) return;
-  try { fs.unlinkSync(path.join(dir(), name)); } catch { /* schon weg */ }
+  trashFile("images", name);
 }
 
 export function readImage(name: string): Buffer | null {

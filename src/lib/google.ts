@@ -1,3 +1,4 @@
+import { auditOff } from "./audit-context";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { calendarSources, extEvents, families, googleAccounts } from "@/db/schema";
@@ -109,7 +110,11 @@ async function api(acc: Account, path: string, params: Record<string, string | u
 }
 
 // ---------- Kalenderliste ----------
-export async function refreshCalendarList(accountId: number) {
+export function refreshCalendarList(accountId: number) {
+  return auditOff(() => runRefresh(accountId));
+}
+
+async function runRefresh(accountId: number) {
   const db = getDb();
   const acc = db.select().from(googleAccounts).where(eq(googleAccounts.id, accountId)).get();
   if (!acc) return;
@@ -137,7 +142,11 @@ export async function refreshCalendarList(accountId: number) {
 const DAY = 86_400_000;
 
 /** Holt die Termine eines Kalenders (Zeitfenster -60 bis +400 Tage) und ersetzt den Zwischenspeicher. Gibt eine Fehlermeldung oder null zurück. */
-export async function syncSource(sourceId: number): Promise<string | null> {
+export function syncSource(sourceId: number): Promise<string | null> {
+  return auditOff(() => runSource(sourceId));
+}
+
+async function runSource(sourceId: number): Promise<string | null> {
   const db = getDb();
   const src = db.select().from(calendarSources).where(eq(calendarSources.id, sourceId)).get();
   const acc = src && db.select().from(googleAccounts).where(eq(googleAccounts.id, src.accountId)).get();

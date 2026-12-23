@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, families, users } from "@/db/schema";
+import { auditedApi } from "@/lib/audit";
 import { readJson, reply } from "@/lib/api-request";
 import { parseApiDone, pickChore } from "@/lib/api-task-core";
 import { familyForToken, tokenCanCheck } from "@/lib/api-token";
@@ -55,9 +56,9 @@ export async function POST(req: Request) {
   if (chore.completion) return reply(200, { abgehakt: false, id: chore.id, wartet_auf_freigabe: chore.completion.status === "pending", hinweis: "Schon erledigt gemeldet." });
   if (chore.tripId) return reply(409, { fehler: "Diese Aufgabe erledigt sich über die Packliste." });
 
-  await finishChore(
+  await auditedApi("apiDone", familyId, () => finishChore(
     { family, people, canEdit: false, isDisplay: false, user: null }, chore, today,
     { doneBy: personId ?? chore.assigneeId, pointsUserId: chore.assigneeId ?? personId },
-  );
+  ));
   return reply(200, { abgehakt: true, id: chore.id, wartet_auf_freigabe: chore.needsApproval });
 }

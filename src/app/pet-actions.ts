@@ -1,5 +1,6 @@
 "use server";
 
+import { audited } from "@/lib/audit";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -38,7 +39,7 @@ async function needEdit() {
 const petOf = (ctx: { family: { id: number } }, id: number) => getPet(ctx.family.id, id);
 
 // ============ Profil ============
-export async function savePet(fd: FormData): Promise<Result> {
+export const savePet = audited("savePet", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -70,9 +71,9 @@ export async function savePet(fd: FormData): Promise<Result> {
   else db.insert(pets).values({ ...values, familyId: ctx.family.id, foodStartedOn: foodDays ? nowIn(ctx.tz).date : null }).run();
   refresh();
   return ok;
-}
+});
 
-export async function archivePet(id: number, archived: boolean): Promise<Result> {
+export const archivePet = audited("archivePet", async (id: number, archived: boolean): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (!petOf(ctx, id)) return fail("Tier nicht gefunden.");
@@ -82,10 +83,10 @@ export async function archivePet(id: number, archived: boolean): Promise<Result>
   if (archived) db.transaction((tx) => dropTraveler(tx, ctx.family.id, { petId: id }, nowIn(ctx.tz).date)); // und nicht mehr auf Packlisten
   refresh();
   return ok;
-}
+});
 
 /** Regenbogenbrücke: das Profil bleibt als Erinnerung erhalten, Aufgaben und Erinnerungen enden. */
-export async function rainbowBridge(id: number, date: string): Promise<Result> {
+export const rainbowBridge = audited("rainbowBridge", async (id: number, date: string): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (!petOf(ctx, id)) return fail("Tier nicht gefunden.");
@@ -99,9 +100,9 @@ export async function rainbowBridge(id: number, date: string): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
-export async function deletePet(id: number): Promise<Result> {
+export const deletePet = audited("deletePet", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const pet = petOf(ctx, id);
@@ -119,10 +120,10 @@ export async function deletePet(id: number): Promise<Result> {
   if (pet.photoName) removeImage(pet.photoName);
   refresh();
   return ok;
-}
+});
 
 // ============ Pflege-Routinen aus Vorlagen ============
-export async function addPetTemplates(fd: FormData): Promise<Result> {
+export const addPetTemplates = audited("addPetTemplates", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const pet = petOf(ctx, Number(fd.get("petId")));
@@ -149,7 +150,7 @@ export async function addPetTemplates(fd: FormData): Promise<Result> {
   if (!n) return fail("Diese Aufgaben gibt es für das Tier schon.");
   refresh();
   return ok;
-}
+});
 
 // ============ Protokoll: gefüttert, Gassi, … ============
 export type LogResult = Result | { again: string };
@@ -157,7 +158,7 @@ const hhmm = (ms: number, tz: string) => new Intl.DateTimeFormat("de-DE", { time
 const SPAN = 4 * 3600_000; // so lange gilt "schon erledigt"
 
 /** Eintragen, dass etwas gemacht wurde. Ist es gerade erst eingetragen, wird nachgefragt (again), außer force. */
-export async function logPet(petId: number, kind: string, asUserId?: number, force?: boolean): Promise<LogResult> {
+export const logPet = audited("logPet", async (petId: number, kind: string, asUserId?: number, force?: boolean): Promise<LogResult> => {
   const ctx = await needLogin();
   const pet = petOf(ctx, petId);
   if (!pet || !pet.active) return fail("Tier nicht gefunden.");
@@ -182,7 +183,7 @@ export async function logPet(petId: number, kind: string, asUserId?: number, for
   db.insert(petLogs).values({ petId, kind, userId: who, day: today, at: now }).run();
   refresh();
   return ok;
-}
+});
 
 function openPetChores(familyId: number, petId: number, kind: string, today: string) {
   const db = getDb();
@@ -193,7 +194,7 @@ function openPetChores(familyId: number, petId: number, kind: string, today: str
   return list.filter((c) => !done.has(c.id));
 }
 
-export async function undoPetLog(logId: number): Promise<Result> {
+export const undoPetLog = audited("undoPetLog", async (logId: number): Promise<Result> => {
   const ctx = await needLogin();
   const l = getDb().select().from(petLogs).where(eq(petLogs.id, logId)).get();
   if (!l || !petOf(ctx, l.petId)) return fail("Eintrag nicht gefunden.");
@@ -201,10 +202,10 @@ export async function undoPetLog(logId: number): Promise<Result> {
   getDb().delete(petLogs).where(eq(petLogs.id, logId)).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Medikamente ============
-export async function saveMed(fd: FormData): Promise<Result> {
+export const saveMed = audited("saveMed", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const pet = petOf(ctx, Number(fd.get("petId")));
@@ -222,9 +223,9 @@ export async function saveMed(fd: FormData): Promise<Result> {
   else getDb().insert(petMeds).values({ ...values, petId: pet.id }).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteMed(id: number): Promise<Result> {
+export const deleteMed = audited("deleteMed", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const m = getDb().select().from(petMeds).where(eq(petMeds.id, id)).get();
@@ -232,10 +233,10 @@ export async function deleteMed(id: number): Promise<Result> {
   getDb().transaction((tx) => { tx.delete(petLogs).where(and(eq(petLogs.medId, id))).run(); tx.delete(petMeds).where(eq(petMeds.id, id)).run(); });
   refresh();
   return ok;
-}
+});
 
 /** Medikamentengabe abhaken oder zurücknehmen. Der Vorrat zählt mit. */
-export async function toggleDose(medId: number, slot: string, asUserId?: number): Promise<Result> {
+export const toggleDose = audited("toggleDose", async (medId: number, slot: string, asUserId?: number): Promise<Result> => {
   const ctx = await needLogin();
   const db = getDb();
   const m = db.select().from(petMeds).where(eq(petMeds.id, medId)).get();
@@ -254,10 +255,10 @@ export async function toggleDose(medId: number, slot: string, asUserId?: number)
   });
   refresh();
   return ok;
-}
+});
 
 // ============ Gesundheit (nur Eltern) ============
-export async function saveHealth(fd: FormData): Promise<Result> {
+export const saveHealth = audited("saveHealth", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const pet = petOf(ctx, Number(fd.get("petId")));
@@ -275,9 +276,9 @@ export async function saveHealth(fd: FormData): Promise<Result> {
   else getDb().insert(petHealth).values({ ...values, petId: pet.id }).run();
   refresh();
   return ok;
-}
+});
 
-export async function markHealthDone(id: number): Promise<Result> {
+export const markHealthDone = audited("markHealthDone", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const h = getDb().select().from(petHealth).where(eq(petHealth.id, id)).get();
@@ -286,9 +287,9 @@ export async function markHealthDone(id: number): Promise<Result> {
   getDb().update(petHealth).set({ lastOn: today, dueOn: nextDue(today, h.everyDays) }).where(eq(petHealth.id, id)).run();
   refresh();
   return ok;
-}
+});
 
-export async function deleteHealth(id: number): Promise<Result> {
+export const deleteHealth = audited("deleteHealth", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const h = getDb().select().from(petHealth).where(eq(petHealth.id, id)).get();
@@ -296,9 +297,9 @@ export async function deleteHealth(id: number): Promise<Result> {
   getDb().delete(petHealth).where(eq(petHealth.id, id)).run();
   refresh();
   return ok;
-}
+});
 
-export async function addWeight(fd: FormData): Promise<Result> {
+export const addWeight = audited("addWeight", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const pet = petOf(ctx, Number(fd.get("petId")));
@@ -308,8 +309,8 @@ export async function addWeight(fd: FormData): Promise<Result> {
   getDb().insert(petWeights).values({ petId: pet.id, date: optDate(fd, "date") ?? nowIn(ctx.tz).date, grams }).run();
   refresh();
   return ok;
-}
-export async function deleteWeight(id: number): Promise<Result> {
+});
+export const deleteWeight = audited("deleteWeight", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const w = getDb().select().from(petWeights).where(eq(petWeights.id, id)).get();
@@ -317,10 +318,10 @@ export async function deleteWeight(id: number): Promise<Result> {
   getDb().delete(petWeights).where(eq(petWeights.id, id)).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Kosten (nur Eltern) ============
-export async function addCost(fd: FormData): Promise<Result> {
+export const addCost = audited("addCost", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const pet = petOf(ctx, Number(fd.get("petId")));
@@ -331,8 +332,8 @@ export async function addCost(fd: FormData): Promise<Result> {
   getDb().insert(petCosts).values({ petId: pet.id, date: optDate(fd, "date") ?? nowIn(ctx.tz).date, cents, category: COST_CATEGORIES.includes(cat) ? cat : "Sonstiges", note: opt(fd, "note", 120) }).run();
   refresh();
   return ok;
-}
-export async function deleteCost(id: number): Promise<Result> {
+});
+export const deleteCost = audited("deleteCost", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const c = getDb().select().from(petCosts).where(eq(petCosts.id, id)).get();
@@ -340,7 +341,7 @@ export async function deleteCost(id: number): Promise<Result> {
   getDb().delete(petCosts).where(eq(petCosts.id, id)).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Dokumente (nur Eltern) ============
 const MAX_DOC = 7 * 1024 * 1024;
@@ -351,7 +352,7 @@ function docType(b: Buffer): { ext: string; mime: string } | null {
   if (b.length > 12 && b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return { ext: "webp", mime: "image/webp" };
   return null;
 }
-export async function addPetDoc(fd: FormData): Promise<Result> {
+export const addPetDoc = audited("addPetDoc", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const pet = petOf(ctx, Number(fd.get("petId")));
@@ -369,8 +370,8 @@ export async function addPetDoc(fd: FormData): Promise<Result> {
   getDb().insert(petDocs).values({ petId: pet.id, title, file: name, mime: t.mime }).run();
   refresh();
   return ok;
-}
-export async function deletePetDoc(id: number): Promise<Result> {
+});
+export const deletePetDoc = audited("deletePetDoc", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const d = getDb().select().from(petDocs).where(eq(petDocs.id, id)).get();
@@ -379,31 +380,31 @@ export async function deletePetDoc(id: number): Promise<Result> {
   removePetDoc(d.file);
   refresh();
   return ok;
-}
+});
 
 // ============ Futter und Einkauf ============
 /** Das Futter ist fast leer: kommt auf die Einkaufsliste (die mit Bring! verbundene, sonst "Einkauf"). */
-export async function foodLow(petId: number): Promise<Result> {
+export const foodLow = audited("foodLow", async (petId: number): Promise<Result> => {
   const ctx = await needLogin();
   const pet = petOf(ctx, petId);
   if (!pet) return fail("Tier nicht gefunden.");
   putOnShoppingList(ctx.family.id, pet.foodItem || `Futter für ${pet.name}`);
   refresh();
   return ok;
-}
+});
 
 /** Neue Packung angebrochen: der Vorrat zählt ab heute. */
-export async function foodOpened(petId: number): Promise<Result> {
+export const foodOpened = audited("foodOpened", async (petId: number): Promise<Result> => {
   const ctx = await needLogin();
   const pet = petOf(ctx, petId);
   if (!pet) return fail("Tier nicht gefunden.");
   getDb().update(pets).set({ foodStartedOn: nowIn(ctx.tz).date }).where(eq(pets.id, petId)).run();
   refresh();
   return ok;
-}
+});
 
 // ============ Abwesenheit und Vertretung ============
-export async function saveAbsence(fd: FormData): Promise<Result> {
+export const saveAbsence = audited("saveAbsence", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const userId = Number(fd.get("userId")), sub = Number(fd.get("substituteId")) || null;
@@ -414,11 +415,11 @@ export async function saveAbsence(fd: FormData): Promise<Result> {
   getDb().insert(absences).values({ familyId: ctx.family.id, userId, fromDate: from, toDate: to, substituteId: sub }).run();
   refresh();
   return ok;
-}
-export async function deleteAbsence(id: number): Promise<Result> {
+});
+export const deleteAbsence = audited("deleteAbsence", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   getDb().delete(absences).where(and(eq(absences.id, id), eq(absences.familyId, ctx.family.id))).run();
   refresh();
   return ok;
-}
+});

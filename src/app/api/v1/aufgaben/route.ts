@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, families, users } from "@/db/schema";
+import { auditedApi } from "@/lib/audit";
 import { readJson, reply } from "@/lib/api-request";
 import { parseApiTask } from "@/lib/api-task-core";
 import { familyForToken } from "@/lib/api-token";
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
   const open = sameTitle.find((c) => !db.select().from(choreCompletions).where(and(eq(choreCompletions.choreId, c.id), eq(choreCompletions.date, today))).get());
   if (open) return reply(200, { angelegt: false, id: open.id, hinweis: "Diese Aufgabe ist heute schon offen." });
 
-  const row = db.insert(chores).values({ ...task, assigneeId, familyId, days: "", startsOn: today, onceDate: today }).returning({ id: chores.id }).get();
-  return reply(201, { angelegt: true, id: row.id });
+  return auditedApi("apiTask", familyId, async () => {
+    const row = db.insert(chores).values({ ...task, assigneeId, familyId, days: "", startsOn: today, onceDate: today }).returning({ id: chores.id }).get();
+    return reply(201, { angelegt: true, id: row.id });
+  });
 }

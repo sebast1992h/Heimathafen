@@ -1,3 +1,4 @@
+import { AuditSection, type AuditQuery } from "@/components/AuditSection";
 import { ApiSection } from "@/components/ApiSection";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -34,6 +35,7 @@ const TABS = [
   ["verbindungen", "Verbindungen"],
   ["geraet", "Benachrichtigungen und Gerät"],
   ["sicherung", "Datensicherung"],
+  ["verlauf", "Verlauf"],
 ] as const;
 /** Ohne passwordHash und pinHash: alles, was hier übergeben wird, steht im Quelltext der Seite. */
 const userFormData = (p: User) => ({
@@ -41,7 +43,7 @@ const userFormData = (p: User) => ({
 });
 type Tab = (typeof TABS)[number][0];
 
-export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ tab?: string; google?: string; google_error?: string }> }) {
+export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ tab?: string; google?: string; google_error?: string } & AuditQuery> }) {
   const ctx = await requireCtx();
   if (!ctx.canEdit) redirect(ctx.isDisplay ? "/kalender" : "/konto"); // Verwaltung nur für Eltern (am Wandtablet nach der PIN)
   const q = await searchParams;
@@ -91,6 +93,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         )}
         {tab === "geraet" && <DevicePanel ctx={ctx} />}
         {tab === "sicherung" && <BackupSection />}
+        {tab === "verlauf" && ctx.user.role !== "child" && <AuditSection ctx={ctx} q={q} />}
       </div>
     </div>
   );

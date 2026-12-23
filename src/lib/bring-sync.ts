@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { auditOff } from "./audit-context";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bringAccounts, bringLinks, listItems, lists } from "@/db/schema";
@@ -11,7 +12,11 @@ const gs = globalThis as unknown as { __hhBringBusy?: Set<number> };
 const busy = (gs.__hhBringBusy ??= new Set());
 
 /** Gleicht eine verknüpfte Liste in beide Richtungen ab. Gibt eine Fehlermeldung oder null zurück. */
-export async function syncLink(linkId: number): Promise<string | null> {
+export function syncLink(linkId: number): Promise<string | null> {
+  return auditOff(() => runSync(linkId));
+}
+
+async function runSync(linkId: number): Promise<string | null> {
   if (busy.has(linkId)) return null; // läuft schon
   busy.add(linkId);
   const db = getDb();

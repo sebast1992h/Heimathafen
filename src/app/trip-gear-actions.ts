@@ -1,5 +1,6 @@
 "use server";
 
+import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
@@ -28,13 +29,13 @@ const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).
 
 // ============ Vorlagen ============
 /** Erster Start: Startvorlage übernehmen oder nur Reisearten und Kategorien anlegen. Auch später, um Fehlendes zu ergänzen. */
-export async function startTemplates(withGear: boolean): Promise<Result> {
+export const startTemplates = audited("startTemplates", async (withGear: boolean): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   applySeed(ctx.family.id, withGear);
   refresh();
   return ok;
-}
+});
 
 /** "1,5" oder "1.5" → 1.5; Unsinn → null */
 function parseAmount(s: string): number | null {
@@ -42,7 +43,7 @@ function parseAmount(s: string): number | null {
   return s && Number.isFinite(n) && n > 0 && n <= 999 ? Math.round(n * 100) / 100 : null;
 }
 
-export async function saveGear(fd: FormData): Promise<Result> {
+export const saveGear = audited("saveGear", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb(), fam = ctx.family.id;
@@ -81,9 +82,9 @@ export async function saveGear(fd: FormData): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
-export async function deleteGear(ids: number[]): Promise<Result> {
+export const deleteGear = audited("deleteGear", async (ids: number[]): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const own = ownGearIds(ctx.family.id, ids);
@@ -94,10 +95,10 @@ export async function deleteGear(ids: number[]): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
 /** Sammelaktion für markierte Einträge: Reiseart zuordnen oder entfernen, zur Grundausstattung machen, Kategorie setzen. */
-export async function bulkGear(ids: number[], op: "addType" | "removeType" | "always" | "category", value: number): Promise<Result> {
+export const bulkGear = audited("bulkGear", async (ids: number[], op: "addType" | "removeType" | "always" | "category", value: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const fam = ctx.family.id, own = ownGearIds(fam, ids);
@@ -117,14 +118,14 @@ export async function bulkGear(ids: number[], op: "addType" | "removeType" | "al
   });
   refresh();
   return ok;
-}
+});
 
 // ============ Reisearten und Kategorien ============
 type Kind = "type" | "category";
 const metaTable = (k: Kind) => (k === "type" ? tripTypes : tripCategories);
 const metaRows = (fam: number, k: Kind) => (k === "type" ? listTripTypes(fam) : listTripCategories(fam));
 
-export async function saveTripMeta(kind: Kind, fd: FormData): Promise<Result> {
+export const saveTripMeta = audited("saveTripMeta", async (kind: Kind, fd: FormData): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const fam = ctx.family.id, id = Number(fd.get("id")) || 0, name = str(fd, "name").slice(0, 40), emoji = str(fd, "emoji").slice(0, 8) || null;
@@ -137,10 +138,10 @@ export async function saveTripMeta(kind: Kind, fd: FormData): Promise<Result> {
   } else getDb().insert(t).values({ familyId: fam, name, emoji, sortOrder: nextSort(rows) }).run();
   refresh();
   return ok;
-}
+});
 
 /** Einen Platz nach oben oder unten. */
-export async function moveTripMeta(kind: Kind, id: number, dir: -1 | 1): Promise<Result> {
+export const moveTripMeta = audited("moveTripMeta", async (kind: Kind, id: number, dir: -1 | 1): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const ids = metaRows(ctx.family.id, kind).map((r) => r.id), i = ids.indexOf(id), j = i + (dir === -1 ? -1 : 1);
@@ -150,10 +151,10 @@ export async function moveTripMeta(kind: Kind, id: number, dir: -1 | 1): Promise
   getDb().transaction((tx) => ids.forEach((x, n) => tx.update(t).set({ sortOrder: n + 1 }).where(eq(t.id, x)).run()));
   refresh();
   return ok;
-}
+});
 
 /** Löschen: Einträge bleiben. Gehörten sie nur zu dieser Reiseart, stehen sie danach unter „Ohne Reiseart“ und werden nie vorgeschlagen. */
-export async function deleteTripMeta(kind: Kind, id: number): Promise<Result> {
+export const deleteTripMeta = audited("deleteTripMeta", async (kind: Kind, id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (!metaRows(ctx.family.id, kind).some((r) => r.id === id)) return fail("Nicht gefunden.");
@@ -169,7 +170,7 @@ export async function deleteTripMeta(kind: Kind, id: number): Promise<Result> {
   });
   refresh();
   return ok;
-}
+});
 
 // ============ Import aus SmartFamilyChecklist ============
 export type ImportPreview = {
@@ -199,7 +200,7 @@ export async function readImport(raw: string): Promise<{ preview: ImportPreview 
 }
 
 /** Übernimmt alles in einem Schritt oder gar nicht. */
-export async function runImport(raw: string, map: Mapping, replace: boolean): Promise<{ ok: true; added: number } | { error: string }> {
+export const runImport = audited("runImport", async (raw: string, map: Mapping, replace: boolean): Promise<{ ok: true; added: number } | { error: string }> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   if (tooBig(raw)) return fail("Die Datei ist zu groß.");
@@ -245,4 +246,4 @@ export async function runImport(raw: string, map: Mapping, replace: boolean): Pr
   });
   refresh();
   return { ok: true, added: plan.insert.length };
-}
+});
