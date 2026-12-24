@@ -5,6 +5,7 @@
 - [Home Assistant: Aufgaben anlegen](#home-assistant-aufgaben-anlegen)
 - [Home Assistant: Tagesüberblick lesen](#home-assistant-tagesüberblick-lesen)
 - [Home Assistant: Aufgaben abhaken](#home-assistant-aufgaben-abhaken)
+- [Home Assistant: Ruhemodus am Display](#home-assistant-ruhemodus-am-display)
 - [Google-Kalender anbinden](#google-kalender-anbinden)
 
 ## Home Assistant: Aufgaben anlegen
@@ -176,6 +177,55 @@ Für einen Sensor nur den Auslöser tauschen, zum Beispiel:
 | `tageszeit` | `morgens`, `tagsueber`, `abends`; nötig, wenn es die Aufgabe mehrmals am Tag gibt |
 
 Erneutes Melden ändert nichts, und zurücknehmen lässt sich über die Schnittstelle nichts. Antworten: `200` gemeldet oder schon erledigt, `404` heute keine solche Aufgabe, `409` nicht eindeutig (oder Packlisten-Aufgabe), `400` Angaben falsch, `401` Schlüssel ungültig, `403` Schlüssel darf nicht abhaken.
+
+## Home Assistant: Ruhemodus am Display
+
+Ein Schalter in Home Assistant, der das Wanddisplay schlafen legt (schwarz mit wandernder Uhr). Dafür braucht es einen Schlüssel, der nach Einführung dieser Funktion erzeugt wurde: **Verwaltung → Verbindungen → Home Assistant → Neuer Schlüssel**, dann `secrets.yaml` anpassen.
+
+In `configuration.yaml` ergänzen (Adresse anpassen) und Home Assistant neu starten:
+
+```yaml
+switch:
+  - platform: rest
+    name: Heimathafen Ruhemodus
+    unique_id: heimathafen_ruhemodus
+    resource: "http://192.168.1.20:3010/api/v1/display"
+    headers:
+      Authorization: !secret heimathafen_token
+      Content-Type: application/json
+    body_on: '{"ruhe": true}'
+    body_off: '{"ruhe": false}'
+    is_on_template: "{{ value_json.ruhe }}"
+    scan_interval: 30
+```
+
+Beispiel-Automationen (Zone `home`, Personen nach Bedarf anpassen):
+
+```yaml
+automation:
+  - alias: Heimathafen Ruhe, wenn alle weg sind
+    triggers:
+      - trigger: numeric_state
+        entity_id: zone.home
+        below: 1
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.heimathafen_ruhemodus
+  - alias: Heimathafen wach, wenn jemand kommt
+    triggers:
+      - trigger: numeric_state
+        entity_id: zone.home
+        above: 0
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.heimathafen_ruhemodus
+```
+
+Die Automationen lösen nur beim Wechsel aus. Wer das Display berührt, beendet die Ruhe; der Schalter zeigt danach beim nächsten Abfragen „aus“ und bleibt es, bis wieder alle gegangen sind.
+
+Statt der Zonen geht derselbe Schalter auch mit jedem anderen Auslöser. Der Bildschirm selbst bleibt beleuchtet, nur das Bild wird dunkel.
 
 ## Google-Kalender anbinden
 

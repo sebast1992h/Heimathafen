@@ -189,8 +189,8 @@ export function AutoRefresh({ fallbackSeconds = 60 }: { fallbackSeconds?: number
     let wasDown = false;
     if (typeof EventSource !== "undefined") {
       es = new EventSource("/api/live");
-      es.addEventListener("change", soon);
-      es.onopen = () => { if (wasDown) { wasDown = false; soon(); } }; // nach Verbindungsabbruch nachholen
+      es.addEventListener("change", () => { window.dispatchEvent(new Event("hh-live")); soon(); }); // „hh-live“: für das Wanddisplay
+      es.onopen = () => { if (wasDown) { wasDown = false; window.dispatchEvent(new Event("hh-live")); soon(); } }; // nach Verbindungsabbruch nachholen
       es.onerror = () => { wasDown = true; };
     }
     const poll = setInterval(() => go(), fallbackSeconds * 1000);

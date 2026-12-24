@@ -23,18 +23,50 @@ export function FrameOverlay({ settings, morning, photos, tz }: { settings: Fram
   const [idx, setIdx] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
 
+  // Ruhe von Home Assistant: selbst abfragen, damit auch bei offenem Dialog (ohne Neuladen) geschaltet wird
+  const remote = useRef<number | null>(null); // seit wann, null = aus
+  const dismissed = useRef<number | null>(null); // hier schon durch Berühren beendet
+
   const evaluate = useCallback(() => {
     const n = berlinNow(tz);
     setMinute(n.min);
     setState(frameState({
       sleeping: inSleep(settings, n.min), morning: inMorning(morning, n.weekday, n.min), hasPhotos: photos.length > 0,
-      frameOn: settings.frameOn, idleMs: Date.now() - last.current, idleMin: settings.idleMin,
+      frameOn: settings.frameOn, idleMs: Date.now() - last.current, idleMin: settings.idleMin, remote: remote.current !== null,
     }));
   }, [settings, morning, photos.length, tz]);
 
+  const endRemote = useCallback(() => {
+    const since = remote.current;
+    if (since === null) return;
+    dismissed.current = since; remote.current = null;
+    fetch("/api/display", { method: "POST", body: JSON.stringify({ since }) }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let gone = false;
+    const load = async () => {
+      try {
+        const r = await fetch("/api/display", { cache: "no-store" });
+        if (!r.ok || gone) return;
+        const { since } = (await r.json()) as { since: number | null };
+        remote.current = since !== null && since !== dismissed.current ? since : null;
+        evaluate();
+      } catch { /* Server gerade nicht erreichbar: Stand behalten */ }
+    };
+    window.addEventListener("hh-live", load); // Änderungen meldet AutoRefresh über seine Verbindung
+    load();
+    const id = setInterval(load, 30_000);
+    return () => { gone = true; window.removeEventListener("hh-live", load); clearInterval(id); };
+  }, [evaluate]);
+
   useEffect(() => {
     // Die Berührung, die das Display weckt, darf nichts auf der Seite darunter auslösen
-    const touch = () => { if (stateRef.current !== "awake") swallowUntil.current = Date.now() + 700; last.current = Date.now(); evaluate(); };
+    const touch = (e?: Event) => {
+      if (stateRef.current !== "awake") swallowUntil.current = Date.now() + 700;
+      if (e && ["pointerdown", "keydown", "touchstart"].includes(e.type)) endRemote(); // bloße Mausbewegung beendet nichts
+      last.current = Date.now(); evaluate();
+    };
     const swallow = (e: Event) => { if (Date.now() < swallowUntil.current) { e.preventDefault(); e.stopPropagation(); } };
     for (const e of ["click", "pointerup", "touchend", "mouseup"]) window.addEventListener(e, swallow, true);
     const ev = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const;
@@ -42,7 +74,7 @@ export function FrameOverlay({ settings, morning, photos, tz }: { settings: Fram
     evaluate();
     const id = setInterval(evaluate, 2000);
     return () => { for (const e of ev) window.removeEventListener(e, touch); for (const e of ["click", "pointerup", "touchend", "mouseup"]) window.removeEventListener(e, swallow, true); clearInterval(id); };
-  }, [evaluate]);
+  }, [evaluate, endRemote]);
 
   // Diashow weiterschalten
   useEffect(() => {
@@ -56,14 +88,14 @@ export function FrameOverlay({ settings, morning, photos, tz }: { settings: Fram
   }, [state, idx, order, skip]);
 
   if (state === "awake") return null;
-  const wake = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); swallowUntil.current = Date.now() + 700; last.current = Date.now(); evaluate(); };
+  const wake = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); swallowUntil.current = Date.now() + 700; endRemote(); last.current = Date.now(); evaluate(); };
 
   if (state === "sleep") {
     // Uhr wandert jede Minute an eine andere Stelle (schont das Display)
     const x = (minute * 37) % 61 + 10, y = (minute * 53) % 61 + 12;
     return (
       <div className="frame sleep" role="presentation" data-frame="sleep" onPointerDown={wake} onTouchStart={wake} onClick={wake}>
-        {settings.sleepMode === "clock" && <div className="sleepclock" style={{ left: `${x}%`, top: `${y}%` }}>{hhmm(minute)}</div>}
+        {(settings.sleepMode === "clock" || remote.current !== null) && <div className="sleepclock" style={{ left: `${x}%`, top: `${y}%` }}>{hhmm(minute)}</div>}
       </div>
     );
   }

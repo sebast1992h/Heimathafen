@@ -44,6 +44,12 @@ describe("Zustand des Displays", () => {
   });
 });
 
+describe("Ruhe von Home Assistant", () => {
+  it("geht Morgenansicht, Berührung und Fotorahmen vor", () => {
+    expect(frameState({ remote: true, sleeping: false, morning: true, hasPhotos: true, frameOn: true, idleMs: 0, idleMin: 5 })).toBe("sleep");
+  });
+});
+
 describe("Morgenansicht hat Vorrang vor Ruhemodus und Fotorahmen", () => {
   const o = { sleeping: true, morning: true, hasPhotos: true, frameOn: true, idleMs: 9_999_999, idleMin: 5 };
   it("bleibt wach", () => { expect(frameState(o)).toBe("awake"); expect(frameState({ ...o, sleeping: false })).toBe("awake"); });

@@ -56,6 +56,7 @@ Nur für das Wanddisplay (Anmeldung im Anzeigemodus). Einrichten unter **Verwalt
 - **Fotorahmen:** Nach einstellbarer Ruhezeit (1–120 Min, Standard 5) zeigt das Display eine Diashow (5–300 s pro Foto, Überblendung, gemischt). Jede Berührung beendet sie. Die erste Berührung bedient nichts darunter.
 - **Ruhemodus:** Zeitfenster (z. B. 22:00–06:30, auch über Mitternacht). Das Display wird schwarz, wahlweise mit einer schwach leuchtenden, wandernden Uhr oder ganz schwarz. Eine Berührung weckt es für 2 Minuten.
 - **Vorrang:** Morgenansicht vor Ruhemodus vor Fotorahmen. Im Zeitfenster der Morgenansicht bleibt das Display also immer an.
+- **Von Home Assistant aus:** Ist niemand zu Hause, kann Home Assistant den Ruhemodus mit wandernder Uhr einschalten ([Anleitung](home-assistant.md#home-assistant-ruhemodus-am-display)). Diese Ruhe geht auch der Morgenansicht vor und bleibt an, bis Home Assistant sie beendet oder jemand das Display berührt.
 - **Hinweis:** Ein Browser kann die Hintergrundbeleuchtung nicht abschalten, der Bildschirm wird nur schwarz. Auf dem Raspberry Pi geht das zusätzlich per Skript, je nach System z. B. `wlr-randr --output HDMI-A-1 --off`, `vcgencmd display_power 0` oder `xset dpms force off` (per Cron zu den Ruhezeiten).
 
 ### Woher die Fotos kommen

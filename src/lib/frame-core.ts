@@ -36,7 +36,8 @@ export type FrameState = "awake" | "frame" | "sleep";
 export const WAKE_MS = 2 * 60_000; // nach einer Berührung in der Ruhezeit bleibt das Display so lange an
 
 /** Was soll das Display zeigen? Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an. */
-export function frameState(o: { sleeping: boolean; morning: boolean; hasPhotos: boolean; frameOn: boolean; idleMs: number; idleMin: number }): FrameState {
+export function frameState(o: { sleeping: boolean; morning: boolean; hasPhotos: boolean; frameOn: boolean; idleMs: number; idleMin: number; remote?: boolean }): FrameState {
+  if (o.remote) return "sleep"; // von Home Assistant eingeschaltet: geht allem vor, eine Berührung beendet es
   if (o.morning) return "awake";
   if (o.sleeping) return o.idleMs >= WAKE_MS ? "sleep" : "awake";
   if (o.frameOn && o.hasPhotos && o.idleMs >= o.idleMin * 60_000) return "frame";
