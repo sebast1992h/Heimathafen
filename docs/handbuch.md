@@ -100,6 +100,8 @@ Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre 
 
 Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. Wiederkehrende Aufgaben werden nicht mitgenommen. „Koffer packen“ aus einer Packliste bleibt nur bis zum Abreisetag stehen.
 
+**Mehrere auf einmal:** Beim Anlegen (und Duplizieren) kannst du mehrere Personen und Tageszeiten wählen, etwa zwei Kinder und „Morgens“ und „Abends“. Daraus entstehen einzelne Aufgaben, die du danach auch einzeln bearbeitest und löschst. Punkte gibt es je Aufgabe.
+
 ## Listen und Bring!
 
 Unter „Listen“ gibt es beliebig viele Listen (Einkauf und alles andere). Jeder kann Einträge hinzufügen, abhaken und
