@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { readImport, runImport, type ImportPreview } from "@/app/trip-gear-actions";
+import { SPECIES } from "@/lib/pet-core";
 import { planImport } from "@/lib/trip-import";
 import { useModalClose } from "./Modal";
 import type { GearOpts } from "./TripGearParts";
@@ -60,7 +61,7 @@ export function TripImport({ opts }: { opts: GearOpts }) {
   const missing = pre.persons.filter((p) => p.to === null);
   const set = (key: "types" | "cats" | "persons", id: number, v: string) =>
     setPre({ ...pre, [key]: (pre[key] as { id: number; name: string; to: number | null }[]).map((x) => (x.id === id ? { ...x, to: v === "" ? null : Number(v) } : x)) } as ImportPreview);
-  const table = (label: string, key: "types" | "cats" | "persons", options: { id: number; name: string; emoji?: string | null }[], zero: string) => {
+  const table = (label: string, key: "types" | "cats" | "persons", options: { id: number; name: string; emoji?: string | null }[], zero: string, extra?: React.ReactNode) => {
     const rows = pre[key] as { id: number; name: string; to: number | null }[];
     return rows.length > 0 && (
       <fieldset className="importmap">
@@ -71,6 +72,7 @@ export function TripImport({ opts }: { opts: GearOpts }) {
             <select value={r.to ?? ""} onChange={(e) => set(key, r.id, e.target.value)} className={r.to === null ? "todo" : undefined}>
               {key === "persons" && <option value="">Bitte wählen …</option>}
               {options.map((o) => <option key={o.id} value={o.id}>{o.emoji ?? ""} {o.name}</option>)}
+              {extra}
               <option value={0}>{zero}</option>
             </select>
           </label>
@@ -81,7 +83,11 @@ export function TripImport({ opts }: { opts: GearOpts }) {
   return (
     <>
       <p className="lead">Datei gelesen: <b>{n(pre.total, "Eintrag", "Einträge")}</b>, {n(pre.cats.length, "Kategorie", "Kategorien")}, {n(pre.types.length, "Urlaubsart", "Urlaubsarten")}, {n(pre.persons.length, "Person", "Personen")}.</p>
-      {table("Personen", "persons", opts.people, "Nicht übernehmen")}
+      {table(opts.pets.length ? "Personen und Tiere" : "Personen", "persons", opts.people, "Nicht übernehmen", opts.pets.length > 0 && (
+        <optgroup label="Haustiere">
+          {opts.pets.map((p) => <option key={p.id} value={-p.id}>{SPECIES[p.species]?.emoji ?? "🐾"} {p.name}</option>)}
+        </optgroup>
+      ))}
       {table("Urlaubsarten", "types", opts.types, "+ Neu anlegen")}
       {table("Kategorien", "cats", opts.cats, "+ Neu anlegen")}
       {conflicts > 0 && (

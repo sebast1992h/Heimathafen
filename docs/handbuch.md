@@ -159,6 +159,8 @@ Danach, spätestens nach 14 Tagen, liegt die Liste im Archiv. „Als Kopie neu s
 2. In Heimathafen: Listen → Vorlagen → „Importieren“. Personen, Urlaubsarten und Kategorien zuordnen, Vorschau prüfen, übernehmen.
    Ein zweiter Import derselben Datei legt nichts doppelt an.
 3. Laufende Checklisten werden nicht übernommen, die packst du im alten Tool zu Ende.
+
+   Bei der Zuordnung kannst du für eine alte „Person“ auch ein angelegtes Haustier wählen. Ihre Einträge gelten dann nur für dieses Tier. Lege die Tiere vorher an.
 4. Vor dem Abschalten die alte Datenbank sichern: `docker compose exec db pg_dump -U checklist checklist > checkliste.sql`
 
 ## Essensplan, Rezepte und Mealie

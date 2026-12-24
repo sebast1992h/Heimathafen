@@ -1,0 +1,1 @@
+ALTER TABLE `trip_gear` ADD `pet_ids` text DEFAULT '' NOT NULL;

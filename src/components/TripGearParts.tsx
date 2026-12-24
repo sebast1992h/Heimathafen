@@ -11,7 +11,7 @@ import { amountText, audienceText, GROUPS, PHASES, WEATHERS, type GearRule, type
 import type { Result } from "@/lib/types";
 
 export type Meta = { id: number; name: string; emoji: string | null };
-export type GearOpts = { types: Meta[]; cats: Meta[]; people: { id: number; name: string }[]; trips: string[] };
+export type GearOpts = { types: Meta[]; cats: Meta[]; people: { id: number; name: string }[]; pets: { id: number; name: string; species: string }[]; trips: string[] };
 
 export const TRAVEL_EMOJIS = ["🏖️", "🏕️", "🥾", "⛷️", "🏙️", "🏡", "🚗", "✈️", "🚆", "⛵", "🧺", "🏊", "🎡", "🧳", "👕", "🪥", "💊", "🪪", "🔌", "🧸", "🍼", "🥪", "🎒", "🐾", "🏠", "📦"];
 const speciesLabel = (k: string) => SPECIES[k]?.label ?? k;
@@ -82,9 +82,18 @@ export function GearForm({ gear, opts }: { gear?: GearRule; opts: GearOpts }) {
           <Chips name="userId" multi options={opts.people.map((p) => ({ value: p.id, label: p.name }))} value={gear?.userIds ?? []} />
         </Field>
       ) : (
+        <>
         <Field label="Tierart" as="div" hint="Nichts gewählt bedeutet: jedes Haustier.">
           <Chips name="species" multi options={Object.entries(SPECIES).map(([k, s]) => ({ value: k, label: `${s.emoji} ${s.label}` }))} value={gear?.species ?? []} />
         </Field>
+        {opts.pets.length > 0 && (
+          <Field label="Oder bestimmte Tiere" as="div" hint="Ist ein Tier gewählt, zählt die Tierart nicht.">
+            <Chips name="petId" multi options={opts.pets.map((p) => ({ value: p.id, label: `${SPECIES[p.species]?.emoji ?? ""} ${p.name}`.trim() }))} value={gear?.petIds ?? []} />
+            {/* archivierte Tiere nicht angezeigt, aber behalten: sonst gälte der Eintrag plötzlich für alle */}
+            {gear?.petIds?.filter((id) => !opts.pets.some((p) => p.id === id)).map((id) => <input type="hidden" name="petId" value={id} key={id} />)}
+          </Field>
+        )}
+        </>
       )}
       <Field label="Bei welcher Reiseart?" as="div">
         <label className="check" style={{ margin: 0 }}><input type="checkbox" name="always" checked={always} onChange={(e) => setAlways(e.target.checked)} /> Immer dabei (Grundausstattung)</label>
@@ -167,7 +176,7 @@ export function GearView({ gear, opts }: { gear: GearRule[]; opts: GearOpts }) {
                     <button type="button" onClick={() => setEdit(g)} aria-label={`${g.name} bearbeiten`}>
                       <b>{g.name}</b>
                       <small>{amountText(g)}</small>
-                      <small>{audienceText(g, nameOf, speciesLabel)}</small>
+                      <small>{audienceText(g, nameOf, speciesLabel, (id) => opts.pets.find((p) => p.id === id)?.name)}</small>
                       <small>
                         {g.always ? "immer dabei" : g.typeIds.map(typeName).filter(Boolean).join(", ") || "⚠️ ohne Reiseart"}
                         {g.overnight && " · 🌙"}{g.phase !== "pack" && ` · ${PHASES.find((p) => p.key === g.phase)!.label}`}{g.weather && ` · ${WEATHERS.find((w) => w.key === g.weather)!.emoji}`}

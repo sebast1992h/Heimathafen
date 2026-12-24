@@ -5,6 +5,7 @@ import { GearForm, GearStart, GearView, MetaList } from "@/components/TripGearPa
 import { TripImport } from "@/components/TripImport";
 import { requireCtx } from "@/lib/auth";
 import { nowIn } from "@/lib/dates";
+import { listPets } from "@/lib/pets";
 import { tripState } from "@/lib/trip-core";
 import { listGear, listTripCategories, listTrips, listTripTypes } from "@/lib/trips";
 
@@ -18,9 +19,10 @@ export default async function VorlagenPage() {
   const types = listTripTypes(fam).map((t) => ({ id: t.id, name: t.name, emoji: t.emoji }));
   const cats = listTripCategories(fam).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }));
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name }));
+  const pets = listPets(fam).map((p) => ({ id: p.id, name: p.name, species: p.species }));
   const today = nowIn(ctx.tz).date;
   const trips = listTrips(fam).filter((t) => tripState(t, today) === "planned").map((t) => t.title);
-  const opts = { types, cats, people, trips };
+  const opts = { types, cats, people, pets, trips };
   if (!gear.length && !types.length && !cats.length)
     return (
       <>

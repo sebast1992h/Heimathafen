@@ -1,5 +1,6 @@
 "use server";
 
+import { listPets } from "@/lib/pets";
 import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -69,6 +70,7 @@ export const saveGear = audited("saveGear", async (fd: FormData): Promise<Result
     groups: persons ? fd.getAll("group").map(String).filter(isGroup).join(",") : "",
     userIds: persons ? fd.getAll("userId").map(Number).filter((n) => ctx.people.some((p) => p.id === n)).join(",") : "",
     species: persons ? "" : fd.getAll("species").map(String).filter((s) => s in SPECIES).join(","),
+    petIds: persons ? "" : fd.getAll("petId").map(Number).filter((n) => listPets(fam, true).some((p) => p.id === n)).join(","),
     overnight: fd.get("overnight") === "on",
     weather: isWeatherKey(weather) ? weather : null,
   };
@@ -78,7 +80,7 @@ export const saveGear = audited("saveGear", async (fd: FormData): Promise<Result
     tx.delete(tripGearTypes).where(eq(tripGearTypes.gearId, gid)).run();
     for (const typeId of new Set(typeIds)) tx.insert(tripGearTypes).values({ gearId: gid, typeId }).run();
     if (fd.get("addToTrips") === "on" && !values.weather)
-      addGearToTrips(tx, fam, ctx.people, { ...values, id: gid, groups: values.groups.split(",").filter(isGroup), userIds: parseIds(values.userIds), species: values.species.split(",").filter(Boolean), typeIds }, nowIn(ctx.tz).date);
+      addGearToTrips(tx, fam, ctx.people, { ...values, id: gid, groups: values.groups.split(",").filter(isGroup), userIds: parseIds(values.userIds), species: values.species.split(",").filter(Boolean), petIds: parseIds(values.petIds), typeIds }, nowIn(ctx.tz).date);
   });
   refresh();
   return ok;
@@ -194,7 +196,8 @@ export async function readImport(raw: string): Promise<{ preview: ImportPreview 
     preview: {
       total: items.length, items, existing: existingGear(fam),
       types: types.map((t) => ({ ...t, to: suggestTarget(t, haveTypes) })), cats: cats.map((c) => ({ ...c, to: suggestTarget(c, haveCats) })),
-      persons: persons.map((p) => ({ ...p, to: suggestPerson(p, ctx.people) })),
+      // Tiere stehen in der Zuordnung mit negativer Nummer
+      persons: persons.map((p) => ({ ...p, to: suggestPerson(p, [...ctx.people, ...listPets(fam).map((x) => ({ id: -x.id, name: x.name, aliases: null }))]) })),
     },
   };
 }
@@ -210,7 +213,7 @@ export const runImport = audited("runImport", async (raw: string, map: Mapping, 
   const types = listTripTypes(fam), cats = listTripCategories(fam);
   for (const p of data.persons) {
     const to = map?.persons?.[p.id];
-    if (to !== 0 && !ctx.people.some((x) => x.id === to)) return fail(`Bitte für „${p.name}“ eine Person wählen.`);
+    if (to !== 0 && !ctx.people.some((x) => x.id === to) && !listPets(fam).some((x) => -x.id === to)) return fail(`Bitte für „${p.name}“ eine Person oder ein Tier wählen.`);
   }
   const bad = (refs: OldRef[], m: Record<number, number> | undefined, rows: { id: number }[]) => refs.some((x) => m?.[x.id] !== 0 && !rows.some((t) => t.id === m?.[x.id]));
   if (bad(data.types, map?.types, types) || bad(data.cats, map?.cats, cats)) return fail("Die Zuordnung passt nicht mehr. Bitte die Datei noch einmal wählen.");
@@ -238,8 +241,9 @@ export const runImport = audited("runImport", async (raw: string, map: Mapping, 
     }
     for (const it of plan.insert) {
       const id = tx.insert(tripGear).values({
-        familyId: fam, name: it.name, categoryId: it.catId === null ? null : catOf(it.catId), scope: it.personIds.length ? "each" : "once", userIds: it.userIds.join(","),
-        amount: Math.round(it.factor * 100) / 100 || 1, perDay: it.perDay, always: !it.typeIds.length, sourceKey: `sfc:${it.id}`,
+        familyId: fam, name: it.name, categoryId: it.catId === null ? null : catOf(it.catId), scope: it.scope,
+        userIds: it.userIds.join(","), petIds: it.petIds.join(","),
+        amount: Math.round(it.factor * 100) / 100 || 1, perDay: it.perDay, always: !it.typeIds.length, sourceKey: it.sourceKey,
       }).returning().get().id;
       for (const typeId of new Set(it.typeIds.map(typeOf))) tx.insert(tripGearTypes).values({ gearId: id, typeId }).run();
     }

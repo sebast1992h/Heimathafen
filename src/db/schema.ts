@@ -574,6 +574,7 @@ export const tripGear = sqliteTable(
     groups: text("groups").notNull().default(""), // Altersgruppen "baby,toddler", leer = alle (bei "once": Bedingung)
     userIds: text("user_ids").notNull().default(""), // bestimmte Personen "1,3"
     species: text("species").notNull().default(""), // Tierarten "dog,cat"
+    petIds: text("pet_ids").notNull().default(""), // bestimmte Tiere "2,4", gehen vor der Tierart
     amount: real("amount").notNull().default(1),
     perDay: integer("per_day", { mode: "boolean" }).notNull().default(false),
     maxQty: integer("max_qty"), // Obergrenze, leer = keine
