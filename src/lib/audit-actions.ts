@@ -59,6 +59,7 @@ export const ACTIONS = {
   moveTripMeta: a("reisen", "Reihenfolge geändert", { minor: true }), deleteTripMeta: a("reisen", "Reiseart oder Kategorie gelöscht"), runImport: a("reisen", "Vorlagen importiert"),
   saveViewSettings: a("einstellungen", "Ansicht eingestellt"), saveMorningSettings: a("einstellungen", "Morgenansicht eingestellt"),
   saveFrameSettings: a("einstellungen", "Fotorahmen eingestellt"), addFramePhoto: a("einstellungen", "Foto hinzugefügt"), deleteFramePhoto: a("einstellungen", "Foto gelöscht"),
+  saveUpdateCheck: a("einstellungen", "Hinweis auf neue Versionen eingestellt"), checkUpdateNow: a("einstellungen", "Nach neuer Version gesucht", { always: "Eine Prüfung muss man nicht zurücknehmen." }),
   saveBackupSettings: a("einstellungen", "Datensicherung eingestellt"), backupNow: a("einstellungen", "Sicherung erstellt", { always: "Eine Sicherung muss man nicht zurücknehmen." }),
   saveAuditSettings: a("einstellungen", "Aufbewahrung des Verlaufs geändert"),
   saveGoogleCredentials: a("verbindungen", "Google-Zugang gespeichert", { always: SECRET, blocked: SECRET }),

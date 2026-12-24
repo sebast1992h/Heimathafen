@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { chores } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
+import { VersionSection } from "@/components/VersionSection";
 import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
 import { BringSection } from "@/components/BringSection";
 import { DevicePanel } from "@/components/DevicePanel";
@@ -37,6 +38,7 @@ const TABS = [
   ["geraet", "Benachrichtigungen und Gerät"],
   ["sicherung", "Datensicherung"],
   ["verlauf", "Verlauf"],
+  ["version", "Version"],
 ] as const;
 /** Ohne passwordHash und pinHash: alles, was hier übergeben wird, steht im Quelltext der Seite. */
 const userFormData = (p: User) => ({
@@ -96,6 +98,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         )}
         {tab === "geraet" && <DevicePanel ctx={ctx} />}
         {tab === "sicherung" && <BackupSection />}
+        {tab === "version" && ctx.user.role !== "child" && <VersionSection tz={ctx.tz} />}
         {tab === "verlauf" && ctx.user.role !== "child" && <AuditSection ctx={ctx} q={q} />}
       </div>
     </div>

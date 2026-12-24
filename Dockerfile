@@ -16,6 +16,10 @@ RUN npm run build
 FROM node:22-bookworm-slim AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 DATA_DIR=/data
+# Wird vom Image-Build gesetzt; beim Bauen auf dem eigenen Rechner bleibt beides leer
+ARG GIT_SHA=""
+ARG RELEASE=""
+ENV GIT_SHA=$GIT_SHA RELEASE=$RELEASE
 RUN mkdir /data /backups && chown node:node /data /backups
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
