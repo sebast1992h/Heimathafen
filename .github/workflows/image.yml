@@ -1,19 +1,43 @@
 # Baut das Docker-Image für PC (amd64) und Raspberry Pi / Apple Silicon (arm64).
-# Bei Pull Requests wird nur gebaut, auf main und bei Versions-Tags zusätzlich veröffentlicht (ghcr.io).
+# Bei Pull Requests wird nur gebaut. Auf main wird "edge" veröffentlicht (ghcr.io). Steht in package.json eine
+# Nummer, zu der es noch keinen Tag gibt, ist der Stand ein Release: dann auch "latest", Tag und GitHub-Release.
 name: Image
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
 env:
   IMAGE: ghcr.io/sebast1992h/heimathafen
 
+# Nacheinander, damit zwei Merges kurz hintereinander nicht dasselbe Release anlegen
+concurrency:
+  group: image-${{ github.ref }}
+
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version=$(jq -r .version package.json)
+          release=""
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && ! git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then release=1; fi
+          # Ohne Eintrag im Änderungsprotokoll gibt es kein Release (auch beim Pull Request geprüft)
+          if ! git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then node scripts/release-notes.mjs "$version" >/dev/null; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -27,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - if: github.event_name != 'pull_request'
+      - if: github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -43,26 +67,33 @@ jobs:
           context: .
           platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
-          outputs: ${{ github.event_name != 'pull_request' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) || 'type=docker' }}
-      - if: github.event_name != 'pull_request'
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            RELEASE=${{ needs.version.outputs.release }}
+          outputs: ${{ github.ref == 'refs/heads/main' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) || 'type=docker' }}
+      - if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p /tmp/digests
           digest="${{ steps.build.outputs.digest }}"
           touch "/tmp/digests/${digest#sha256:}"
-      - if: github.event_name != 'pull_request'
+      - if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: digest-${{ matrix.arch }}
           path: /tmp/digests/*
 
   publish:
-    if: github.event_name != 'pull_request'
-    needs: build
+    if: github.ref == 'refs/heads/main'
+    needs: [version, build]
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write # Tag und Release
       packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RELEASE: ${{ needs.version.outputs.release }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: digest-*
@@ -74,15 +105,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=sha
-      - working-directory: /tmp/digests
+      - name: Images zusammenführen und benennen
         run: |
-          tags=$(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          tags="-t $IMAGE:edge -t $IMAGE:sha-${GITHUB_SHA::7}"
+          if [ "$RELEASE" = "1" ]; then tags="$tags -t $IMAGE:latest -t $IMAGE:$VERSION -t $IMAGE:${VERSION%.*}"; fi
+          cd /tmp/digests
           docker buildx imagetools create $tags $(printf "$IMAGE@sha256:%s " *)
+      - name: GitHub-Release anlegen
+        if: env.RELEASE == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/release-notes.mjs "$VERSION" > /tmp/notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Heimathafen $VERSION" --notes-file /tmp/notes.md

@@ -9,6 +9,7 @@ import { nowIn } from "./dates";
 import { getSetting, setSetting } from "./settings";
 import { backupDue, backupName, clampKeep, parseBackupName, pickToDelete, unsafeTarLine, type BackupInfo } from "./backup-core";
 import { SKIP } from "./restore-pending";
+import journal from "../../drizzle/meta/_journal.json";
 
 const run = promisify(execFile);
 
@@ -135,6 +136,9 @@ export async function stageRestore(name: string): Promise<{ ok: boolean; message
     try {
       if (chk.pragma("integrity_check", { simple: true }) !== "ok") throw new Error("Die Datenbank in der Sicherung ist beschädigt.");
       if (!chk.prepare("select 1 from sqlite_master where name='families'").get()) throw new Error("Das ist keine Heimathafen-Sicherung.");
+      // Eine neuere Datenbank kann diese Version nicht lesen: die Datenbank wird nie rückwärts umgebaut
+      const applied = chk.prepare("select 1 from sqlite_master where name='__drizzle_migrations'").get() ? (chk.prepare("select count(*) n from __drizzle_migrations").get() as { n: number }).n : 0;
+      if (applied > journal.entries.length) throw new Error("Die Sicherung stammt aus einer neueren Version von Heimathafen. Bitte zuerst Heimathafen aktualisieren.");
     } finally { chk.close(); }
     return { ok: true, message: "Vorbereitet." };
   } catch (e) {

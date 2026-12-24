@@ -5,6 +5,9 @@ import { backupTick } from "./backup";
 import { runReminders } from "./reminder-run";
 import { ensureSchoolHolidays } from "./school-holidays";
 import { getViewSettings } from "./view-settings";
+import { setSetting, getSetting } from "./settings";
+import { checkForUpdate } from "./update-check";
+import { VERSION } from "./version";
 import { getDb } from "@/db";
 import { families } from "@/db/schema";
 import { nowIn } from "./dates";
@@ -15,6 +18,11 @@ const g = globalThis as unknown as { __hhScheduler?: boolean };
 export function startScheduler() {
   if (g.__hhScheduler) return;
   g.__hhScheduler = true;
+  // Die Version steht damit auch in jeder Datensicherung
+  try { if (getSetting("app_version") !== VERSION) setSetting("app_version", VERSION); } catch (e) { console.error("Version merken fehlgeschlagen:", e); }
+  // Neue Version: stündlich nachsehen, gefragt wird GitHub höchstens einmal am Tag und nur, wenn eingeschaltet
+  const update = () => checkForUpdate().catch((e) => console.error("Versionsprüfung fehlgeschlagen:", e));
+  setTimeout(() => { update(); setInterval(update, 3_600_000); }, 60_000);
   const run = () => syncAll().catch((e) => console.error("Google-Abgleich fehlgeschlagen:", e));
   setTimeout(() => {
     run();

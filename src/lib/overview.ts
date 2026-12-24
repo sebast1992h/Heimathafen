@@ -1,3 +1,4 @@
+import { VERSION } from "./version";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, mealPlan, packChecks, timetable, users, type families } from "@/db/schema";
@@ -104,5 +105,5 @@ export function dayOverview(family: typeof families.$inferSelect) {
     termine_morgen: m.events.map(event),
     essen, tiere, reise,
   };
-  return { ...out, ansage: announcement({ wochentag: out.wochentag, termine: out.termine, personen: persons, essen, abreise: reise.abreise_heute }) };
+  return { ...out, version: VERSION, ansage: announcement({ wochentag: out.wochentag, termine: out.termine, personen: persons, essen, abreise: reise.abreise_heute }) };
 }
