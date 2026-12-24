@@ -518,7 +518,7 @@ export function FrameSettingsForm({ settings }: { settings: FrameSettings }) {
           <option value="black">Ganz schwarz</option>
         </select>
       </Field>
-      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an. Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
+      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an, außer Home Assistant schaltet die Ruhe ein (siehe Anleitung). Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
     </ActionForm>
   );
 }
