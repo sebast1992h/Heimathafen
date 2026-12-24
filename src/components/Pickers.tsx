@@ -49,6 +49,21 @@ export function PersonPicker({
   );
 }
 
+/** Mehrere Personen oder „Allgemein“ (leerer Wert), von außen gesteuert. */
+export function PersonChoice({ name, people, value, onToggle, noneLabel }: { name: string; people: Person[]; value: string[]; onToggle: (id: string) => void; noneLabel: string }) {
+  return (
+    <div className="chips">
+      {[{ id: "", p: { name: "F", colorKey: "grey", emoji: "👪" } as Parameters<typeof Avatar>[0]["p"], label: noneLabel }, ...people.map((p) => ({ id: String(p.id), p, label: p.name }))].map((o) => (
+        <label className="opt" key={o.id} style={colorVars(o.p.colorKey)}>
+          <input type="checkbox" name={name} value={o.id} checked={value.includes(o.id)} onChange={() => onToggle(o.id)} />
+          <Avatar p={o.p} size="sm" />
+          {o.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** Mehrere Personen wählbar. Nichts gewählt bedeutet: ganze Familie. */
 export function PersonMulti({ name, people, defaultValue = "" }: { name: string; people: Person[]; defaultValue?: string }) {
   const selected = defaultValue.split(",").filter(Boolean);

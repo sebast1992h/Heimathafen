@@ -64,6 +64,19 @@ beforeAll(async () => {
 });
 
 describe("Verlauf", () => {
+  it("legt je Person und Tageszeit eine Aufgabe an, in einem Schritt zurücknehmbar", async () => {
+    const titled = (t: string) => all("select assignee_id a, time_of_day t, remind_time r from chores where title = ? order by id", t);
+    await roundtrip(() => A.saveChore(fd({ title: "Putzen", assigneeId: ["1", "2"], timeOfDay: ["evening", "morning"], remindTime_morning: "07:00", remindTime_evening: "19:00" })));
+    expect(titled("Putzen")).toEqual([
+      { a: 1, t: "morning", r: "07:00" }, { a: 1, t: "evening", r: "19:00" }, { a: 2, t: "morning", r: "07:00" }, { a: 2, t: "evening", r: "19:00" },
+    ]);
+    // „Allgemein“ kommt nie zusätzlich zu Personen; ohne Personen eine Aufgabe ohne Erinnerung
+    await A.saveChore(fd({ title: "Gemischt", assigneeId: ["", "2"], timeOfDay: "day", remindTime: "12:00" }));
+    await A.saveChore(fd({ title: "Alle", assigneeId: "", timeOfDay: ["morning", "day"], remindTime_day: "12:00" }));
+    expect(titled("Gemischt")).toEqual([{ a: 2, t: "day", r: "12:00" }]);
+    expect(titled("Alle")).toEqual([{ a: null, t: "morning", r: null }, { a: null, t: "day", r: null }]);
+    sql.prepare("delete from chores where title in ('Putzen','Gemischt','Alle')").run();
+  });
   it("nimmt Aufgaben, Schätze und Listen zurück", async () => {
     await roundtrip(() => A.saveChore(fd({ title: "Zimmer", assigneeId: "2", points: "3", needsApproval: "on" })));
     const chore = one("select id from chores where title='Zimmer'").id as number;

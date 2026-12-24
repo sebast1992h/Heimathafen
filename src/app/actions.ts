@@ -358,7 +358,24 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
     if (cur?.backlog) return fail("Diese Aufgabe liegt im Backlog und wird dort bearbeitet.");
     const moved = cur && cur.onceDate !== values.onceDate;
     db.update(chores).set({ ...values, ...(moved ? { overdueSince: null } : {}) }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
-  } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: once ? onceDate : nowIn(ctx.tz).date }).run();
+  } else {
+    // Neu: je gewählter Person und Tageszeit eine eigene Aufgabe. Beim Abwechseln entscheidet die Rotation.
+    const who = rotateIds ? [null] : [...new Set(fd.getAll("assigneeId").map((v) => (ctx.people.some((p) => p.id === Number(v)) ? Number(v) : null)))];
+    const chosen = new Set(fd.getAll("timeOfDay").map(String));
+    const picked = (["morning", "day", "evening"] as const).filter((t) => chosen.has(t));
+    const times = picked.length ? picked : [timeOfDay];
+    const persons = who.some((p) => p !== null) ? who.filter((p) => p !== null) : [null]; // „Allgemein“ nie zusätzlich zu Personen
+    const startsOn = once ? onceDate : nowIn(ctx.tz).date;
+    db.transaction((tx) => {
+      for (const person of persons) for (const time of times) {
+        const at = times.length > 1 ? str(fd, `remindTime_${time}`) : str(fd, "remindTime");
+        tx.insert(chores).values({
+          ...values, familyId: ctx.family.id, startsOn, timeOfDay: time,
+          assigneeId: rotateIds ? null : person, remindTime: person && !rotateIds && isTime(at) ? at : null,
+        }).run();
+      }
+    });
+  }
   refresh();
   return ok;
 });

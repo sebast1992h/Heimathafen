@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { useWriteTargets } from "./TargetsContext";
-import { ColorPicker, EmojiPicker, MinutesInput, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
+import { ColorPicker, EmojiPicker, MinutesInput, PersonChoice, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
   deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
@@ -140,10 +140,22 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
   const editing = !!chore && !asCopy;
   const days = (chore?.days ?? "").split(",").filter(Boolean);
   const [once, setOnce] = useState(!!chore?.onceDate);
+  // Beim Neuanlegen mehrere Personen und Tageszeiten: daraus wird je Kombination eine Aufgabe ("" = Allgemein)
+  const [who, setWho] = useState<string[]>([String((chore ? chore.assigneeId : defaultAssignee) ?? "")]);
+  const [times, setTimes] = useState<string[]>(() => [chore?.timeOfDay ?? defaultTimeOfDay].filter((t) => t !== undefined)); // nichts gewählt = Tagsüber
+  const [rotating, setRotating] = useState(false);
+  const toggleWho = (id: string) => setWho((cur) => {
+    if (!id) return [""];
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur.filter(Boolean), id];
+    return next.length ? next : [""];
+  });
+  const toggleTime = (t: string) => setTimes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  const count = editing ? 1 : (rotating && !once ? 1 : who.length) * Math.max(1, times.length);
+  const TIMES = [["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const;
   return (
     <ActionForm
       action={saveChore}
-      submitLabel={editing ? "Speichern" : asCopy ? "Kopie anlegen" : "Aufgabe anlegen"}
+      submitLabel={editing ? "Speichern" : count > 1 ? `${count} Aufgaben anlegen` : asCopy ? "Kopie anlegen" : "Aufgabe anlegen"}
       extra={editing && chore && (
         <>
           <button type="button" className="btn" onClick={onCopy}>Duplizieren</button>
@@ -156,7 +168,11 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
       {editing && chore && <input type="hidden" name="id" value={chore.id} />}
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "🧹"} /></Field>
-      <Field label="Wer" as="div"><PersonPicker name="assigneeId" people={people} defaultValue={String(chore ? chore.assigneeId ?? "" : defaultAssignee ?? "")} noneLabel="Allgemein" /></Field>
+      <Field label="Wer" as="div" hint={editing ? undefined : rotating && !once ? "Beim Abwechseln gilt die Auswahl weiter unten." : "Mehrere möglich: Jede Person bekommt eine eigene Aufgabe."}>
+        {editing
+          ? <PersonPicker name="assigneeId" people={people} defaultValue={String(chore?.assigneeId ?? "")} noneLabel="Allgemein" />
+          : <PersonChoice name="assigneeId" people={people} value={who} onToggle={toggleWho} noneLabel="Allgemein" />}
+      </Field>
       {pets.length > 0 && (
         <>
           <Field label="Haustier (optional)">
@@ -171,13 +187,18 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
               {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.emoji} {v.label}</option>)}
             </select>
           </Field>
-          {!once && <Field label="Abwechselnd (nur mit Tier, jede Woche der Nächste)" as="div" hint="Ist hier jemand gewählt, gilt der Wechsel statt der festen Person."><PersonMulti name="rotate" people={people} defaultValue={chore?.rotateIds ?? ""} /></Field>}
+          {!once && <Field label="Abwechselnd (nur mit Tier, jede Woche der Nächste)" as="div" hint="Ist hier jemand gewählt, gilt der Wechsel statt der festen Person."><div onChange={(e) => setRotating(!!e.currentTarget.querySelector("input:checked"))}><PersonMulti name="rotate" people={people} defaultValue={chore?.rotateIds ?? ""} /></div></Field>}
         </>
       )}
-      <Field label="Wann am Tag" as="div">
+      <Field label="Wann am Tag" as="div" hint={editing ? undefined : "Mehrere möglich. Nichts gewählt bedeutet tagsüber."}>
         <div className="chips">
-          {([["morning", "☀️ Morgens"], ["day", "📋 Tagsüber"], ["evening", "🌙 Abends"]] as const).map(([v, l]) => (
-            <label className="opt" key={v}><input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? defaultTimeOfDay ?? "day") === v} />{l}</label>
+          {TIMES.map(([v, l]) => (
+            <label className="opt" key={v}>
+              {editing
+                ? <input type="radio" name="timeOfDay" value={v} defaultChecked={(chore?.timeOfDay ?? "day") === v} />
+                : <input type="checkbox" name="timeOfDay" value={v} checked={times.includes(v)} onChange={() => toggleTime(v)} />}
+              {l}
+            </label>
           ))}
         </div>
       </Field>
@@ -209,7 +230,15 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
         </Field>
       )}
       <Field label="Geschätzte Zeit" as="div" hint="Optional. Die Summe pro Person und Tag wird in der Aufgabenansicht gezeigt."><MinutesInput name="estimateMinutes" defaultValue={chore?.estimateMinutes ?? null} /></Field>
-      <Field label="Erinnerung um (optional)" hint="Die Person bekommt zu dieser Uhrzeit eine Meldung, wenn die Aufgabe dann noch offen ist. Nur bei Aufgaben für eine Person."><input type="time" name="remindTime" defaultValue={chore?.remindTime ?? ""} /></Field>
+      {!editing && times.length > 1 ? (
+        <Field label="Erinnerung um (optional)" as="div" hint="Je Tageszeit eine eigene Uhrzeit. Nur bei Aufgaben für eine Person.">
+          {TIMES.filter(([v]) => times.includes(v)).map(([v, l]) => (
+            <label className="row" key={v}><span style={{ minWidth: "7.5rem" }}>{l}</span><input type="time" name={`remindTime_${v}`} aria-label={`Erinnerung ${l}`} /></label>
+          ))}
+        </Field>
+      ) : (
+        <Field label="Erinnerung um (optional)" hint="Die Person bekommt zu dieser Uhrzeit eine Meldung, wenn die Aufgabe dann noch offen ist. Nur bei Aufgaben für eine Person."><input type="time" name="remindTime" defaultValue={chore?.remindTime ?? ""} /></Field>
+      )}
       <Field label="Punkte" as="div" hint="So viele Punkte gibt es, wenn die Aufgabe erledigt und freigegeben ist."><PointsInput name="points" defaultValue={chore?.points ?? 1} /></Field>
       <label className="check"><input type="checkbox" name="needsApproval" defaultChecked={chore?.needsApproval ?? true} /> Eltern müssen freigeben</label>
     </ActionForm>
