@@ -4,6 +4,8 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+- iPhone, iPad und Mac: Symbole werden in Safari wieder angezeigt (Apple-Emojis statt der mitgelieferten Schrift).
+
 ## 0.9.0 – 24.12.2026
 
 Die erste Version mit Nummer.
