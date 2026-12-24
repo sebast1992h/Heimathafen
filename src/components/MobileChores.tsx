@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
 import { ChoreCard } from "./ChoreCard";
 import { ChoreForm, UnlockForm } from "./Forms";
+import { DoseButton } from "./PetParts";
 import { ModalShell } from "./Modal";
 import { colorVars } from "@/lib/colors";
 import { addDays } from "@/lib/dates";
@@ -16,6 +17,8 @@ export type MobileItem = {
   state: "open" | "pending" | "done"; own: boolean; byMe: boolean; href?: string; // byMe: von dieser Person erledigt
 };
 
+export type MobileDose = { medId: number; time: string; timeOfDay: Seg; given: boolean; label: string; sub: string };
+
 const SEGS: [Seg, string, string][] = [["morning", "Morgens", "☀️"], ["day", "Tagsüber", "📋"], ["evening", "Abends", "🌙"]];
 const HIDE_KEY = "hh_hide_done";
 let lastSeg: Seg | null = null; // bleibt beim Wischen zwischen Tagen erhalten
@@ -23,9 +26,11 @@ let lastSeg: Seg | null = null; // bleibt beim Wischen zwischen Tagen erhalten
 /** Aufgaben einer Person für das Handy: Fortschritt, Umschalter nach Tageszeit, große Karten, Wischen zwischen Tagen. */
 export function MobileChores({
   person, balance, minutes, items, date, disabled, hour, newChore,
+  doses, dosesLocked, doseAs,
 }: {
   person: Person; balance: number; minutes: number; items: MobileItem[]; date: string; disabled: boolean; hour: number;
   newChore: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string };
+  doses: MobileDose[]; dosesLocked: boolean; doseAs?: number;
 }) {
   const router = useRouter();
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -33,7 +38,7 @@ export function MobileChores({
   const counted = items.filter((i) => i.own || i.state === "open" || i.byMe);
   const done = counted.filter((i) => i.state !== "open").length;
   const initial = useMemo<Seg>(() => {
-    const has = (s: Seg) => items.some((i) => i.timeOfDay === s);
+    const has = (s: Seg) => items.some((i) => i.timeOfDay === s) || doses.some((d) => d.timeOfDay === s);
     if (lastSeg && has(lastSeg)) return lastSeg;
     const now: Seg = hour < 11 ? "morning" : hour < 17 ? "day" : "evening";
     return has(now) ? now : SEGS.map((s) => s[0]).find(has) ?? now;
@@ -54,6 +59,8 @@ export function MobileChores({
 
   const inSeg = items.filter((i) => i.timeOfDay === seg);
   const shown = inSeg.filter((i) => !hideDone || i.state === "open");
+  const segDoses = doses.filter((d) => d.timeOfDay === seg);
+  const shownDoses = segDoses.filter((d) => !hideDone || !d.given);
   const segName = SEGS.find((s) => s[0] === seg)![1];
 
   return (
@@ -94,7 +101,7 @@ export function MobileChores({
 
         <div className="seg" role="tablist" aria-label="Tageszeit">
           {SEGS.map(([k, label, emoji]) => {
-            const open = items.filter((i) => i.timeOfDay === k && i.state === "open").length;
+            const open = items.filter((i) => i.timeOfDay === k && i.state === "open").length + doses.filter((d) => d.timeOfDay === k && !d.given).length;
             return (
               <button key={k} type="button" role="tab" aria-selected={seg === k} className={seg === k ? "on" : ""} onClick={() => setSeg(k)}>
                 <span aria-hidden>{emoji}</span> {label}{open > 0 && <span className="cnt">{open}</span>}
@@ -104,8 +111,8 @@ export function MobileChores({
         </div>
 
         <div className="mlist">
-          {shown.length === 0 && (
-            <p className="hint mempty">{inSeg.length > 0 ? "Alles erledigt! 🎉" : `Keine Aufgaben für ${segName.toLowerCase()}.`}</p>
+          {shown.length === 0 && shownDoses.length === 0 && (
+            <p className="hint mempty">{inSeg.length + segDoses.length > 0 ? "Alles erledigt! 🎉" : `Keine Aufgaben für ${segName.toLowerCase()}.`}</p>
           )}
           {shown.map((i) => (
             <ChoreCard
@@ -113,6 +120,7 @@ export function MobileChores({
               sub={i.own ? i.sub : `Für alle · ${i.sub}`} asUserId={person.id} href={i.href}
             />
           ))}
+          {shownDoses.map((d) => <DoseButton key={`med${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={d.label} sub={d.sub} given={d.given} disabled={dosesLocked} asUserId={doseAs} />)}
         </div>
       </div>
       {add && (

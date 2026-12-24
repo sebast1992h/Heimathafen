@@ -27,9 +27,9 @@ const one = (q: string, ...a: unknown[]) => sql.prepare(q).get(...a) as Record<s
 const last = () => one("select * from audit_activity order by id desc limit 1");
 const count = () => one("select count(*) n from audit_activity").n as number;
 const balance = (id: number) => one("select coalesce(sum(delta),0) s from point_ledger where user_id = ?", id).s as number;
-/** Alle aufgezeichneten Tabellen; das Schätze-Buch zählt nur als Summe. */
+/** Alle aufgezeichneten Tabellen; das Schätze-Buch zählt nur als Summe, gesendete Meldungen bleiben gesendet. */
 function dump() {
-  const tables = all("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '\\_\\_%' escape '\\' and name not like 'audit%' and name != 'point_ledger' order by name");
+  const tables = all("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '\\_\\_%' escape '\\' and name not like 'audit%' and name not in ('point_ledger','notifications') order by name");
   return JSON.stringify([tables.map((t) => [t.name, all(`select * from "${t.name}" order by 1, 2`)]), all("select user_id, sum(delta) s from point_ledger group by user_id having s != 0")]);
 }
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
@@ -111,6 +111,41 @@ describe("Verlauf", () => {
     const save = (start: string, end: string) => A.saveMorningSettings(fd({ on: "on", start, end }));
     await roundtrip(() => save("06:00", "09:00"));
     await roundtrip(() => save("07:00", "10:00")); // zwei vorhandene Einstellungen ändern
+  });
+
+  it("nimmt Schatzkarten samt Gewinn, Gutschein und Bonus zurück", async () => {
+    const C = await import("@/app/card-actions");
+    await A.saveReward(fd({ title: "Eis", cost: "5", emoji: "🍦" }));
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+    const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
+    await A.saveChore(fd({ title: "Zähne", assigneeId: "1", points: "0", timeOfDay: "morning", repeat: "daily" }));
+    const chore = one("select id from chores order by id desc limit 1").id as number;
+    const reward = one("select id from rewards order by id desc limit 1").id as number;
+    sql.prepare("update chores set starts_on = ? where id = ?").run(yesterday, chore);
+    await roundtrip(() => C.saveCard(fd({ title: "Karte", days: "2", startsOn: yesterday, bonus: "7", rewardId: String(reward), p_1: "on", c_1: String(chore) })));
+    const card = one("select id from treasure_cards").id as number;
+    await roundtrip(() => C.pauseCard(card, true));
+    await roundtrip(() => C.pauseCard(card, false));
+    await A.toggleChore(chore, yesterday);
+    expect(all("select * from card_wins")).toHaveLength(0);
+    const before = balance(1);
+    await roundtrip(() => A.toggleChore(chore, today)); // gewinnt
+    expect(all("select * from card_wins")).toHaveLength(1);
+    expect(balance(1)).toBe(before + 7);
+    const voucher = one("select * from redemptions where status = 'voucher'");
+    expect(voucher.cost).toBe(0);
+    // Haken lösen und neu setzen gibt nichts doppelt
+    await A.toggleChore(chore, today);
+    await A.toggleChore(chore, today);
+    expect(all("select * from card_wins")).toHaveLength(1);
+    expect(balance(1)).toBe(before + 7);
+    await roundtrip(() => C.redeemVoucher(voucher.id as number));
+    await roundtrip(() => A.resolveRedemption(voucher.id as number, false));
+    expect(one("select status from redemptions where id = ?", voucher.id).status).toBe("voucher");
+    await C.redeemVoucher(voucher.id as number);
+    await roundtrip(() => A.resolveRedemption(voucher.id as number, true));
+    expect(balance(1)).toBe(before + 7);
+    await roundtrip(() => C.deleteCard(card));
   });
 
   it("bricht bei späteren Änderungen ab, ohne etwas anzufassen", async () => {

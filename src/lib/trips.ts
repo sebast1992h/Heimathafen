@@ -26,7 +26,7 @@ export function listGear(familyId: number): GearRule[] {
     links.set(l.g, [...(links.get(l.g) ?? []), l.t]);
   return rows.map((r) => ({
     id: r.id, name: r.name, categoryId: r.categoryId, scope: r.scope, groups: r.groups.split(",").filter(isGroup), userIds: parseIds(r.userIds),
-    species: r.species.split(",").filter(Boolean), amount: r.amount, perDay: r.perDay, maxQty: r.maxQty, phase: r.phase, overnight: r.overnight,
+    species: r.species.split(",").filter(Boolean), petIds: parseIds(r.petIds), amount: r.amount, perDay: r.perDay, maxQty: r.maxQty, phase: r.phase, overnight: r.overnight,
     always: r.always, typeIds: links.get(r.id) ?? [], weather: r.weather,
   }));
 }

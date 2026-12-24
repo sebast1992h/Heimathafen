@@ -11,6 +11,7 @@ import { FrameOverlay } from "@/components/FrameOverlay";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { MorningEnd, MorningWatcher, PackItem, TripPackItem } from "@/components/MorningParts";
 import { requireCtx } from "@/lib/auth";
+import { cardStates } from "@/lib/cards";
 import { colorVars } from "@/lib/colors";
 import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { holidaysBetween } from "@/lib/holidays";
@@ -76,6 +77,11 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const familyTrip = tripPart({}).filter(Boolean);
   const w = weather ? weatherInfo(weather.code) : null;
 
+  // Am gemeinsamen Display steht jede Karte in der Spalte ihrer Person, ein angemeldetes Kind sieht nur die eigene
+  const cards = cardStates(ctx.family.id).filter((s) => s.card.startsOn <= today);
+  const cardsOf = (pid: number) => !ctx.isDisplay && !ctx.canEdit && pid !== ctx.user.id ? [] : cards.flatMap((s) => s.tracks
+    .filter((t) => t.userIds.includes(pid) && !t.finished && !t.broken)
+    .map((t) => ({ id: s.card.id, text: `${s.card.emoji ?? "🗺️"} ${s.card.title}: noch ${s.card.days - t.streak} ${s.card.days - t.streak === 1 ? "Tag" : "Tage"}${s.paused ? " (pausiert)" : ""}` })));
   const familyEvents = events.filter((e) => e.personIds.length === 0 && !e.petId);
   const familyChores = morning.filter((c) => c.assigneeId == null);
 
@@ -126,6 +132,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
               {(off ? [] : les).map((l) => <div className="mles" key={l.id}><span>{l.emoji}</span><b>{l.subject}</b><small>{l.startTime}{l.room ? ` · ${l.room}` : ""}</small></div>)}
               {pack.length > 0 && <div className="msect">🎒 Schultasche</div>}
               {pack.map((it) => <PackItem key={it} personId={p.id} date={today} item={it} done={packed.has(it)} disabled={false} />)}
+              {cardsOf(p.id).map((c) => <div className="mles" key={`card${c.id}`}><b>{c.text}</b></div>)}
               {tripPart({ userId: p.id })}
               {mine.length + todo.length + (off ? 0 : les.length) === 0 && !off && !tripRows.some((r) => r.who.userIds.includes(p.id)) && <p className="hint">Heute nichts Besonderes</p>}
             </section>

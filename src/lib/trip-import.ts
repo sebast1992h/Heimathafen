@@ -62,11 +62,11 @@ export function suggestPerson(old: OldRef, people: { id: number; name: string; a
   return hits.length === 1 ? hits[0].id : null;
 }
 
-/** Zuordnung alt → neu. Reisearten und Kategorien: 0 = neu anlegen. Personen: 0 = nicht übernehmen. */
+/** Zuordnung alt → neu. Reisearten und Kategorien: 0 = neu anlegen. Personen: 0 = nicht übernehmen, negativ = Tier. */
 export type Mapping = { types: Record<number, number>; cats: Record<number, number>; persons: Record<number, number> };
 export type ExistingGear = { id: number; name: string; sourceKey: string | null };
 export type ImportPlan = {
-  insert: (OldItem & { userIds: number[] })[];
+  insert: (OldItem & { scope: "each" | "once" | "pet"; userIds: number[]; petIds: number[]; sourceKey: string })[];
   remove: number[]; // vorhandene Einträge, die ersetzt werden
   already: number; // schon früher importiert
   kept: number; // gleicher Name, vorhandener bleibt
@@ -79,13 +79,19 @@ export function planImport(data: OldData, map: Pick<Mapping, "persons">, existin
   const plan: ImportPlan = { insert: [], remove: [], already: 0, kept: 0, noPerson: 0 };
   const remove = new Set<number>();
   for (const it of data.items) {
-    if (keys.has(`sfc:${it.id}`)) { plan.already++; continue; }
-    const userIds = [...new Set(it.personIds.map((p) => map.persons[p] ?? 0).filter((id) => id > 0))];
-    if (it.personIds.length && !userIds.length) { plan.noPerson++; continue; }
+    const to = [...new Set(it.personIds.map((p) => map.persons[p] ?? 0))];
+    const userIds = to.filter((id) => id > 0), petIds = to.filter((id) => id < 0).map((id) => -id);
+    if (it.personIds.length && !userIds.length && !petIds.length) { plan.noPerson++; continue; }
+    // Personen und Tiere brauchen je eine eigene Vorlage
+    const parts: { scope: "each" | "once" | "pet"; userIds: number[]; petIds: number[]; sourceKey: string }[] = [];
+    if (userIds.length || !it.personIds.length) parts.push({ scope: it.personIds.length ? "each" : "once", userIds, petIds: [], sourceKey: `sfc:${it.id}` });
+    if (petIds.length) parts.push({ scope: "pet", userIds: [], petIds, sourceKey: `sfc:${it.id}:tier` });
+    const fresh = parts.filter((p) => !keys.has(p.sourceKey));
+    if (!fresh.length) { plan.already++; continue; }
     const same = others.filter((e) => normName(e.name) === normName(it.name));
     if (same.length && !replace) { plan.kept++; continue; }
     for (const e of same) remove.add(e.id);
-    plan.insert.push({ ...it, userIds });
+    for (const p of fresh) plan.insert.push({ ...it, ...p });
   }
   plan.remove = [...remove];
   return plan;

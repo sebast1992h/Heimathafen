@@ -25,7 +25,7 @@ export function EventSearch() {
     <>
       <button type="button" className="pill round" onClick={() => setOpen(true)} aria-label="Termine suchen">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-      </button>
+      <span className="only-mobile">&nbsp;Suchen</span></button>
       {open && (
         <ModalShell title="Termine suchen" onClose={() => setOpen(false)}>
           <input className="searchbox" autoFocus value={q} onChange={(e) => run(e.target.value)} placeholder="Titel, Ort oder Person …" aria-label="Suchbegriff" autoComplete="off" />

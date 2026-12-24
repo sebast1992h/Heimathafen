@@ -30,7 +30,7 @@ export function AddItem({ listId }: { listId: number }) {
     >
       <input ref={ref} name="text" placeholder="Was fehlt?" autoComplete="off" required maxLength={80} aria-label="Eintrag" />
       <input name="spec" placeholder="Menge" autoComplete="off" maxLength={40} aria-label="Menge" className="qty" />
-      <button className="btn primary" disabled={pending}>Hinzufügen</button>
+      <button className="btn primary addbtn" disabled={pending} aria-label="Hinzufügen"><span className="lg">Hinzufügen</span><span className="sm" aria-hidden>+</span></button>
       {err && <span className="form-error" role="alert">{err}</span>}
     </form>
   );

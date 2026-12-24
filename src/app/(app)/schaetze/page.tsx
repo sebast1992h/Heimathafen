@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { redemptions, rewards } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
+import { CardSection } from "@/components/CardSection";
 import { RedeemForm, RewardForm } from "@/components/Forms";
 import { ModalButton } from "@/components/Modal";
 import { resolveRedemption } from "@/app/actions";
@@ -44,7 +45,7 @@ export default async function SchaetzePage({ searchParams }: { searchParams: Pro
               return (
                 <div className="row-item" key={r.id}>
                   <span>{rw?.emoji} {rw?.title}</span>
-                  <small className="hint">für {name(r.userId)}, {r.cost} Punkte (hat {bal[r.userId] ?? 0})</small>
+                  <small className="hint">für {name(r.userId)}, {r.cost === 0 ? "Gutschein von einer Schatzkarte" : `${r.cost} Punkte (hat ${bal[r.userId] ?? 0})`}</small>
                   {ctx.canEdit ? (
                     <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
                       <ActionButton action={resolveRedemption.bind(null, r.id, true)} className="btn primary small" keepOpen>Bestätigen</ActionButton>
@@ -59,6 +60,8 @@ export default async function SchaetzePage({ searchParams }: { searchParams: Pro
           </div>
         </>
       )}
+
+      <CardSection ctx={ctx} />
 
       <h2 className="h3">Schätze</h2>
       {list.length === 0 ? (

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { assignBacklog, reorderBacklog, returnToBacklog, saveBacklogItem } from "@/app/actions";
 import { Avatar } from "./Avatar";
+import { Fold } from "./Compact";
 import { BacklogForm } from "./Forms";
 import { useExpeditions } from "./PetsContext";
 import { ModalButton, ModalShell } from "./Modal";
@@ -105,6 +106,9 @@ export function BacklogView({ items, people, load, today, initialExp = null }: {
     setDrag({ x: e.clientX, y: e.clientY, label });
   };
 
+  const [week, setWeek] = useState(false); // Handy: Wochenleiste nur auf Wunsch (und beim Ziehen)
+  const active = (who !== null ? 1 : 0) + (exp !== null ? 1 : 0) + (sort !== "manual" ? 1 : 0);
+
   const quickAdd = (fd: FormData, form: HTMLFormElement) => {
     const title = String(fd.get("title") ?? "").trim();
     if (!title) return;
@@ -136,24 +140,10 @@ export function BacklogView({ items, people, load, today, initialExp = null }: {
         </div>
       )}
 
-      <div className="bl-week" aria-label="Die nächsten Tage: Aufgaben hierher ziehen">
-        <button type="button" className="pill round" disabled={wk <= 0} onClick={() => setWk(wk - 1)} aria-label="Vorherige Tage">‹</button>
-        {Array.from({ length: 7 }, (_, i) => {
-          const d = addDays(today, wk * 7 + i);
-          const ok = d >= today && !!load[d];
-          const sum = Object.values(load[d] ?? {}).reduce((a, b) => a + b, 0);
-          return (
-            <div key={d} className={`bl-day${d === today ? " today" : ""}${ok ? "" : " past"}${hover.day === d ? " hot" : ""}`} {...(ok ? { "data-day": d } : {})}>
-              <b>{dowLabel(d)}</b><span>{fmtDM(d)}</span>
-              <small>{ok && sum > 0 ? `⏱ ${fmtMinutes(sum)}` : "\u00a0"}</small>
-            </div>
-          );
-        })}
-        <button type="button" className="pill round" disabled={wk >= 7} onClick={() => setWk(wk + 1)} aria-label="Nächste Tage">›</button>
-      </div>
-
+      <button type="button" className="pill round fold-btn" aria-expanded={week} onClick={() => setWeek(!week)}>Woche {week ? "▴" : "▾"}</button>
+      <Fold label="Filter" count={active} className="bl-filters">
       {expeds.length > 0 && (
-        <div className="bl-filter" aria-label="Expedition">
+        <div className="bl-filter bl-exp" aria-label="Expedition">
           <button type="button" className={`pill${exp === null ? " on" : ""}`} onClick={() => setExp(null)}>Alle Expeditionen</button>
           {expeds.map((x) => <button type="button" key={x.id} className={`pill${exp === x.id ? " on" : ""}`} onClick={() => setExp(exp === x.id ? null : x.id)}>{x.emoji} {x.title}</button>)}
           <button type="button" className={`pill${exp === "none" ? " on" : ""}`} onClick={() => setExp(exp === "none" ? null : "none")}>Ohne Expedition</button>
@@ -171,6 +161,23 @@ export function BacklogView({ items, people, load, today, initialExp = null }: {
           {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
+      </Fold>
+      <div className={`bl-week${week ? " open" : ""}${drag ? " dragging" : ""}`} aria-label="Die nächsten Tage: Aufgaben hierher ziehen">
+        <button type="button" className="pill round" disabled={wk <= 0} onClick={() => setWk(wk - 1)} aria-label="Vorherige Tage">‹</button>
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = addDays(today, wk * 7 + i);
+          const ok = d >= today && !!load[d];
+          const sum = Object.values(load[d] ?? {}).reduce((a, b) => a + b, 0);
+          return (
+            <div key={d} className={`bl-day${d === today ? " today" : ""}${ok ? "" : " past"}${hover.day === d ? " hot" : ""}`} {...(ok ? { "data-day": d } : {})}>
+              <b>{dowLabel(d)}</b><span>{fmtDM(d)}</span>
+              <small>{ok && sum > 0 ? `⏱ ${fmtMinutes(sum)}` : "\u00a0"}</small>
+            </div>
+          );
+        })}
+        <button type="button" className="pill round" disabled={wk >= 7} onClick={() => setWk(wk + 1)} aria-label="Nächste Tage">›</button>
+      </div>
+
       <p className="hint bl-sum">
         {visible.length} {visible.length === 1 ? "Aufgabe" : "Aufgaben"}{total(visible) > 0 && ` · ⏱ ${fmtMinutes(total(visible))}`}
       </p>

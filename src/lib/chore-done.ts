@@ -3,6 +3,7 @@ import { choreCompletions, petLogs, pointLedger, type Chore } from "@/db/schema"
 import type { Ctx } from "./auth";
 import { isKind } from "./pet-core";
 import { notify } from "./push";
+import { cardNote, settleCards } from "./cards";
 
 /** Was zum Eintragen gebraucht wird; die Schnittstelle hat keine angemeldete Person. */
 type Actor = Pick<Ctx, "people" | "canEdit" | "isDisplay"> & { family: { id: number }; user: { id: number } | null };
@@ -14,7 +15,7 @@ export async function tellParents(ctx: Pick<Actor, "family" | "people">, key: st
 }
 
 /** Aufgabe als erledigt eintragen: Freigabe oder Punkte, Tier-Protokoll, Meldung an die Eltern. Ob der Tag erlaubt ist, prüft der Aufrufer. */
-export async function finishChore(ctx: Actor, chore: Chore, date: string, who: { doneBy: number | null; pointsUserId: number | null }) {
+export async function finishChore(ctx: Actor, chore: Chore, date: string, who: { doneBy: number | null; pointsUserId: number | null }): Promise<{ note?: string; win?: string }> {
   // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
   const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
   const created = getDb().transaction((tx) => {
@@ -31,4 +32,7 @@ export async function finishChore(ctx: Actor, chore: Chore, date: string, who: {
     const name = ctx.people.find((p) => p.id === (created.pointsUserId ?? created.doneBy))?.name ?? "Jemand";
     await tellParents(ctx, `approval:${created.id}`, "Freigabe wartet", `${name}: ${`${chore.emoji ?? ""} ${chore.title}`.trim()}${chore.points ? ` (+${chore.points})` : ""}`, "/aufgaben");
   }
+  const win = (await settleCards(ctx.family.id))[0]?.card;
+  if (win) return { win: `${win.emoji ?? ""} ${win.title}`.trim() };
+  return { note: cardNote(ctx.family.id, chore.id, who.pointsUserId ?? who.doneBy) };
 }

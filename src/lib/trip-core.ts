@@ -60,7 +60,7 @@ export function qtyFor(g: { amount: number; perDay: boolean; maxQty: number | nu
 
 // ---- Packliste erzeugen ----
 export type GearRule = {
-  id: number; name: string; categoryId: number | null; scope: Scope; groups: Group[]; userIds: number[]; species: string[];
+  id: number; name: string; categoryId: number | null; scope: Scope; groups: Group[]; userIds: number[]; species: string[]; petIds?: number[];
   amount: number; perDay: boolean; maxQty: number | null; phase: Phase; overnight: boolean; always: boolean; typeIds: number[]; weather: WeatherKey | null;
 };
 export type PersonIn = { id: number; group: Group };
@@ -94,7 +94,7 @@ export function generate(gear: GearRule[], t: TripInput, weather: WeatherKey | n
     if (g.weather !== weather || !gearFits(g, t)) continue;
     const limited = g.groups.length > 0 || g.userIds.length > 0;
     const forPerson = (p: PersonIn) => !limited || g.groups.includes(p.group) || g.userIds.includes(p.id);
-    const forPet = (p: PetIn) => !g.species.length || g.species.includes(p.species);
+    const forPet = (p: PetIn) => g.petIds?.length ? g.petIds.includes(p.id) : !g.species.length || g.species.includes(p.species);
     if (g.scope === "each") for (const p of t.people) { if (forPerson(p)) add(g, g.name, p.id, null); }
     else if (g.scope === "once") { if (!limited || t.people.some(forPerson)) add(g, g.name, null, null); }
     else if (g.scope === "pet") for (const p of t.pets) { if (forPet(p)) add(g, g.name, null, p.id); }
@@ -226,9 +226,11 @@ export function amountText(g: { amount: number; perDay: boolean; maxQty: number 
 }
 
 /** Für wen gilt der Eintrag? "alle Personen", "alle außer Baby", "einmal für alle, wenn Baby oder Kleinkind mitkommt" */
-export function audienceText(g: Pick<GearRule, "scope" | "groups" | "userIds" | "species">, nameOf: (id: number) => string | undefined, speciesLabel: (k: string) => string): string {
+export function audienceText(g: Pick<GearRule, "scope" | "groups" | "userIds" | "species" | "petIds">, nameOf: (id: number) => string | undefined, speciesLabel: (k: string) => string, petName: (id: number) => string | undefined = () => undefined): string {
   if (g.scope === "pet" || g.scope === "pet_home") {
-    const s = g.species.map(speciesLabel).join(", ");
+    const s = g.petIds?.length
+      ? g.petIds.map(petName).filter((n): n is string => !!n).join(", ") || "niemand (Tier nicht mehr da)"
+      : g.species.map(speciesLabel).join(", ");
     return g.scope === "pet" ? s || "jedes Haustier" : `${s || "Haustier"} bleibt zu Hause`;
   }
   const labels = GROUPS.filter((x) => g.groups.includes(x.key)).map((x) => x.label);

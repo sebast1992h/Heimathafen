@@ -1,3 +1,4 @@
+import { More } from "@/components/Compact";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
@@ -34,10 +35,12 @@ export default async function ExpeditionPage({ params }: { params: Promise<{ id:
     <div className="pscroll">
       <div className="toolbar">
         <Link className="pill round" href="/aufgaben/expeditionen" aria-label={`Zurück zu den ${EXP.many}`}>‹</Link>
-        <span className="pill on">{x.emoji ?? EXP.emoji} {x.title}</span>
+        <span className="pill on titlepill">{x.emoji ?? EXP.emoji} {x.title}</span>
         <div className="grow" />
+        <More>
         <Link className="btn" href={`/aufgaben/backlog?e=${x.id}`}>Im Backlog planen</Link>
         <ModalButton label="Bearbeiten" title={`${EXP.one} bearbeiten`} className="btn"><ExpeditionForm exp={x} /></ModalButton>
+        </More>
       </div>
       {!x.active && <p className="bridge">Diese {EXP.one} ist archiviert.</p>}
       <div className="expsum" style={{ "--strong": colorVars(x.colorKey)["--strong" as never] } as React.CSSProperties}>

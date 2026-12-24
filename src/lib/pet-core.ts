@@ -171,3 +171,9 @@ export function ageText(birthday: string | null, today: string): string | null {
   const w = Math.floor(daysUntil(today, birthday) / 7);
   return `${Math.max(w, 0)} ${w === 1 ? "Woche" : "Wochen"}`;
 }
+
+/** Abschnitt der Aufgaben-Ansicht, in den eine Uhrzeit gehört. */
+export const slotOfTime = (time: string): "morning" | "day" | "evening" => {
+  const h = Number(time.slice(0, 2));
+  return h < 11 ? "morning" : h < 17 ? "day" : "evening";
+};

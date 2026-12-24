@@ -18,6 +18,10 @@
 - [Expeditionen (größere Vorhaben im Backlog)](#expeditionen-größere-vorhaben-im-backlog)
 - [Ansicht, Feiertage, Suche, Stundenplan, Listen](#ansicht-feiertage-suche-stundenplan-listen)
 
+## Am Handy
+
+Auf dem Handy bleibt oben nur eine Zeile. Der runde Knopf mit ▾ wählt, wen du siehst. Seltene Aktionen wie Expeditionen, Backlog, Freigaben, Suche oder „Woche kopieren“ stehen unter **⋯**. Filter im Backlog und im Verlauf öffnest du über **Filter**, die Wochenleiste über **Woche**. Die Uhr zeigt das Handy selbst, deshalb fehlt sie hier. Der Plus-Knopf verschwindet beim Runterscrollen und kommt beim Hochscrollen wieder.
+
 ## Schulferien und freie Tage
 
 Unter Verwaltung → Ansicht und Feiertage wählst du das Bundesland und schaltest „Schulferien anzeigen“ ein oder aus (ohne schulpflichtige Kinder einfach aus).
@@ -79,7 +83,7 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 - **Profil:** Name, Tierart, Rasse, Foto, Farbe, Geburtstag und „Zuhause seit“ (beides erscheint als jährlicher Eintrag im Kalender), Chip, Versicherung, Tierarzt, Futter, Notizen und Hinweise für den Tiersitter. Archivieren statt Löschen bewahrt alles auf und schaltet die Aufgaben ab. **Regenbogenbrücke:** Beim Abschied „🌈 Regenbogenbrücke“ wählen (mit Datum). Das Profil bleibt mit Fotos und Verlauf als Erinnerung in einem eigenen Bereich auf der Tiere-Seite, Aufgaben, Medikamente und Erinnerungen enden. „Wieder aktivieren“ nimmt es zurück.
 - **Pflege-Routinen:** „Aufgaben aus Vorlage“ legt je nach Tierart die üblichen Aufgaben an (Hund: Gassi, Füttern, Fell; Katze: Füttern, Katzenklo, Spielen; Kleintiere, Vögel, Fische, Pferde ebenso). Person fest oder **wöchentlich abwechselnd**, mit Punkten und optionaler Freigabe wie jede Aufgabe. Normale Aufgaben können auch einem Tier und einer Pflegeart zugeordnet werden (Aufgabenformular).
 - **„Schon gefüttert?“:** Ein Tipp trägt Pflege mit Uhrzeit und Person ein und erledigt die passende offene Aufgabe gleich mit. Wurde dasselbe in den letzten 4 Stunden schon eingetragen, wird nachgefragt. Umgekehrt trägt das Abhaken einer Tieraufgabe automatisch ins Protokoll ein. Die Tageskarte und der Verlauf der letzten 7 Tage stehen beim Tier.
-- **Medikamente:** Dosis, Uhrzeiten, Zeitraum, optional ein Vorrat, der bei jeder Gabe heruntergezählt wird. Abhaken auf der Tierkarte und in der Morgenansicht.
+- **Medikamente:** Dosis, Uhrzeiten, Zeitraum, optional ein Vorrat, der bei jeder Gabe heruntergezählt wird. Abhaken auf der Tierkarte, in der Morgenansicht und unter **Aufgaben**: Am großen Bildschirm hat jedes Tier mit Gaben dort eine eigene Spalte, am Handy stehen sie unter der Liste der gewählten Person. Abhaken geht nur für den heutigen Tag. Punkte gibt es dafür nicht.
 - **Gesundheit (nur Eltern):** Impfung, Entwurmung, Zeckenschutz und eigene Einträge mit Abstand in Tagen. „Erledigt“ setzt die nächste Fälligkeit. Dazu Gewichtsverlauf, Kosten (Jahressumme) und Dokumente (Impfpass als PDF oder Foto, nur für entsperrte Eltern abrufbar und nie zwischengespeichert).
 - **Erinnerungen:** Die Eltern bekommen in der Glocke (und per Push) eine Meldung 14 Tage, 3 Tage vor und am Tag der Fälligkeit, wenn eine Medikamentengabe nach der Uhrzeit offen ist, und wenn das Futter nur noch 5 Tage reicht.
 - **Einkauf:** „Futter fast leer“ setzt das Futter auf die Einkaufsliste (die mit Bring! verbundene, sonst „Einkauf“) ohne Doppelte. „Neue Packung angebrochen“ startet den Vorrat neu.
@@ -155,6 +159,8 @@ Danach, spätestens nach 14 Tagen, liegt die Liste im Archiv. „Als Kopie neu s
 2. In Heimathafen: Listen → Vorlagen → „Importieren“. Personen, Urlaubsarten und Kategorien zuordnen, Vorschau prüfen, übernehmen.
    Ein zweiter Import derselben Datei legt nichts doppelt an.
 3. Laufende Checklisten werden nicht übernommen, die packst du im alten Tool zu Ende.
+
+   Bei der Zuordnung kannst du für eine alte „Person“ auch ein angelegtes Haustier wählen. Ihre Einträge gelten dann nur für dieses Tier. Lege die Tiere vorher an.
 4. Vor dem Abschalten die alte Datenbank sichern: `docker compose exec db pg_dump -U checklist checklist > checkliste.sql`
 
 ## Essensplan, Rezepte und Mealie
@@ -279,3 +285,15 @@ Unter **Verwaltung → Verlauf** sehen Eltern, wer wann was geändert hat, und n
 Nicht zurücknehmen lassen sich Google-Termine, Listen mit Bring!, Verbindungen und Zugangsschlüssel, Sicherungen sowie Passwörter und PINs. Ein zurückgeholtes Profil, das neu angelegt wurde, braucht ein neues Passwort. Gesendete Benachrichtigungen bleiben gesendet.
 
 Der Verlauf bleibt 90 Tage (einstellbar: 30 Tage oder 1 Jahr) und steckt auch in den Sicherungen. Leeren darf ihn nur der Admin. Er beginnt mit dem Update, frühere Änderungen fehlen.
+
+## Schatzkarten
+
+Eine Schatzkarte ist ein Ziel über mehrere Tage am Stück, zum Beispiel 10 Tage lang morgens und abends Zähne putzen. Angelegt wird sie auf der Seite **Schätze** mit **+ Schatzkarte**.
+
+- Du wählst Name, Anzahl Tage, wer mitmacht, welche Aufgaben je Person zählen und die Belohnung: ein Gratis-Schatz, Bonuspunkte oder beides. Drei Vorlagen füllen das Formular vor.
+- Nur wiederkehrende Aufgaben zählen. Lege sie vorher unter **Aufgaben** an.
+- Ein Tag zählt, wenn alle fälligen Aufgaben erledigt und freigegeben sind. Ein verpasster Tag setzt die Karte auf null. Tage ohne fällige Aufgabe schaden nicht.
+- **Pausieren** hilft bei Krankheit oder Urlaub. Verpasste Tage schaden dann nicht, Erledigtes zählt weiter. Auch der Tag, an dem du fortsetzt, ist noch geschützt.
+- Im **Team** füllt sich ein Feld erst, wenn alle ihre Aufgaben geschafft haben. Den Gratis-Schatz gibt es einmal, die Bonuspunkte für jeden.
+- Der Gratis-Schatz erscheint als Gutschein. Er bleibt, auch wenn später ein Haken entfernt oder die Karte gelöscht wird.
+- Eltern sehen alle Karten, Kinder nur ihre eigenen. Am gesperrten Wanddisplay erscheinen die Karten, sobald man oben auf ein Bild tippt. Die Morgenansicht zeigt jede Karte in der Spalte ihrer Person.
