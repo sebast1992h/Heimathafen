@@ -897,3 +897,11 @@ a.btn { text-decoration: none; }
   .top .iconbtn { width: 2.5rem; height: 2.5rem; }
   .top .birthdays-mobile { max-width: 3.4rem; }
 }
+
+/* Medikamentengaben in der Aufgaben-Ansicht: in schmalen Spalten umbrechen */
+.cols .dose, .mchores .dose { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: .6rem; }
+.cols .dose span, .mchores .dose span { grid-row: span 2; align-self: center; }
+.cols .dose b, .mchores .dose b { overflow-wrap: break-word; }
+.cols .dose small, .mchores .dose small { margin-left: 0; }
+.mchores .dose { min-height: 5.2rem; border-radius: 2rem; flex: none; }
+.dose:disabled { cursor: default; }

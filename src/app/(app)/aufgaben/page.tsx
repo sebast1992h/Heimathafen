@@ -15,8 +15,9 @@ import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
 import { balances } from "@/lib/queries";
 import { choreActiveOn, repeatLabel } from "@/lib/rules";
 import { dayLoad, fmtMinutes } from "@/lib/backlog";
-import { applyAssignees } from "@/lib/pet-core";
-import { getAbsences, listPets } from "@/lib/pets";
+import { applyAssignees, slotOfTime } from "@/lib/pet-core";
+import { dosesOn, getAbsences, listPets } from "@/lib/pets";
+import { DoseButton } from "@/components/PetParts";
 
 const SECTIONS = [
   { key: "morning", label: "☀️ Morgens" },
@@ -65,6 +66,16 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         }))
     : [];
 
+  // Medikamentengaben der Tiere: keine Aufgaben, aber derselbe Abhak-Knopf wie bei den Tieren
+  const doses = dosesOn(pets.filter((p) => p.active).map((p) => p.id), date);
+  const dosePets = pets.filter((p) => doses.some((d) => d.petId === p.id));
+  const doseSub = (d: (typeof doses)[number]) => (d.given ? `Gegeben${d.byUserId ? ` · ${nameOf(d.byUserId) ?? ""}` : ""}` : `${d.time} Uhr`);
+  const doseName = (d: (typeof doses)[number]) => `${d.name}${d.dose ? ` · ${d.dose}` : ""}`;
+  const mobileDoses = doses.map((d) => ({
+    medId: d.medId, time: d.time, timeOfDay: slotOfTime(d.time), given: d.given, sub: doseSub(d),
+    label: `${pets.find((p) => p.id === d.petId)?.name}: ${doseName(d)}`,
+  }));
+
   const load = dayLoad(list, date);
   const backlogCount = ctx.canEdit ? all.filter((c) => c.active && c.backlog).length : 0;
 
@@ -111,9 +122,10 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           newChore={{ mode: ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied", today, people: ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })) }}
           balance={bal[mp.id] ?? 0} minutes={load[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
           hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
+          doses={mobileDoses} dosesLocked={date !== today} doseAs={ctx.filterId ?? undefined}
         />
       )}
-      {list.length === 0 ? (
+      {list.length === 0 && doses.length === 0 ? (
         <p className="empty desk">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
       ) : (
         <div className="cols desk">
@@ -150,6 +162,28 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                   );
                 })}
                 {mine.length === 0 && <p className="hint">Keine Aufgaben</p>}
+              </section>
+            );
+          })}
+          {dosePets.map((pet) => {
+            const mine = doses.filter((d) => d.petId === pet.id);
+            return (
+              <section className="col" key={`pet${pet.id}`} style={colorVars(pet.colorKey)} data-pet-col={pet.name}>
+                <div className="colhead">
+                  <Avatar p={{ name: pet.name, colorKey: pet.colorKey, emoji: pet.emoji, photoName: pet.photoName }} size="md" />
+                  <span>{pet.name}</span>
+                  <small>{mine.filter((d) => d.given).length}/{mine.length}</small>
+                </div>
+                {SECTIONS.map((s) => {
+                  const items = mine.filter((d) => slotOfTime(d.time) === s.key);
+                  if (!items.length) return null;
+                  return (
+                    <div key={s.key} style={{ display: "grid", gap: ".5rem" }}>
+                      <div className="sect">{s.label}</div>
+                      {items.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={doseName(d)} sub={doseSub(d)} given={d.given} disabled={date !== today} asUserId={ctx.filterId ?? undefined} />)}
+                    </div>
+                  );
+                })}
               </section>
             );
           })}

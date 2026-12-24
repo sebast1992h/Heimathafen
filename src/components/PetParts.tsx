@@ -47,11 +47,11 @@ export function PetQuick({ petId, items, asUserId }: { petId: number; items: Qui
   );
 }
 
-export function DoseButton({ medId, slot, label, sub, given, asUserId }: { medId: number; slot: string; label: string; sub: string; given: boolean; asUserId?: number }) {
+export function DoseButton({ medId, slot, label, sub, given, asUserId, disabled }: { medId: number; slot: string; label: string; sub: string; given: boolean; asUserId?: number; disabled?: boolean }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   return (
-    <button type="button" className={`dose${given ? " done" : ""}`} disabled={pending} aria-pressed={given} data-med={medId} data-slot={slot}
+    <button type="button" className={`dose${given ? " done" : ""}`} disabled={pending || disabled} aria-pressed={given} data-med={medId} data-slot={slot}
       onClick={() => start(async () => { const r = await toggleDose(medId, slot, asUserId); setErr("error" in r ? r.error : ""); })}>
       <span>💊</span><b>{label}</b><small>{err || sub}</small>
     </button>
