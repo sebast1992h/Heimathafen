@@ -1,3 +1,4 @@
+import { getAiSettings } from "@/lib/ai";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HeaderWeather } from "@/components/HeaderWeather";
@@ -59,7 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <main className="page">
         {children}
-        <Fab mode={mode} people={people} today={now.date} />
+        <Fab mode={mode} people={people} today={now.date} capture={!ctx.isDisplay && getAiSettings().on} />
       </main>
       <AutoRefresh />
       {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
