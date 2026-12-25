@@ -300,3 +300,31 @@ Eine Schatzkarte ist ein Ziel über mehrere Tage am Stück, zum Beispiel 10 Tage
 - Im **Team** füllt sich ein Feld erst, wenn alle ihre Aufgaben geschafft haben. Den Gratis-Schatz gibt es einmal, die Bonuspunkte für jeden.
 - Der Gratis-Schatz erscheint als Gutschein. Er bleibt, auch wenn später ein Haken entfernt oder die Karte gelöscht wird.
 - Eltern sehen alle Karten, Kinder nur ihre eigenen. Am gesperrten Wanddisplay erscheinen die Karten, sobald man oben auf ein Bild tippt. Die Morgenansicht zeigt jede Karte in der Spalte ihrer Person.
+
+## Aus Foto oder Text erfassen (KI, freiwillig)
+
+Ein Foto, ein PDF oder ein Satz wird zu Vorschlägen. Du prüfst sie und übernimmst nur, was stimmt. Die Funktion ist ausgeschaltet, bis ein Elternteil sie einrichtet.
+
+**Einrichten** (Verwaltung → KI → Einrichten):
+
+1. Beim Anbieter ein API-Konto anlegen, Guthaben hinterlegen und einen API-Schlüssel erzeugen. Ein Abo der Chat-App (z. B. Claude Pro) zählt dafür nicht.
+2. Anbieter wählen: **Mistral** (Verarbeitung in der EU wählbar; im Mistral-Konto das Training mit deinen Daten abschalten) oder **Claude**.
+3. Schlüssel eintragen, Monatslimit prüfen (voreingestellt 5 USD), speichern und „Verbindung testen“.
+
+**Benutzen:** Plus-Knopf → „Aus Foto oder Text“ (nur Eltern am eigenen Gerät, nicht am Wanddisplay).
+
+| Auswahl | Eingabe | Ergebnis |
+| --- | --- | --- |
+| Termine, Aufgaben, Einkauf | Foto, PDF, Satz oder ganzer Brief | Termine (Heimathafen oder Google), einmalige Aufgaben, Einkaufsliste |
+| Stundenplan | Foto oder PDF, dazu das Schulkind | Unterrichtsstunden |
+| Rezept | Foto, PDF oder Text | Rezept mit Zutaten für den Essensplan |
+
+- Fotos kannst du vor dem Senden zuschneiden. Schneide fremde Namen und Adressen ab. Ein PDF wird vollständig gesendet.
+- Vorschläge, die es schon gibt, sind abgewählt. Unsichere sind mit „bitte prüfen“ markiert.
+- Unter „Termine speichern in“ wählst du Heimathafen oder einen Google-Kalender. Vorbelegt ist dein übliches Ziel.
+- Übernommenes steht im Verlauf und lässt sich zurücknehmen. Ausnahme: Google-Termine löschst du in Google oder im Kalender.
+- Dateien bis 5 MB.
+
+**Was das Haus verlässt:** die Datei bzw. der Ausschnitt oder dein Text, das heutige Datum und bei Briefen die Vornamen der Familie. Sonst nichts. Heimathafen speichert Foto und PDF nicht. Der API-Schlüssel liegt verschlüsselt in der Datenbank.
+
+**Kosten:** Die Anzeige unter Verwaltung → KI ist eine Schätzung; maßgeblich ist die Rechnung des Anbieters.

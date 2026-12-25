@@ -4,6 +4,8 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+- Neu: „Aus Foto oder Text erfassen“. Elternbriefe (Foto, PDF, Text) werden zu Vorschlägen für Termine, Aufgaben und Einkauf; außerdem Stundenplan und Rezepte aus einem Foto. Freiwillig, ausgeschaltet bis zur Einrichtung unter Verwaltung → KI, mit Mistral oder Claude und eigenem API-Schlüssel. Termine lassen sich in Heimathafen oder in einen Google-Kalender speichern.
+
 ## 0.9.1 – 25.12.2026
 
 - Packliste und Stundenplan: Einträge mit langen Namen überlappen sich in vollen Spalten nicht mehr.
