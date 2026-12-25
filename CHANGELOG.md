@@ -4,6 +4,10 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.9.1 – 25.12.2026
+
+- Packliste und Stundenplan: Einträge mit langen Namen überlappen sich in vollen Spalten nicht mehr.
+- Packliste: breitere Spalten in den Ansichten „Kategorien“ und „Gepäck“.
 - iPhone, iPad und Mac: Symbole werden in Safari wieder angezeigt (Apple-Emojis statt der mitgelieferten Schrift).
 
 ## 0.9.0 – 24.12.2026

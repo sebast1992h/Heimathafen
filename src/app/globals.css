@@ -652,6 +652,7 @@ a.btn { text-decoration: none; }
 .twho { display: none; }
 .cols.trip { grid-auto-columns: minmax(12.5rem, 1fr); gap: .7rem; padding-bottom: 1.2rem; }
 .cols.trip .col { padding: .8rem .7rem 5rem; gap: .35rem; border-radius: 1.3rem; }
+.cols.trip.cat, .cols.trip.bag { grid-auto-columns: minmax(16rem, 1fr); } /* Griff, Haken und Kürzel brauchen Platz neben dem Namen */
 .cols.trip .col.hot { outline: 3px dashed var(--blue); outline-offset: -3px; }
 .cols.trip .colhead { font-size: 1.15rem; flex-wrap: nowrap; }
 .cols.trip .colhead small { margin-left: auto; }
@@ -798,6 +799,7 @@ a.btn { text-decoration: none; }
 /* ---------- Nichts wird breiter als sein Platz ---------- */
 .col > div:not(.colhead), .mcol > div, .list, .items, .tsec { grid-template-columns: minmax(0, 1fr); }
 .col > *, .mcol > *, .list > *, .items > * { min-width: 0; }
+.col > * { flex-shrink: 0; } /* volle Spalten scrollen, statt die Zeilen auf die Mindesthöhe zu quetschen */
 .card .ct b, .card .ct small, .item .itxt, .bl-t, .row-item > span { overflow-wrap: break-word; hyphens: auto; }
 .card .ct { grid-template-columns: minmax(0, 1fr); }
 /* In Spalten sind die Karten kompakter, damit der Text Platz hat */
