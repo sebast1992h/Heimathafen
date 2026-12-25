@@ -4,7 +4,8 @@
   --bg: #fff; --side: #f1f2f5; --line: #e6e8ee; --ink: #2b2d42; --muted: #7d8296;
   --blue: #3b7bf2; --pill: #c9d3f5; --pillink: #3a4fa8; --today: #f26b3a; --coin: #f5a623;
   --hh: 3.6rem; --tint: #e4e6ec; --strong: #a9aebb; --ink2: #454a5a;
-  --font: "Nunito", "Noto Color Emoji", system-ui, sans-serif;
+  /* Apple-Schrift vor Noto: Safari kann das Farbformat von Noto (COLRv1) nicht darstellen. Ohne Apple-Gerät greift Noto. */
+  --font: "Nunito", "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif;
 }
 html { font-size: clamp(15px, 0.8333vw, 24px); }
 body { margin: 0; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -651,6 +652,7 @@ a.btn { text-decoration: none; }
 .twho { display: none; }
 .cols.trip { grid-auto-columns: minmax(12.5rem, 1fr); gap: .7rem; padding-bottom: 1.2rem; }
 .cols.trip .col { padding: .8rem .7rem 5rem; gap: .35rem; border-radius: 1.3rem; }
+.cols.trip.cat, .cols.trip.bag { grid-auto-columns: minmax(16rem, 1fr); } /* Griff, Haken und Kürzel brauchen Platz neben dem Namen */
 .cols.trip .col.hot { outline: 3px dashed var(--blue); outline-offset: -3px; }
 .cols.trip .colhead { font-size: 1.15rem; flex-wrap: nowrap; }
 .cols.trip .colhead small { margin-left: auto; }
@@ -797,6 +799,7 @@ a.btn { text-decoration: none; }
 /* ---------- Nichts wird breiter als sein Platz ---------- */
 .col > div:not(.colhead), .mcol > div, .list, .items, .tsec { grid-template-columns: minmax(0, 1fr); }
 .col > *, .mcol > *, .list > *, .items > * { min-width: 0; }
+.col > * { flex-shrink: 0; } /* volle Spalten scrollen, statt die Zeilen auf die Mindesthöhe zu quetschen */
 .card .ct b, .card .ct small, .item .itxt, .bl-t, .row-item > span { overflow-wrap: break-word; hyphens: auto; }
 .card .ct { grid-template-columns: minmax(0, 1fr); }
 /* In Spalten sind die Karten kompakter, damit der Text Platz hat */
