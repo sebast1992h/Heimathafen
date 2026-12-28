@@ -2,7 +2,8 @@ import Link from "next/link";
 import { More, ViewSelect } from "@/components/Compact";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { bringLinks, lists, mealPlan, recipes } from "@/db/schema";
+import { bringLinks, itemSymbols, lists, mealPlan, recipes } from "@/db/schema";
+import { dishSymbol } from "@/lib/symbols";
 import { CopyDialog } from "@/components/CopyDialog";
 import { DayHead, MealCell, RecipeCard } from "@/components/MealCell";
 import { MealDialog } from "@/components/MealDialog";
@@ -35,7 +36,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   const db = getDb();
   const recs = db.select().from(recipes).where(eq(recipes.familyId, ctx.family.id)).orderBy(desc(recipes.id)).all();
   const info = (r: (typeof recs)[number]): RecipeInfo => ({
-    id: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, source: r.source, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson),
+    id: r.id, title: r.title, emoji: dishSymbol(r.title, r.emoji), imageName: r.imageName, source: r.source, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson), bought: parse(r.boughtJson),
   });
   const byId = new Map(recs.map((r) => [r.id, info(r)]));
   const meals = db.select().from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, days[0]), lte(mealPlan.date, days[6]))).all();
@@ -43,7 +44,16 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   const linked = new Set(db.select().from(bringLinks).all().map((l) => l.listId));
   const listOpts: ListOpt[] = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true), eq(lists.hidden, false))).orderBy(lists.id).all()
     .map((l) => ({ id: l.id, title: `${l.emoji ?? ""} ${l.title}`.trim(), linked: linked.has(l.id) }));
-  const common = { canEdit: ctx.canEdit, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null };
+  // Kacheln: am häufigsten geplant in den letzten 90 Tagen, danach die neuesten
+  const times = new Map<number, number>();
+  for (const m of db.select({ id: mealPlan.recipeId }).from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, addDays(today, -90)))).all()) {
+    if (m.id) times.set(m.id, (times.get(m.id) ?? 0) + 1);
+  }
+  const common = {
+    canEdit: ctx.canEdit, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null,
+    tiles: [...recs].sort((a, b) => (times.get(b.id) ?? 0) - (times.get(a.id) ?? 0)).slice(0, 8).map(info),
+    symbols: Object.fromEntries(db.select().from(itemSymbols).where(eq(itemSymbols.familyId, ctx.family.id)).all().map((s) => [s.name, s.symbol])),
+  };
 
   const href = (v: string, d: string) => `?v=${v}&d=${d}`;
   const range = `${fmtDM(days[0])} – ${fmtDM(days[6])}`;
@@ -94,7 +104,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
                   <MealCell
                     key={d + s.key} date={d} slot={s.key} color={s.color} heading={`${dowLabel(d)}, ${fmtDM(d)} · ${s.label}`}
                     dishes={sortDishes(meals.filter((x) => x.date === d && x.slot === s.key)).map((m) => ({
-                      id: m.id, title: m.title, emoji: m.emoji, leftover: m.leftover, course: m.course,
+                      id: m.id, title: m.title, emoji: m.leftover ? m.emoji : dishSymbol(m.title, m.emoji), leftover: m.leftover, course: m.course,
                       recipe: m.recipeId ? byId.get(m.recipeId) ?? null : null,
                     }))} {...common}
                   />

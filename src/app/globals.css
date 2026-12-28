@@ -967,3 +967,44 @@ a.btn { text-decoration: none; }
 .shopchips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: 0 0 .5rem; }
 .shopchips li { display: inline-flex; align-items: center; gap: .2rem; border: 2px solid var(--line); border-radius: 999px; padding: .1rem .2rem .1rem .8rem; font-weight: 700; }
 .shopchips button { border: 0; background: transparent; padding: .3rem .5rem; cursor: pointer; }
+
+/* Essen planen mit Kacheln */
+.sym { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; font-size: 2.3rem; line-height: 1; pointer-events: none; }
+.sym img { width: 100%; height: 100%; }
+.tiles { display: grid; gap: .6rem; margin: .8rem 0; }
+.tiles.dishes { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+.tiles.items { grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); }
+.tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-width: 0; min-height: 6.2rem; padding: .6rem .3rem; border: 2px solid var(--line); border-radius: 1.1rem; background: #fff; color: inherit; font: inherit; font-weight: 800; text-align: center; -webkit-touch-callout: none; user-select: none; }
+.tile span:not(.sym):not(.thumb) { max-width: 100%; font-size: .9rem; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+.tile small { font-size: .75rem; font-weight: 600; color: var(--muted); }
+.tiles.dishes .tile { border-color: transparent; background: var(--side); }
+.tile.on { border-color: var(--blue); background: #eef3ff; }
+.tile.on::after { content: "✓"; position: absolute; top: -.4rem; right: -.3rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--blue); color: #fff; font-size: .8rem; line-height: 1.4rem; }
+.tile.other { border-style: dashed; }
+.tilehint { margin: 0 0 .4rem; font-size: .8rem; }
+.symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr)); gap: .3rem; max-height: 45dvh; overflow: auto; }
+.symgrid button { display: grid; place-items: center; border: 0; border-radius: .8rem; background: var(--side); padding: .25rem; }
+.symgrid .sym { width: 2.2rem; height: 2.2rem; font-size: 1.7rem; }
+.steps { display: flex; gap: .4rem; margin-bottom: .9rem; }
+.steps i { flex: 1; height: .35rem; border-radius: 1rem; background: var(--line); }
+.steps i.on { background: var(--blue); }
+.stickyfoot { position: sticky; bottom: -1.5rem; margin: 0 -1.5rem -1.5rem; padding: .7rem 1.5rem 1rem; background: #fff; display: grid; gap: .3rem; text-align: center; z-index: 1; }
+.stickyfoot .btn.primary { width: 100%; }
+.linkbtn { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; padding: .5rem; }
+.donebox { text-align: center; padding: 1.5rem 0; }
+.donebox .big { font-size: 4rem; line-height: 1.2; }
+.mcard-top { display: flex; gap: .9rem; align-items: center; margin-bottom: .9rem; }
+.mcard-top > div { flex: 1; min-width: 0; }
+.mcard-top h3 { margin: 0; overflow-wrap: anywhere; }
+.coursebtn { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; padding: .2rem 0; }
+.bigrow { display: flex; align-items: center; gap: .9rem; width: 100%; border: 0; border-radius: 1.1rem; background: var(--side); color: inherit; font: inherit; font-weight: 800; text-align: left; padding: .9rem 1rem; margin-bottom: .6rem; }
+.bigrow.main { background: #eef3ff; }
+.bigrow .i { font-size: 1.6rem; }
+.bigrow b { display: block; }
+.bigrow small { display: block; font-weight: 600; color: var(--muted); }
+.bigrow .go { margin-left: auto; color: var(--muted); }
+.mmenu { display: flex; flex-wrap: wrap; gap: .5rem; padding: .8rem; margin-bottom: .8rem; border: 2px solid var(--line); border-radius: 1.1rem; }
+.mcard-top .thumb { flex: none; width: 4.6rem; height: 4.6rem; font-size: 2.8rem; }
+.mcard-top h3, .donebox h3, .stephead { font-size: 1.35rem; font-weight: 800; }
+.tiles.items .tile { padding-inline: .1rem; }
+.tiles.items .tile span:not(.sym) { font-size: .8rem; }

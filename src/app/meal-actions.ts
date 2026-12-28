@@ -6,7 +6,8 @@ import { auditOff } from "@/lib/audit-context";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { listItems, lists, mealPlan, recipes } from "@/db/schema";
+import { itemSymbols, listItems, lists, mealPlan, recipes } from "@/db/schema";
+import { isSymbol, symbolKey } from "@/lib/symbols";
 import { getContext } from "@/lib/auth";
 import { addDays, isDate, weekStart } from "@/lib/dates";
 import { cleanCourse, MAX_DISHES } from "@/lib/courses";
@@ -46,7 +47,7 @@ export type PickItem = {
 };
 export type SearchResult = { saved: PickItem[]; mealie: PickItem[]; mealieState: "off" | "ok" | "error"; mealieError?: string; extra: PickItem[] };
 export type Prepared = {
-  recipeId: number | null; title: string; emoji: string | null; imageName: string | null; leftover: boolean; sourceUrl: string | null; ingredients: Ingredient[]; extras: Ingredient[]; warning?: string;
+  recipeId: number | null; title: string; emoji: string | null; imageName: string | null; leftover: boolean; sourceUrl: string | null; ingredients: Ingredient[]; extras: Ingredient[]; bought: Ingredient[]; warning?: string;
 };
 
 const BADGE = { mealie: "Mealie", web: "Webseite", free: "Eigenes" } as const;
@@ -54,7 +55,7 @@ const parse = (json: string): Ingredient[] => {
   try { return JSON.parse(json) as Ingredient[]; } catch { return []; }
 };
 const toPrepared = (r: typeof recipes.$inferSelect): Prepared => ({
-  recipeId: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, leftover: false, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson),
+  recipeId: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, leftover: false, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson), bought: parse(r.boughtJson),
 });
 
 export async function pickerSearch(query: string): Promise<SearchResult | { error: string }> {
@@ -112,7 +113,7 @@ async function prepareInner(input: PrepareInput): Promise<Prepared | { error: st
   const db = getDb();
   const fam = ctx.family.id;
   try {
-    if (input.kind === "leftover") return { recipeId: null, title: "Reste", emoji: "♻️", imageName: null, leftover: true, sourceUrl: null, ingredients: [], extras: [] };
+    if (input.kind === "leftover") return { recipeId: null, title: "Reste", emoji: "♻️", imageName: null, leftover: true, sourceUrl: null, ingredients: [], extras: [], bought: [] };
     if (input.kind === "saved" && input.recipeId) return await savedDetails(fam, input.recipeId, true);
 
     if (input.kind === "mealie" && input.slug) {
@@ -231,11 +232,28 @@ export const addIngredientsToList = audited("addIngredientsToList", async (
   const items = [...(r ? pick(parse(r.ingredientsJson), indexes) : []), ...own];
   if (!items.length) return fail("Bitte etwas eingeben oder auswählen.");
   const res = pushIngredients(ctx.family.id, listId, items);
-  if (remember && r && own.length && ctx.canEdit) {
-    db.update(recipes).set({ extrasJson: JSON.stringify(mergeItems(parse(r.extrasJson), own)) }).where(eq(recipes.id, r.id)).run();
+  if (r && own.length && ctx.canEdit) {
+    db.update(recipes).set({
+      boughtJson: JSON.stringify(mergeItems(parse(r.boughtJson), own).slice(-30)),
+      ...(remember ? { extrasJson: JSON.stringify(mergeItems(parse(r.extrasJson), own)) } : {}),
+    }).where(eq(recipes.id, r.id)).run();
   }
   refresh();
   return { ok: true, ...res };
+});
+
+/** Eigenes Symbol für eine Sache festlegen; null = wieder automatisch. */
+export const setItemSymbol = audited("setItemSymbol", async (name: string, symbol: string | null): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const key = symbolKey(String(name)).slice(0, 80);
+  if (!key || (symbol !== null && !isSymbol(symbol))) return fail("Dieses Symbol geht nicht. Bitte ein Emoji oder eine der Zeichnungen wählen.");
+  const db = getDb();
+  if (symbol === null) db.delete(itemSymbols).where(and(eq(itemSymbols.familyId, ctx.family.id), eq(itemSymbols.name, key))).run();
+  else db.insert(itemSymbols).values({ familyId: ctx.family.id, name: key, symbol })
+    .onConflictDoUpdate({ target: [itemSymbols.familyId, itemSymbols.name], set: { symbol } }).run();
+  refresh();
+  return ok;
 });
 
 /** Gemerkten Einkauf eines Gerichts ändern. */

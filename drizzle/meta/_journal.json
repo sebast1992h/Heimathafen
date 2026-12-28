@@ -183,6 +183,13 @@
       "when": 1798465065225,
       "tag": "0025_einkauf_merken",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1798469039183,
+      "tag": "0026_kacheln",
+      "breakpoints": true
     }
   ]
 }

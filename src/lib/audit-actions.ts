@@ -34,7 +34,7 @@ export const ACTIONS = {
   addListItem: a("listen", "Eintrag hinzugefügt"), updateListItem: a("listen", "Eintrag geändert"), toggleListItem: a("listen", "Eintrag abgehakt", { minor: true }),
   deleteListItem: a("listen", "Eintrag gelöscht"), clearCheckedItems: a("listen", "Erledigte Einträge entfernt"),
   saveList: a("listen", "Liste gespeichert"), reorderListItems: a("listen", "Liste sortiert", { minor: true }), deleteList: a("listen", "Liste gelöscht"),
-  pickerPrepare: a("essen", "Rezept übernommen", { minor: true }), addIngredientsToList: a("essen", "Einkauf zum Essen auf die Liste gesetzt"), setRecipeExtras: a("essen", "Gemerkten Einkauf geändert"),
+  pickerPrepare: a("essen", "Rezept übernommen", { minor: true }), addIngredientsToList: a("essen", "Einkauf zum Essen auf die Liste gesetzt"), setRecipeExtras: a("essen", "Gemerkten Einkauf geändert"), setItemSymbol: a("essen", "Symbol geändert", { minor: true }),
   saveMeal: a("essen", "Essen geplant"), copyMeals: a("essen", "Essensplan kopiert"), setMealCourse: a("essen", "Gang geändert", { minor: true }),
   deleteMeal: a("essen", "Essen entfernt"), deleteRecipe: a("essen", "Rezept gelöscht"),
   uploadRecipeImage: a("essen", "Rezeptbild geändert"), reloadRecipeImage: a("essen", "Rezeptbild neu geladen", { minor: true }),

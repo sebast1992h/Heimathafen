@@ -307,6 +307,7 @@ export const recipes = sqliteTable(
     mealieSlug: text("mealie_slug"),
     ingredientsJson: text("ingredients_json").notNull().default("[]"), // [{name, spec}]
     extrasJson: text("extras_json").notNull().default("[]"), // beim Gericht gemerkter Einkauf, getrennt: Mealie überschreibt die Zutaten
+    boughtJson: text("bought_json").notNull().default("[]"), // was zu diesem Gericht schon eingekauft wurde (Vorschläge)
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("recipe_mealie").on(t.familyId, t.mealieId), uniqueIndex("recipe_url").on(t.familyId, t.sourceUrl)],
@@ -329,6 +330,17 @@ export const mealPlan = sqliteTable(
 );
 
 // Gemerkte Kategorie je Artikelname (wenn jemand sie von Hand ändert), gilt künftig auch für Zutaten und Bring!-Einträge.
+export const itemSymbols = sqliteTable(
+  "item_symbols",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    name: text("name").notNull(), // kleingeschrieben
+    symbol: text("symbol").notNull(), // Emoji oder "icon:<id>"
+  },
+  (t) => [uniqueIndex("item_symbol_name").on(t.familyId, t.name)],
+);
+
 export const itemCategories = sqliteTable(
   "item_categories",
   {

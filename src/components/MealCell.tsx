@@ -8,7 +8,7 @@ import { colorVars } from "@/lib/colors";
 import { MAIN_COURSE } from "@/lib/courses";
 import type { ListOpt, RecipeInfo } from "@/lib/types";
 
-type Common = { canEdit: boolean; lists: ListOpt[]; defaultListId: number | null };
+type Common = { canEdit: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string> };
 
 export function MealCell({
   date, slot, color, heading, dishes, ...c
