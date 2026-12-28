@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { Avatar } from "./Avatar";
 import { ModalButton, ModalShell } from "./Modal";
+import { NoteForm } from "./Post";
 import { ActionButton } from "./ActionForm";
 import { ChoreForm, EventForm, RewardForm, UnlockForm } from "./Forms";
 import { lock, setFilter } from "@/app/actions";
@@ -125,9 +126,10 @@ export function LockButton({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-export function Fab({ mode, people, today, capture }: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string; capture: boolean }) {
+export function Fab({ mode, people, today, capture, post }: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string; capture: boolean; post: { meId: number; isDisplay: boolean; phrases: string[] } | null }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"event" | "chore" | "reward">("event");
+  const [tab, setTab] = useState<"event" | "chore" | "reward" | "note">("event");
+  const [writing, setWriting] = useState(false); // ohne Bearbeiten-Rechte: erst wählen, dann schreiben
   const path = usePathname();
   const [tucked, setTucked] = useState(false);
   // Handy: beim Runterscrollen macht der Plus-Knopf Platz, damit er nichts verdeckt
@@ -146,27 +148,31 @@ export function Fab({ mode, people, today, capture }: { mode: "edit" | "unlock" 
   }, []);
   useEffect(() => setTucked(false), [path]);
   if (path.startsWith("/verwaltung") || path.startsWith("/konto") || path.startsWith("/erfassen")) return null; // dort gibt es nichts anzulegen
-  const title = mode === "edit" ? "Neu anlegen" : mode === "unlock" ? "Bearbeiten entsperren" : "Nur für Eltern";
+  const title = mode === "edit" ? "Neu anlegen" : writing ? "Zettel schreiben" : mode === "unlock" ? "Bearbeiten entsperren" : post ? "Neu" : "Nur für Eltern";
+  const note = post && <NoteForm people={people} {...post} />;
   return (
     <>
-      <button type="button" className={`fab${tucked ? " tucked" : ""}`} onClick={() => setOpen(true)} aria-label="Neu anlegen">+</button>
+      <button type="button" className={`fab${tucked ? " tucked" : ""}`} onClick={() => { setWriting(false); setOpen(true); }} aria-label="Neu anlegen">+</button>
       {open && (
         <ModalShell title={title} onClose={() => setOpen(false)}>
           {mode === "edit" && (
             <>
               <div className="tabs" role="tablist">
-                {([["event", "Termin"], ["chore", "Aufgabe"], ["reward", "Schatz"]] as const).map(([k, l]) => (
+                {([["event", "Termin"], ["chore", "Aufgabe"], ["reward", "Schatz"], ...(post ? [["note", "Zettel"] as const] : [])] as const).map(([k, l]) => (
                   <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
                 ))}
               </div>
-              {capture && <p><Link className="btn" href="/erfassen" onClick={() => setOpen(false)}>✨ Aus Foto oder Text</Link></p>}
+              {capture && tab !== "note" && <p><Link className="btn" href="/erfassen" onClick={() => setOpen(false)}>✨ Aus Foto oder Text</Link></p>}
               {tab === "event" && <EventForm people={people} today={today} />}
               {tab === "chore" && <ChoreForm people={people} today={today} />}
               {tab === "reward" && <RewardForm />}
+              {tab === "note" && note}
             </>
           )}
-          {mode === "unlock" && <UnlockForm />}
-          {mode === "denied" && <p className="lead">Neue Einträge legt ein Elternteil an. Frag kurz nach.</p>}
+          {mode !== "edit" && writing && note}
+          {mode !== "edit" && !writing && post && <p><button type="button" className="btn primary" onClick={() => setWriting(true)}>✉️ Zettel schreiben</button></p>}
+          {mode === "unlock" && !writing && <UnlockForm />}
+          {mode === "denied" && !writing && <p className="lead">{post ? "Termine, Aufgaben und Schätze" : "Neue Einträge"} legt ein Elternteil an. Frag kurz nach.</p>}
         </ModalShell>
       )}
     </>

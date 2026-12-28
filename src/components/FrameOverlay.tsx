@@ -8,7 +8,7 @@ const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 /** Fotorahmen und Ruhemodus fürs Wanddisplay: legt sich über die aktuelle Seite, die erste Berührung blendet nur aus. */
-export function FrameOverlay({ settings, morning, photos, tz }: { settings: FrameSettings; morning: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; photos: string[]; tz: string }) {
+export function FrameOverlay({ settings, morning, photos, tz, mail }: { settings: FrameSettings; morning: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; photos: string[]; tz: string; mail?: boolean }) {
   const last = useRef(Date.now());
   const [state, setState] = useState<FrameState>("awake");
   const stateRef = useRef<FrameState>("awake");
@@ -106,6 +106,7 @@ export function FrameOverlay({ settings, morning, photos, tz }: { settings: Fram
     <div className="frame" role="presentation" data-frame="photos" onPointerDown={wake} onTouchStart={wake} onClick={wake}>
       {old && old !== cur && <Slide key={`o${prev}`} name={old} out />}
       <Slide key={`c${idx}`} name={cur} onBad={skip} />
+      {mail && <div className="framemail" role="img" aria-label="Neue Post">✉️</div>}
       <div className="frameclock">{hhmm(minute)}</div>
     </div>
   );

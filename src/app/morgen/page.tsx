@@ -13,6 +13,9 @@ import { MorningEnd, MorningWatcher, PackItem, TripPackItem } from "@/components
 import { requireCtx } from "@/lib/auth";
 import { cardStates } from "@/lib/cards";
 import { colorVars } from "@/lib/colors";
+import { Envelope } from "@/components/Post";
+import { visibleNotes } from "@/lib/note-core";
+import { getNoteSettings, openNotes } from "@/lib/notes";
 import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { holidaysBetween } from "@/lib/holidays";
 import { dowLabel, fmtDM, isoWeekday, nowIn } from "@/lib/dates";
@@ -85,6 +88,9 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const familyEvents = events.filter((e) => e.personIds.length === 0 && !e.petId);
   const familyChores = morning.filter((c) => c.assigneeId == null);
 
+  const post = getNoteSettings();
+  const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
+
   return (
     <div className="morning">
       <MorningWatcher settings={set} tz={ctx.tz} mode={preview ? "enter" : "stay"} />
@@ -94,6 +100,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           <div className="mdate">{dowLabel(today)}, {fmtDM(today)}</div>
         </div>
         <div className="mclock"><Clock tz={ctx.tz} initial={now.time} /></div>
+        {post.on && <Envelope notes={mail} people={ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }))} isDisplay={ctx.isDisplay} meId={ctx.user.id} canDelete={ctx.canEdit} />}
         {weather && w && (
           <div className="mweather" title="Wetter heute">
             <span className="we">{w.emoji}</span>
@@ -164,7 +171,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
         )}
       </div>
       <AutoRefresh />
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={set} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={set} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
   );
 }

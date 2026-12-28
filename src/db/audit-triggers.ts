@@ -9,7 +9,7 @@ import { auditStore } from "../lib/audit-context";
 // Nicht aufgezeichnet: Geheimnisse, Sitzungen, Zwischenspeicher und was die App selbst erzeugt.
 export const UNTRACKED = new Set([
   "sessions", "push_subscriptions", "notifications", "google_accounts", "bring_accounts", "ext_events",
-  "school_holidays", "audit_activity", "audit_change",
+  "school_holidays", "notes", "note_reads", "audit_activity", "audit_change",
 ]);
 // Spalten, die nie in den Verlauf kommen.
 export const SECRET_COLUMNS: Record<string, string[]> = { users: ["password_hash", "pin_hash"] };
@@ -18,7 +18,7 @@ export const TRACKED_SETTINGS = [
   "week_mode", "week_back", "holiday_state", "show_holidays", "show_school_holidays", "calendar_write_target",
   "morning_on", "morning_start", "morning_end", "morning_weekend", "weather_place", "weather_lat", "weather_lon",
   "frame_on", "frame_idle", "frame_seconds", "frame_source", "frame_folder", "sleep_on", "sleep_start", "sleep_end", "sleep_mode",
-  "backup_on", "backup_at", "backup_keep", "audit_keep_days",
+  "notes_on", "notes_days", "notes_phrases", "backup_on", "backup_at", "backup_keep", "audit_keep_days",
 ];
 
 type Col = { name: string; pk: number };

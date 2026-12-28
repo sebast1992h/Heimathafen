@@ -1,3 +1,5 @@
+import { NoteSettingsForm } from "@/components/NoteSettings";
+import { getNoteSettings } from "@/lib/notes";
 import { SwipeRow } from "@/components/Compact";
 import { AuditSection, type AuditQuery } from "@/components/AuditSection";
 import { ApiSection } from "@/components/ApiSection";
@@ -155,7 +157,7 @@ function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; peo
 }
 
 function AnzeigeTab({ ctx }: { ctx: Ctx }) {
-  const vs = getViewSettings();
+  const vs = getViewSettings(), ns = getNoteSettings();
   const ms = getMorningSettings();
   const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = framePhotoUrls(ctx.family.id);
   const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : ""}`;
@@ -196,6 +198,15 @@ function AnzeigeTab({ ctx }: { ctx: Ctx }) {
               <ModalButton label="Ändern" title="Fotorahmen und Ruhemodus" className="btn small"><FrameSettingsForm settings={fs} /></ModalButton>
             </span>
           )}
+        </div>
+      </div>
+
+      <h2 className="h3">Familienpost</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{ns.on ? `Zettel bleiben bis zum Lesen, höchstens ${ns.days} ${ns.days === 1 ? "Tag" : "Tage"}` : "Aus"}</span>
+          <small className="hint">{ns.phrases.length ? `${ns.phrases.length} ${ns.phrases.length === 1 ? "fertiger Satz" : "fertige Sätze"}` : "Noch keine fertigen Sätze"}</small>
+          {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Familienpost" className="btn small"><NoteSettingsForm settings={ns} /></ModalButton></span>}
         </div>
       </div>
     </>

@@ -328,3 +328,19 @@ Ein Foto, ein PDF oder ein Satz wird zu Vorschlägen. Du prüfst sie und überni
 **Was das Haus verlässt:** die Datei bzw. der Ausschnitt oder dein Text, das heutige Datum und bei Briefen die Vornamen der Familie. Sonst nichts. Heimathafen speichert Foto und PDF nicht. Der API-Schlüssel liegt verschlüsselt in der Datenbank.
 
 **Kosten:** Die Anzeige unter Verwaltung → KI ist eine Schätzung; maßgeblich ist die Rechnung des Anbieters.
+
+## Familienpost
+
+Kurze Zettel (höchstens 140 Zeichen) an ein Familienmitglied oder an alle. Es ist kein Chat: kein Verlauf, keine Antworten, kein Archiv.
+
+**Schreiben:** Plus-Knopf → „Zettel“, Empfänger wählen, Text tippen oder einen fertigen Satz antippen, „Senden“. Am Wanddisplay heißt der Knopf bei gesperrtem Gerät „Zettel schreiben“; dort wählt ihr zuerst euer Bild.
+
+**Lesen:** Wartet Post, steht in der Kopfzeile ein Umschlag (auch in der Morgenansicht, beim Fotorahmen klein in der Ecke, im Ruhemodus gar nicht). Am Wanddisplay antippen, sein Bild wählen, lesen, „Gelesen“. Am Handy seht ihr eure eigene Post und bekommt eine Mitteilung ohne den Text, wenn Push eingerichtet ist.
+
+**Verschwinden:** Ein Zettel wird gelöscht, sobald ihn alle Empfänger gelesen haben, sonst nach der eingestellten Zeit (Standard 3 Tage). Höchstens drei ungelesene Zettel je Absender und Empfänger.
+
+**Privat:** Zettel zwischen Erwachsenen erscheinen nur auf dem Handy. Alles andere kann am Wanddisplay jeder öffnen, Vertrauliches gehört also nicht hinein. Der Verlauf vermerkt das Senden ohne den Text.
+
+**Einstellen** (Eltern): Verwaltung → Anzeige → Familienpost. Ein- und ausschalten, Dauer (1 bis 14 Tage), eigene fertige Sätze (einer pro Zeile). Eltern können einzelne Zettel auch „Entfernen“. Ein Zettel lässt sich nicht über den Verlauf zurückholen.
+
+**Am Raspberry Pi:** Eigenen Text tippen geht nur mit Bildschirmtastatur. Ohne sie helfen die fertigen Sätze.

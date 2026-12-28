@@ -698,3 +698,18 @@ export const auditChange = sqliteTable(
   },
   (t) => [index("audit_change_token").on(t.token), index("audit_change_row").on(t.tbl, t.rowKey)],
 );
+
+// ---- Familienpost: kurze Zettel; gelesen oder abgelaufen heißt gelöscht ----
+export const notes = sqliteTable("notes", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  fromId: integer("from_id").notNull(),
+  toId: integer("to_id"), // leer = an alle
+  text: text("text").notNull(),
+  createdAt: createdAt(),
+});
+export const noteReads = sqliteTable(
+  "note_reads",
+  { noteId: integer("note_id").notNull(), userId: integer("user_id").notNull() },
+  (t) => [primaryKey({ columns: [t.noteId, t.userId] })],
+);
