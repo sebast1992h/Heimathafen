@@ -2,8 +2,9 @@ import { decrypt, encrypt } from "./secret";
 import { deleteSetting, getSetting, setSetting } from "./settings";
 import { formatQty, splitIngredient, type Ingredient } from "./ingredients";
 import { describeMealieError } from "./mealie-error";
+import { UserError } from "./errors";
 
-export class MealieError extends Error {
+export class MealieError extends UserError {
   constructor(message: string, public status?: number) {
     super(message);
   }
@@ -40,15 +41,20 @@ async function get(c: MealieConfig, path: string): Promise<any> {
   } catch {
     throw new MealieError(`Mealie unter ${c.url} ist nicht erreichbar. Adresse und Port prüfen.`);
   }
-  if (r.status === 401 || r.status === 403) throw new MealieError("Mealie hat den Token abgelehnt.");
-  if (r.status === 404) throw new MealieError("Nicht gefunden.", 404);
+  if (r.status === 401 || r.status === 403) throw new MealieError("Mealie hat den Token abgelehnt. Bitte in Mealie einen neuen erzeugen und hier eintragen.");
+  if (r.status === 404) throw new MealieError("Mealie hat dort nichts gefunden. Bitte die Adresse prüfen.", 404);
   if (!r.ok) {
     const detail = describeMealieError(await r.text().catch(() => ""));
     console.error(`[mealie] GET ${path} -> ${r.status}${detail ? ` (${detail})` : ""}`);
     throw new MealieError(`Mealie antwortet mit Fehler ${r.status}${detail ? ` (${detail})` : ""}.`, r.status);
   }
-  return r.json();
+  try {
+    return await r.json();
+  } catch {
+    throw new MealieError(WRONG);
+  }
 }
+const WRONG = "Unter dieser Adresse antwortet nicht Mealie, wie erwartet. Bitte Adresse und Port prüfen.";
 
 /** Prüft Adresse und Token. Gibt Name und (falls bekannt) die Mealie-Version zurück. */
 export async function mealieTest(c: MealieConfig): Promise<{ name: string; version: string | null }> {
@@ -61,7 +67,8 @@ export type MealieHit = { id: string; slug: string; name: string; hasImage: bool
 
 export async function mealieSearch(c: MealieConfig, q: string): Promise<MealieHit[]> {
   const j = await get(c, `/api/recipes?search=${encodeURIComponent(q)}&page=1&perPage=12&orderBy=name&orderDirection=asc`);
-  return ((j?.items ?? []) as any[]).map((i) => ({ id: String(i.id), slug: String(i.slug), name: String(i.name), hasImage: !!i.image }));
+  if (!Array.isArray(j?.items)) throw new MealieError(WRONG);
+  return (j.items as any[]).map((i) => ({ id: String(i.id), slug: String(i.slug), name: String(i.name), hasImage: !!i.image }));
 }
 
 function ingredientOf(i: any): Ingredient | null {
@@ -90,9 +97,11 @@ export async function mealieRecipe(c: MealieConfig, slug: string, id?: string) {
       throw first;
     }
   }
+  // Ohne Zutatenliste lieber den Zwischenspeicher behalten, als ihn zu leeren
+  if (!j?.id || !j.slug || !Array.isArray(j.recipeIngredient)) throw new MealieError(WRONG);
   return {
     id: String(j.id), slug: String(j.slug), name: String(j.name), hasImage: !!j.image,
-    ingredients: ((j.recipeIngredient ?? []) as any[]).map(ingredientOf).filter((x): x is Ingredient => !!x),
+    ingredients: (j.recipeIngredient as any[]).map(ingredientOf).filter((x): x is Ingredient => !!x),
   };
 }
 

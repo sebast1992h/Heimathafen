@@ -7,6 +7,8 @@ import path from "node:path";
 import { clampInt, safeSubfolder, type FrameSettings } from "./frame-core";
 import { isTime } from "./dates";
 import { getSetting } from "./settings";
+import { within } from "./reach";
+import { explain } from "./errors";
 
 export function getFrameSettings(): FrameSettings {
   const st = getSetting("sleep_start"), en = getSetting("sleep_end");
@@ -33,50 +35,56 @@ const MAX_FILES = 1000, MAX_DEPTH = 5;
 type Scan = { key: string; at: number; files: Map<string, string>; error: string | null };
 const g = globalThis as unknown as { __frameScan?: Scan };
 
-function scanFolder(sub: string): Scan {
+async function scanFolder(sub: string): Promise<Scan> {
   const files = new Map<string, string>();
   const done = (error: string | null): Scan => ({ key: sub, at: Date.now(), files, error });
   let root: string, start: string;
-  try { root = fs.realpathSync(/*turbopackIgnore: true*/ FRAME_DIR()); } catch { return done("Der Bilderordner ist nicht eingebunden (siehe README, Fotorahmen)."); }
-  try { start = fs.realpathSync(/*turbopackIgnore: true*/ path.join(root, sub)); } catch { return done(`Der Unterordner „${sub}“ wurde nicht gefunden.`); }
+  try { root = await fs.promises.realpath(/*turbopackIgnore: true*/ FRAME_DIR()); } catch { return done("Der Bilderordner ist nicht eingebunden (siehe README, Fotorahmen)."); }
+  try { start = await fs.promises.realpath(/*turbopackIgnore: true*/ path.join(root, sub)); } catch { return done(`Der Unterordner „${sub}“ wurde nicht gefunden.`); }
   if (start !== root && !start.startsWith(root + path.sep)) return done("Der Unterordner liegt außerhalb des Bilderordners.");
   const found: string[] = [];
-  const walk = (d: string, depth: number) => {
+  let unreadable = false;
+  const walk = async (d: string, depth: number) => {
     let ents: fs.Dirent[];
-    try { ents = fs.readdirSync(/*turbopackIgnore: true*/ d, { withFileTypes: true }); } catch { return; }
+    try { ents = await fs.promises.readdir(/*turbopackIgnore: true*/ d, { withFileTypes: true }); } catch { if (depth === 0) unreadable = true; return; }
     ents.sort((a, b) => a.name.localeCompare(b.name));
     for (const e of ents) {
       if (found.length >= MAX_FILES) return;
       if (e.name.startsWith(".")) continue; // versteckte und macOS-Nebendateien (._*)
       const full = path.join(d, e.name);
-      if (e.isDirectory()) { if (depth < MAX_DEPTH) walk(full, depth + 1); }
+      if (e.isDirectory()) { if (depth < MAX_DEPTH) await walk(full, depth + 1); }
       else if (e.isFile() && IMG_EXT.test(e.name)) found.push(full); // Verknüpfungen werden bewusst nicht verfolgt
     }
   };
-  walk(start, 0);
+  await walk(start, 0);
   for (const f of found) files.set(crypto.createHash("sha1").update(f).digest("hex").slice(0, 16), f);
-  return done(null);
+  return done(unreadable ? "Der Bilderordner kann nicht gelesen werden. Bitte die Rechte prüfen." : null);
 }
 
-/** Bilder im Ordner, 60 Sekunden zwischengespeichert (Netzwerkordner sind langsam). */
-export function folderScan(sub: string, force = false): Scan {
+/** Bilder im Ordner, 60 Sekunden zwischengespeichert (Netzwerkordner sind langsam). Blockiert nie den Server. */
+export async function folderScan(sub: string, force = false): Promise<Scan> {
   const c = g.__frameScan;
   if (!force && c && c.key === sub && Date.now() - c.at < 60_000) return c;
-  return (g.__frameScan = scanFolder(sub));
+  try {
+    return (g.__frameScan = await within(`scan:${sub}`, 6000, () => scanFolder(sub)));
+  } catch (e) {
+    // Zuletzt bekannte Bilder weiter zeigen und die nächste Minute nicht wieder warten
+    return (g.__frameScan = { key: sub, at: Date.now(), files: c?.key === sub ? c.files : new Map(), error: explain(e, "Der Bilderordner") });
+  }
 }
 
 /** Pfad zu einem Bild aus dem Ordner anhand der Kennung (nur Bilder aus der aktuellen Liste). */
-export function folderFile(id: string): string | null {
+export async function folderFile(id: string): Promise<string | null> {
   if (!/^[a-f0-9]{16}$/.test(id)) return null;
   const sub = getFrameSettings().folder;
-  return folderScan(sub).files.get(id) ?? folderScan(sub, true).files.get(id) ?? null;
+  return (await folderScan(sub)).files.get(id) ?? (await folderScan(sub, true)).files.get(id) ?? null;
 }
 
 /** Adressen aller Bilder des Fotorahmens (je nach Quelle) und ein Fehlertext, falls der Ordner nicht lesbar ist. */
-export function framePhotoUrls(familyId: number): { urls: string[]; error: string | null } {
+export async function framePhotoUrls(familyId: number): Promise<{ urls: string[]; error: string | null }> {
   const s = getFrameSettings();
   if (s.source === "folder") {
-    const sc = folderScan(s.folder);
+    const sc = await folderScan(s.folder);
     return { urls: [...sc.files.keys()].map((id) => `/api/frame/${id}`), error: sc.error };
   }
   return { urls: listFramePhotos(familyId).map((p) => `/api/img/${p.image}`), error: null };

@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { useRouter } from "next/navigation";
 import { ModalShell } from "./Modal";
 import { searchEvents, type SearchHit } from "@/app/actions";
@@ -9,7 +10,7 @@ export function EventSearch() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
-  const [, start] = useTransition();
+  const [, start] = useSafeTransition();
   const router = useRouter();
   const seq = useRef(0);
   const run = (value: string) => {

@@ -1,9 +1,10 @@
 /** Die Aufrufe bei den Anbietern. Feste Adressen; AI_API_BASE nur für Tests. */
+import { UserError } from "./errors";
 import type { Provider } from "./ai-core";
 
 export type Material = { text?: string; image?: Buffer; pdf?: Buffer };
 export type Answer = { data: unknown; inTok: number; outTok: number };
-export class AiError extends Error {
+export class AiError extends UserError {
   constructor(message: string, public usage?: { inTok: number; outTok: number }) { super(message); }
 }
 type Req = { provider: Provider; key: string; model: string; eu: boolean; system: string; schema: Record<string, unknown>; material: Material };
@@ -25,6 +26,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
     // Nur die kurze Fehlermeldung weiterreichen, nie den Inhalt der Anfrage
     const j = await res.json().catch(() => null) as { error?: { message?: string }; message?: unknown } | null;
     const msg = String(j?.error?.message ?? (typeof j?.message === "string" ? j.message : "")).slice(0, 200);
+    if (res.status === 400 && /invalid model|model\b.*(not found|does not exist|deprecated|retired)/i.test(msg)) throw new AiError("Das gewählte Modell ist beim Anbieter nicht verfügbar. Bitte unter Verwaltung → KI ein anderes wählen.");
     throw new AiError(`Der Anbieter meldet Fehler ${res.status}${msg ? `: ${msg}` : "."}`);
   }
   return res.json().catch(() => { throw new AiError("Die Antwort des Anbieters ist unlesbar."); });

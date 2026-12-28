@@ -7,6 +7,7 @@ import { note } from "@/lib/audit";
 import { getContext } from "@/lib/auth";
 import { CAL_SCOPE, emailFromIdToken, exchangeCode, refreshCalendarList } from "@/lib/google";
 import { encrypt } from "@/lib/secret";
+import { explain } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 const go = (q: string) => new Response(null, { status: 302, headers: { Location: `/verwaltung?tab=verbindungen&${q}#google` } });
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
   const expected = jar.get("hh_gstate")?.value;
   jar.delete("hh_gstate");
   const p = req.nextUrl.searchParams;
-  if (p.get("error")) return fail(p.get("error") === "access_denied" ? "Der Zugriff wurde in Google abgelehnt." : `Google meldet: ${p.get("error")}`);
+  if (p.get("error")) return fail(p.get("error") === "access_denied" ? "Der Zugriff wurde in Google abgelehnt." : `Google hat die Anmeldung abgebrochen (${p.get("error")}). Bitte noch einmal versuchen.`);
   if (!expected || p.get("state") !== expected || !p.get("code")) return fail("Die Anmeldung bei Google ist abgelaufen. Bitte noch einmal versuchen.");
   try {
     const t = await exchangeCode(p.get("code")!);
@@ -38,9 +39,13 @@ export async function GET(req: NextRequest) {
       id = db.insert(googleAccounts).values({ familyId: ctx.family.id, ownerUserId: ctx.user.id, email, refreshTokenEnc: encrypt(t.refresh_token), scope: t.scope ?? null }).returning().get().id;
     }
     await note("connectGoogle", ctx.family.id, ctx.user.id);
-    await refreshCalendarList(id);
+    try {
+      await refreshCalendarList(id);
+    } catch (e) {
+      return fail(`Verbunden, aber die Kalenderliste konnte nicht geladen werden. ${explain(e, "Google")}`);
+    }
     return go("google=ok");
   } catch (e) {
-    return fail(e instanceof Error ? e.message : "Unbekannter Fehler beim Verbinden.");
+    return fail(explain(e, "Google"));
   }
 }

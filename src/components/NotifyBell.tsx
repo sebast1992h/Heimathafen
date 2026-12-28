@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { useRouter } from "next/navigation";
 import { ModalShell } from "./Modal";
 import { markNotificationsRead } from "@/app/actions";
@@ -20,7 +21,7 @@ function ago(ms: number): string {
 /** Glocke in der Kopfzeile: ungelesene Meldungen, auch ohne Push (z. B. am Wanddisplay). */
 export function NotifyBell({ items, unread }: { items: BellItem[]; unread: number }) {
   const [open, setOpen] = useState(false);
-  const [, start] = useTransition();
+  const [, start] = useSafeTransition();
   const router = useRouter();
   const go = (n: BellItem) => start(async () => {
     if (!n.read) await markNotificationsRead([n.id]);

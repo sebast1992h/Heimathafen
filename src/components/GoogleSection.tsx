@@ -48,6 +48,7 @@ export function GoogleSection({ ctx, flash }: { ctx: Ctx; flash: { ok?: boolean;
                 {owner ? `verbunden von ${owner}, ` : ""}{accountCanWrite(a) ? "Lesen und schreiben, " : "nur lesend, "}{active.length} von {sources.length} Kalendern aktiv{last ? `, Stand ${stamp(last)} Uhr` : ""}
               </small>
               {a.status === "reconnect" && <small className="form-error">Bitte neu verbinden. {a.lastError}</small>}
+              {a.status !== "reconnect" && active.filter((s) => s.lastError).slice(0, 3).map((s) => <small className="form-error" key={s.id}>{s.name}: {s.lastError}</small>)}
               {!accountCanWrite(a) && ctx.canEdit && <a className="btn small" href="/api/google/connect">Schreibzugriff aktivieren</a>}
               {ctx.canEdit && (
                 <span className="rowbtns">

@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { bringAccounts, bringLinks, listItems, lists } from "@/db/schema";
 import { BringAuthError, getBringList, pushBringChanges, type Change } from "./bring";
 import { planSync } from "./bring-plan";
+import { explain } from "./errors";
 import { categoryFor } from "./category-db";
 
 const OP = { add: "TO_PURCHASE", complete: "TO_RECENTLY", remove: "REMOVE" } as const;
@@ -49,8 +50,9 @@ async function runSync(linkId: number): Promise<string | null> {
     });
     return null;
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Unbekannter Fehler";
+    const msg = explain(e, "Bring!");
     db.update(bringLinks).set({ lastError: msg }).where(eq(bringLinks.id, linkId)).run();
+    if (e instanceof BringAuthError) tried.set(acc.id, Date.now());
     if (e instanceof BringAuthError) db.update(bringAccounts).set({ status: "error", lastError: msg }).where(eq(bringAccounts.id, acc.id)).run();
     return msg;
   } finally {
@@ -61,9 +63,18 @@ async function runSync(linkId: number): Promise<string | null> {
 /** Nach einer Änderung in Heimathafen: im Hintergrund an Bring! senden. */
 export function syncListSoon(listId: number) {
   const link = getDb().select().from(bringLinks).where(eq(bringLinks.listId, listId)).get();
-  if (link) void syncLink(link.id);
+  if (link && !paused(link.accountId)) void syncLink(link.id);
+}
+
+// Lehnt Bring! die Anmeldung ab, wird im Hintergrund nur noch stündlich probiert: sonst droht eine Kontosperre.
+const RETRY_AUTH = 3_600_000;
+const ga = globalThis as unknown as { __hhBringTried?: Map<number, number> };
+const tried = (ga.__hhBringTried ??= new Map());
+function paused(accountId: number): boolean {
+  const acc = getDb().select().from(bringAccounts).where(eq(bringAccounts.id, accountId)).get();
+  return acc?.status === "error" && Date.now() - (tried.get(accountId) ?? 0) < RETRY_AUTH;
 }
 
 export async function syncAllBring() {
-  for (const l of getDb().select().from(bringLinks).all()) await syncLink(l.id);
+  for (const l of getDb().select().from(bringLinks).all()) if (!paused(l.accountId)) await syncLink(l.id);
 }

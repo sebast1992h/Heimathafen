@@ -5,6 +5,7 @@ import { calendarSources, extEvents, families, googleAccounts } from "@/db/schem
 import { decrypt, encrypt } from "./secret";
 import { getSetting, setSetting } from "./settings";
 import { toSegments } from "./gtime";
+import { explain, UserError } from "./errors";
 
 // Die Adressen sind überschreibbar, damit die Anbindung ohne echtes Google getestet werden kann.
 const AUTH_URL = () => process.env.GOOGLE_AUTH_URL ?? "https://accounts.google.com/o/oauth2/v2/auth";
@@ -20,7 +21,7 @@ export const baseUrl = () => (process.env.BASE_URL ?? "http://localhost:3010").r
 export const redirectUri = () => `${baseUrl()}/api/google/callback`;
 
 type Account = typeof googleAccounts.$inferSelect;
-export class ReconnectError extends Error {}
+export class ReconnectError extends UserError {}
 
 // ---------- Zugangsdaten des OAuth-Clients ----------
 export function getCredentials(): { clientId: string; clientSecret: string; fromEnv: boolean } | null {
@@ -61,13 +62,35 @@ async function postForm(url: string, body: Record<string, string>) {
   return { ok: r.ok, status: r.status, json };
 }
 
+/** Antwort der Anmelde-Schnittstelle in einen verständlichen Satz übersetzen. */
+function authError(r: { status: number; json: Record<string, any> }): UserError {
+  const code = r.json.error;
+  if (code === "invalid_client" || code === "unauthorized_client")
+    return new UserError("Google lehnt die Zugangsdaten ab. Bitte Client-ID und Client-Secret unter Verwaltung → Verbindungen prüfen.");
+  if (code === "redirect_uri_mismatch") return new UserError(`In der Google Cloud Console fehlt die Weiterleitungs-URI ${redirectUri()}.`);
+  if (code === "invalid_grant") return new UserError("Die Anmeldung bei Google ist abgelaufen. Bitte noch einmal verbinden.");
+  console.error("[google] Anmeldung:", r.status, code, r.json.error_description);
+  return new UserError(`Google antwortet bei der Anmeldung mit Fehler ${r.status}. Bitte später noch einmal versuchen.`);
+}
+
+function apiError(status: number): UserError {
+  if (status === 401) return new UserError("Google hat die Anmeldung abgelehnt. Bitte das Konto neu verbinden.");
+  if (status === 403) return new UserError("Google verweigert den Zugriff. Ist die Google Calendar API im Projekt aktiviert? Sonst das Konto neu verbinden.");
+  if (status === 404 || status === 410) return new UserError("Diesen Kalender gibt es bei Google nicht mehr. Bitte unter „Kalender auswählen“ die Kalenderliste neu laden.");
+  if (status === 429) return new UserError("Google nimmt gerade keine Anfragen mehr an (zu viele). Heimathafen versucht es später erneut.");
+  if (status >= 500) return new UserError("Google hat gerade eine Störung. Heimathafen versucht es später erneut.");
+  return new UserError(`Google antwortet mit Fehler ${status}.`);
+}
+
+const UNEXPECTED = "Google hat unerwartet geantwortet. An deinen Kalendern wurde nichts geändert.";
+
 export async function exchangeCode(code: string) {
   const c = getCredentials();
-  if (!c) throw new Error("Google ist noch nicht eingerichtet.");
+  if (!c) throw new UserError("Google ist noch nicht eingerichtet.");
   const r = await postForm(TOKEN_URL(), {
     code, client_id: c.clientId, client_secret: c.clientSecret, redirect_uri: redirectUri(), grant_type: "authorization_code",
   });
-  if (!r.ok) throw new Error(r.json.error_description || r.json.error || `Google antwortet mit Fehler ${r.status}`);
+  if (!r.ok) throw authError(r);
   return r.json as { access_token: string; refresh_token?: string; id_token?: string; scope?: string; expires_in: number };
 }
 
@@ -87,14 +110,14 @@ async function accessToken(acc: Account): Promise<string> {
   const hit = tokens.get(acc.id);
   if (hit && hit.exp > Date.now()) return hit.token;
   const c = getCredentials();
-  if (!c) throw new Error("Google ist noch nicht eingerichtet.");
+  if (!c) throw new UserError("Google ist noch nicht eingerichtet.");
   const r = await postForm(TOKEN_URL(), {
     grant_type: "refresh_token", refresh_token: decrypt(acc.refreshTokenEnc), client_id: c.clientId, client_secret: c.clientSecret,
   });
   if (!r.ok) {
     if (r.json.error === "invalid_grant")
       throw new ReconnectError("Der Google-Zugriff ist abgelaufen oder wurde widerrufen. Bitte neu verbinden.");
-    throw new Error(r.json.error_description || r.json.error || `Google antwortet mit Fehler ${r.status}`);
+    throw authError(r);
   }
   tokens.set(acc.id, { token: r.json.access_token, exp: Date.now() + (Number(r.json.expires_in) - 60) * 1000 });
   return r.json.access_token;
@@ -105,7 +128,7 @@ async function api(acc: Account, path: string, params: Record<string, string | u
   for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, v);
   const r = await fetch(url, { headers: { authorization: `Bearer ${await accessToken(acc)}` }, signal: AbortSignal.timeout(20_000) });
   if (r.status === 401) tokens.delete(acc.id);
-  if (!r.ok) throw new Error(`Google-API antwortet mit Fehler ${r.status}`);
+  if (!r.ok) throw apiError(r.status);
   return (await r.json()) as Record<string, any>;
 }
 
@@ -118,8 +141,16 @@ async function runRefresh(accountId: number) {
   const db = getDb();
   const acc = db.select().from(googleAccounts).where(eq(googleAccounts.id, accountId)).get();
   if (!acc) return;
-  const j = await api(acc, "/users/me/calendarList", { minAccessRole: "reader", maxResults: "250" });
-  const items: any[] = j.items ?? [];
+  const items: any[] = [];
+  let pageToken: string | undefined;
+  do {
+    const j = await api(acc, "/users/me/calendarList", { minAccessRole: "reader", maxResults: "250", pageToken });
+    // Jedes Konto hat mindestens seinen eigenen Kalender: eine leere Liste ist eine kaputte Antwort und löscht nichts
+    if (!Array.isArray(j.items) || j.items.some((i: any) => !i?.id)) throw new UserError(UNEXPECTED);
+    items.push(...j.items);
+    pageToken = j.nextPageToken;
+  } while (pageToken);
+  if (!items.length) throw new UserError(UNEXPECTED);
   const seen = items.map((i) => String(i.id));
   db.transaction((tx) => {
     for (const i of items) {
@@ -160,8 +191,10 @@ async function runSource(sourceId: number): Promise<string | null> {
     do {
       const j = await api(acc, `/calendars/${encodeURIComponent(src.googleCalendarId)}/events`, {
         singleEvents: "true", orderBy: "startTime", showDeleted: "false", maxResults: "2500", timeMin, timeMax, pageToken,
-        fields: "nextPageToken,items(id,status,summary,location,start,end,eventType,attendees(self,responseStatus))",
+        fields: "kind,nextPageToken,items(id,status,summary,location,start,end,eventType,attendees(self,responseStatus))",
       });
+      // Leere Kalender dürfen "items" weglassen, dann muss die Antwort sich aber als Terminliste ausweisen
+      if (j.items === undefined ? j.kind !== "calendar#events" : !Array.isArray(j.items) || j.items.some((i: any) => !i?.id)) throw new UserError(UNEXPECTED);
       for (const it of (j.items ?? []) as any[]) {
         if (it.status === "cancelled" || it.eventType === "workingLocation" || it.eventType === "focusTime") continue;
         if ((it.attendees ?? []).some((a: any) => a.self && a.responseStatus === "declined")) continue;
@@ -185,7 +218,7 @@ async function runSource(sourceId: number): Promise<string | null> {
     });
     return null;
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Unbekannter Fehler";
+    const msg = explain(e, "Google");
     db.update(calendarSources).set({ lastError: msg }).where(eq(calendarSources.id, sourceId)).run();
     if (e instanceof ReconnectError) db.update(googleAccounts).set({ status: "reconnect", lastError: msg }).where(eq(googleAccounts.id, acc.id)).run();
     return msg;
@@ -228,7 +261,7 @@ export async function disconnectAccount(accountId: number) {
 }
 
 // ---------- Schreiben ----------
-export class WriteError extends Error {}
+export class WriteError extends UserError {}
 
 type Source = typeof calendarSources.$inferSelect;
 export const sourceWritable = (s: Source, a: Account) =>
@@ -256,7 +289,7 @@ async function write(acc: Account, method: "POST" | "PATCH" | "DELETE", path: st
     if (r.status === 401 && attempt === 0) { tokens.delete(acc.id); continue; }
     if (r.status === 403) throw new WriteError("Google verweigert das Schreiben. Bitte das Konto unter Verwaltung neu verbinden und dabei alle Häkchen gesetzt lassen.");
     if (r.status === 404 || r.status === 410) throw new WriteError("Dieser Termin existiert in Google nicht mehr. Bitte abgleichen.");
-    if (!r.ok) throw new WriteError(`Google-API antwortet mit Fehler ${r.status}`);
+    if (!r.ok) throw new WriteError(apiError(r.status).message);
     return r.status === 204 ? null : ((await r.json()) as Record<string, any>);
   }
   throw new WriteError("Die Anmeldung bei Google ist fehlgeschlagen.");

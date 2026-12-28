@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { aiAnalyze, applyCapture, applyGoogleCapture } from "@/app/ai-actions";
 import { KINDS, type Item, type Kind } from "@/lib/ai-core";
 import { Field } from "./Forms";
@@ -33,7 +34,7 @@ export function Capture({ people, provider }: { people: Person[]; provider: stri
   const [error, setError] = useState("");
   const [done, setDone] = useState<number | null>(null);
   const [usd, setUsd] = useState(0);
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const { targets, defaultTarget } = useWriteTargets();
   const [target, setTarget] = useState(defaultTarget);
   const [inGoogle, setInGoogle] = useState(0);

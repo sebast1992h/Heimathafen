@@ -21,7 +21,8 @@ import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
 import { ModalButton } from "@/components/Modal";
 import { requireCtx, type Ctx } from "@/lib/auth";
-import { checkTarget, getBackupSettings, listBackups } from "@/lib/backup";
+import { backupDir, checkTarget, getBackupSettings, listBackups } from "@/lib/backup";
+import { dirResponds } from "@/lib/reach";
 import { nowIn } from "@/lib/dates";
 import { framePhotoUrls, getFrameSettings, listFramePhotos } from "@/lib/frame";
 import { STATES } from "@/lib/holidays";
@@ -158,10 +159,10 @@ function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; peo
   );
 }
 
-function AnzeigeTab({ ctx }: { ctx: Ctx }) {
+async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
   const vs = getViewSettings(), ns = getNoteSettings();
   const ms = getMorningSettings();
-  const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = framePhotoUrls(ctx.family.id);
+  const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = await framePhotoUrls(ctx.family.id);
   const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : ""}`;
   const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
   const schoolStatus = shErr ? "nicht geladen (wird erneut versucht)" : shAt && schoolHolidayRows("0000-01-01", "9999-12-31", vs.state).length ? "sichtbar" : "noch nicht geladen";
@@ -215,8 +216,10 @@ function AnzeigeTab({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function BackupSection() {
-  const bs = getBackupSettings(), { files, error } = listBackups(), target = checkTarget();
+async function BackupSection() {
+  const bs = getBackupSettings(), up = await dirResponds(backupDir());
+  const { files, error } = up ? listBackups() : { files: [], error: "Der Sicherungsordner antwortet nicht." };
+  const target = up ? checkTarget() : { ok: false, sameDisk: false, message: "Das Netzlaufwerk antwortet nicht. Bitte prüfen, ob es erreichbar und eingebunden ist." };
   const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   const dmy = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
   return (

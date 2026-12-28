@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import type { Result } from "@/lib/types";
 import { useModalClose } from "./Modal";
 
@@ -13,7 +14,7 @@ export function ActionForm({
   className?: string;
 }) {
   const close = useModalClose();
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [error, setError] = useState<string | null>(null);
   return (
     <form
@@ -43,7 +44,7 @@ export function ActionButton({
   action, className = "btn", confirm, keepOpen, children,
 }: { action: () => Promise<Result>; className?: string; confirm?: string; keepOpen?: boolean; children: ReactNode }) {
   const close = useModalClose();
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [error, setError] = useState<string | null>(null);
   return (
     <>

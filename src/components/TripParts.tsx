@@ -1,6 +1,7 @@
 "use client";
 import { WeatherSource } from "./WeatherSource";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { addTripItem, addWeatherItems, buyTripItem, checkTripItem, declineWeather, deleteBag, moveToBag, removeTripItem, saveBag, toggleTripBag, updateTripItem } from "@/app/trip-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
@@ -37,7 +38,7 @@ export function TripView({ tripId, items: given, owners, everyone, cats, bags, c
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [err, setErr] = useState("");
-  const [, start] = useTransition();
+  const [, start] = useSafeTransition();
   const [drag, setDrag] = useState<{ x: number; y: number; label: string } | null>(null);
   const [hot, setHot] = useState<string | null>(null);
   const hotRef = useRef<string | null>(null);
@@ -194,7 +195,7 @@ export function TripView({ tripId, items: given, owners, everyone, cats, bags, c
 function AddItems({ tripId, owner, phase, cats }: { tripId: number; owner: string; phase: Phase; cats: Meta[] }) {
   const [err, setErr] = useState("");
   const [added, setAdded] = useState<string[]>([]);
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const ref = useRef<HTMLInputElement>(null);
   return (
     <form onSubmit={(e) => {

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { ActionForm } from "./ActionForm";
 import { getPushKey, removePushSubscription, savePushSubscription, saveNotifyPrefs, sendTestPush } from "@/app/actions";
 
@@ -18,7 +19,7 @@ type Env = { secure: boolean; supported: boolean; ios: boolean; standalone: bool
 export function NotifySettings({ remEventMin, remApprovals, isParent, devices }: { remEventMin: number; remApprovals: boolean; isParent: boolean; devices: string[] }) {
   const [env, setEnv] = useState<Env | null>(null);
   const [msg, setMsg] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
 
   useEffect(() => {
     (async () => {
@@ -42,7 +43,12 @@ export function NotifySettings({ remEventMin, remApprovals, isParent, devices }:
       await navigator.serviceWorker.ready;
       const perm = await Notification.requestPermission();
       if (perm !== "granted") { setMsg("Ohne Erlaubnis kann das Gerät keine Benachrichtigungen anzeigen."); return; }
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(await getPushKey()) }));
+      const key = keyBytes(await getPushKey());
+      let old = await reg.pushManager.getSubscription();
+      // Eine Anmeldung mit einem früheren Schlüssel taugt nicht mehr: dann neu anmelden
+      const used = old?.options.applicationServerKey;
+      if (old && used && String(new Uint8Array(used)) !== String(key)) { await old.unsubscribe(); old = null; }
+      const sub = old ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
       const r = await savePushSubscription(sub.toJSON(), navigator.userAgent.replace(/\s+/g, " "));
       if ("error" in r) { setMsg(r.error); return; }
       setEnv((e) => e && { ...e, here: true, permission: "granted" });

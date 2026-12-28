@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { ModalShell } from "./Modal";
 import { addListItem, deleteListItem, reorderListItems, toggleListItem, updateListItem } from "@/app/actions";
@@ -7,7 +8,7 @@ import { moveBefore } from "@/lib/backlog";
 import { CATEGORIES } from "@/lib/categories";
 
 export function AddItem({ listId }: { listId: number }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [err, setErr] = useState("");
   const ref = useRef<HTMLInputElement>(null);
   return (
@@ -59,7 +60,7 @@ function ItemEditForm({ id, text, spec, category, showCategory }: { id: number; 
 export function ItemRow({
   id, text, spec, checked, category, grouped,
 }: { id: number; text: string; spec: string; checked: boolean; category: string | null; grouped: boolean }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -90,7 +91,7 @@ export function SortableItems({ listId, items, grouped, manual }: { listId: numb
   const [hover, setHover] = useState<{ id: number; after: boolean } | null>(null);
   const hoverRef = useRef(hover);
   const [err, setErr] = useState("");
-  const [, start] = useTransition();
+  const [, start] = useSafeTransition();
   useEffect(() => setLocal(null), [items]);
   const ordered = local ? [...items].sort((a, b) => local.indexOf(a.id) - local.indexOf(b.id)) : items;
 

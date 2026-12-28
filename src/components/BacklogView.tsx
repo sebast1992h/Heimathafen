@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { assignBacklog, reorderBacklog, returnToBacklog, saveBacklogItem } from "@/app/actions";
 import { Avatar } from "./Avatar";
 import { Fold } from "./Compact";
@@ -32,7 +33,7 @@ export function BacklogView({ items, people, load, today, initialExp = null }: {
   useEffect(() => setLocal(null), [items]);
   const [undo, setUndo] = useState<{ ids: number[]; text: string } | null>(null);
   const [err, setErr] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
 
   const cands = (c: Chore) => c.candidateIds.split(",").filter(Boolean).map(Number);
   const manual = sortBacklog(items, "manual");
@@ -239,7 +240,7 @@ function AssignDialog({ chores, people, load, today, initialDate, onDone }: {
   const [pid, setPid] = useState<number | null>(choices.length === 1 ? choices[0].id : null);
   const [tod, setTod] = useState("");
   const [err, setErr] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const day = load[date];
   const adding = chores.reduce((a, c) => a + (c.estimateMinutes ?? 0), 0);
 

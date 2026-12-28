@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { useRouter } from "next/navigation";
 import { findPlaces } from "@/app/actions";
 import { archiveTrip, deleteTrip, previewTrip, saveTrip, type TripPreview } from "@/app/trip-actions";
@@ -25,7 +26,7 @@ function PlaceField({ place, lat, lon }: { place: string; lat: number | null; lo
   const [spot, setSpot] = useState(lat !== null && lon !== null ? { lat, lon } : null);
   const [found, setFound] = useState<{ name: string; detail: string; lat: number; lon: number }[]>([]);
   const [msg, setMsg] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const search = () => start(async () => {
     setMsg("");
     const r = await findPlaces(q);
@@ -61,7 +62,7 @@ export function TripForm({ trip, opts, note }: { trip: TripFormData; opts: TripF
   const [pre, setPre] = useState<TripPreview | null>(null);
   const [preErr, setPreErr] = useState("");
   const [err, setErr] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
 
   const look = useCallback(() => {
     clearTimeout(timer.current);

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { usePathname, useRouter } from "next/navigation";
 import { togglePack } from "@/app/actions";
 import { checkTripItem } from "@/app/trip-actions";
@@ -46,7 +47,7 @@ export function MorningEnd({ tz, preview }: { tz: string; preview: boolean }) {
 }
 
 export function PackItem({ personId, date, item, done, disabled }: { personId: number; date: string; item: string; done: boolean; disabled: boolean }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [err, setErr] = useState("");
   return (
     <button type="button" className={`pack${done ? " done" : ""}${pending ? " busy" : ""}`} disabled={disabled || pending} aria-pressed={done}
@@ -58,7 +59,7 @@ export function PackItem({ personId, date, item, done, disabled }: { personId: n
 
 /** Eintrag der Packliste in der Morgenansicht am Abreisetag. */
 export function TripPackItem({ id, name, qty, done }: { id: number; name: string; qty: number; done: boolean }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [err, setErr] = useState("");
   return (
     <button type="button" className={`pack${done ? " done" : ""}${pending ? " busy" : ""}`} disabled={pending} aria-pressed={done} title={err}

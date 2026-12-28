@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { toggleChore } from "@/app/actions";
 import { Confetti } from "./Confetti";
 
@@ -11,7 +12,7 @@ export function ChoreCard({
   state: "open" | "pending" | "done"; disabled: boolean; asUserId?: number;
   href?: string; // Aufgabe erledigt sich woanders (Packliste): Antippen führt dorthin
 }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [won, setWon] = useState("");

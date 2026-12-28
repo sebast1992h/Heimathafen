@@ -6,6 +6,7 @@ import { addDays } from "./dates";
 import { getSetting, setSetting } from "./settings";
 import { isState, STATES } from "./holidays";
 import type { CalItem } from "./cal";
+import { explain, UserError } from "./errors";
 
 // Datenquelle: OpenHolidays (freie Schnittstelle, ohne Konto). Basisadresse nur zum Testen überschreibbar.
 const BASE = () => process.env.HOLIDAYS_API_BASE ?? "https://openholidaysapi.org";
@@ -36,9 +37,13 @@ async function runHolidays(state: string, today: string): Promise<number> {
   const from = addDays(today, -60), to = addDays(today, 900); // die Schnittstelle erlaubt höchstens 1095 Tage
   const url = `${BASE()}/SchoolHolidays?countryIsoCode=DE&subdivisionCode=DE-${state}&languageIsoCode=DE&validFrom=${from}&validTo=${to}`;
   const r = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error(`Die Ferien-Schnittstelle antwortet mit Fehler ${r.status}.`);
-  const rows = parseSchoolHolidays(await r.json());
+  if (!r.ok) throw new UserError(`Der Ferien-Dienst antwortet mit Fehler ${r.status}.`);
+  const json = await r.json();
+  const rows = parseSchoolHolidays(json);
   const db = getDb();
+  // Gespeicherte Ferien nur ersetzen, wenn die Antwort auch Ferien enthält: ein geändertes Format darf nichts löschen
+  const stored = db.select().from(schoolHolidays).where(and(eq(schoolHolidays.state, state), gte(schoolHolidays.endDate, today))).get();
+  if (!Array.isArray(json) || (!rows.length && (json.length || stored))) throw new UserError("Der Ferien-Dienst hat unerwartet geantwortet. Die gespeicherten Ferien bleiben erhalten.");
   db.transaction((tx) => {
     tx.delete(schoolHolidays).where(and(eq(schoolHolidays.state, state), gte(schoolHolidays.endDate, from))).run();
     for (const p of rows) tx.insert(schoolHolidays).values({ state, ...p }).onConflictDoNothing().run();
@@ -55,7 +60,7 @@ export async function ensureSchoolHolidays(state: string, today: string, force =
   if (!force && Date.now() - schoolFetchedAt(state) < WEEK) return { ok: true };
   try { await syncSchoolHolidays(state, today); return { ok: true }; }
   catch (e) {
-    const msg = e instanceof Error ? e.message : "Unbekannter Fehler";
+    const msg = explain(e, "Der Ferien-Dienst").replace(/\.$/, "");
     setSetting(`sh_error_${state}`, msg);
     // nach einem Fehler in 6 Stunden erneut versuchen
     setSetting(`sh_fetched_${state}`, String(Date.now() - WEEK + 6 * 3_600_000));

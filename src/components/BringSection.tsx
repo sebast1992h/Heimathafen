@@ -14,7 +14,7 @@ export function BringSection({ ctx }: { ctx: Ctx }) {
   const links = acc ? db.select().from(bringLinks).where(eq(bringLinks.accountId, acc.id)).all() : [];
   const linked = new Set(links.map((l) => l.listId));
   const stamp = (t: number | null) =>
-    t ? new Intl.DateTimeFormat("de-DE", { timeZone: ctx.tz, hour: "2-digit", minute: "2-digit" }).format(t) : null;
+    t ? new Intl.DateTimeFormat("de-DE", { timeZone: ctx.tz, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(t) : null;
   const bringLists: { uuid: string; name: string }[] = acc ? JSON.parse(acc.listsJson) : [];
 
   return (

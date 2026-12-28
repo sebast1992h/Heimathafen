@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Field } from "./Forms";
 import { ColorPicker, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
@@ -14,7 +15,7 @@ import type { Person } from "@/lib/types";
 // ---- Schnelleintrag: gefüttert, Gassi … ----
 export type QuickItem = { kind: string; label: string; emoji: string; last: string | null; logId: number | null };
 export function PetQuick({ petId, items, asUserId }: { petId: number; items: QuickItem[]; asUserId?: number }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [again, setAgain] = useState<{ kind: string; text: string } | null>(null);
   const [err, setErr] = useState("");
   const run = (kind: string, force: boolean) => start(async () => {
@@ -48,7 +49,7 @@ export function PetQuick({ petId, items, asUserId }: { petId: number; items: Qui
 }
 
 export function DoseButton({ medId, slot, label, sub, given, asUserId, disabled }: { medId: number; slot: string; label: string; sub: string; given: boolean; asUserId?: number; disabled?: boolean }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const [err, setErr] = useState("");
   return (
     <button type="button" className={`dose${given ? " done" : ""}`} disabled={pending || disabled} aria-pressed={given} data-med={medId} data-slot={slot}

@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { archiveExpedition, deleteExpedition, saveExpedition } from "@/app/expedition-actions";
 import { saveBacklogItem } from "@/app/actions";
 import { ActionButton, ActionForm } from "./ActionForm";
@@ -38,7 +39,7 @@ export function ProgressBar({ percent, label }: { percent: number; label: string
 /** Neue kleine Aufgabe direkt in dieser Expedition (landet im Backlog). */
 export function ExpeditionQuickAdd({ expeditionId }: { expeditionId: number }) {
   const [err, setErr] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   return (
     <form className="bl-add" onSubmit={(e) => {
       e.preventDefault();

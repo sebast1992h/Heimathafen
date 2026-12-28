@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { backupNow, restoreBackup, saveBackupSettings } from "@/app/backup-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Field } from "./Forms";
@@ -20,7 +21,7 @@ export const BackupNowButton = () => <ActionButton action={() => backupNow()} cl
 export function RestoreButton({ name, label }: { name: string; label: string }) {
   const [state, setState] = useState<"idle" | "busy" | "restarting">("idle");
   const [err, setErr] = useState("");
-  const [, start] = useTransition();
+  const [, start] = useSafeTransition();
   const waitForServer = async () => {
     for (let i = 0; i < 90; i++) {
       await new Promise((r) => setTimeout(r, 2000));
