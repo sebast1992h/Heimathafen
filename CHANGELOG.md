@@ -4,6 +4,15 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.14.0 – 28.12.2026
+
+### Neu
+
+- **Essen planen mit Kacheln:** Gericht antippen, dann direkt antippen, was fehlt. Die häufigsten Gerichte und „Reste“ stehen als große Kacheln bereit, die Suche bleibt darüber.
+- „Was fehlt?“ zeigt Zutaten und Sachen zum Gericht als Kacheln mit Symbol, auch Eigenes über „Anderes“. 20 Symbole sind selbst gezeichnet (z. B. Mehl, Sahne, Quark), für alles andere gibt es passende Emojis.
+- Lange drücken auf eine Kachel ändert ihr Symbol.
+- Ein geplantes Gericht öffnet sich als ruhige Karte mit „Einkaufen“ und „Rezept und Zutaten“. Alles Weitere steckt hinter „⋯“.
+
 ## 0.13.2 – 28.12.2026
 
 - Kalender: Kurze Termine (unter 45 Minuten) stehen in einer Zeile mit der Uhrzeit vorne, statt unten abgeschnitten zu werden.

@@ -9,14 +9,16 @@ import type { ListOpt, RecipeInfo } from "@/lib/types";
 export type Dish = { id: number; title: string; emoji: string | null; leftover: boolean; course: string; recipe: RecipeInfo | null };
 
 /** Dialog einer Mahlzeit: bei einem Gericht direkt dessen Ansicht, bei mehreren die Übersicht der Gänge. */
-export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: string; dishes: Dish[]; canEdit: boolean; lists: ListOpt[]; defaultListId: number | null }) {
+export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: string; dishes: Dish[]; canEdit: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string> }) {
   const [at, setAt] = useState<number | "add" | null>(null); // null = Übersicht
   // Beim ersten Gericht bleibt der Dialog auf seiner Abschlussmeldung, auch wenn die Seite neu lädt.
-  const [fresh] = useState(dishes.length === 0);
+  const [fresh, setFresh] = useState(dishes.length === 0);
+  const [round, setRound] = useState(0); // jeder weitere Gang beginnt von vorn
+  const addCourse = () => { setFresh(false); setRound((n) => n + 1); setAt("add"); };
 
-  if (fresh) return <MealDialog mode="meal" date={date} slot={slot} {...c} />;
+  if (fresh) return <MealDialog mode="meal" date={date} slot={slot} onAddCourse={addCourse} {...c} />;
   if (at === "add") {
-    return <MealDialog key="add" mode="meal" date={date} slot={slot} course={dishes.some((d) => d.course === MAIN_COURSE) ? "Beilage" : MAIN_COURSE} onBack={() => setAt(null)} {...c} />;
+    return <MealDialog key={`add${round}`} onAddCourse={addCourse} mode="meal" date={date} slot={slot} course={dishes.some((d) => d.course === MAIN_COURSE) ? "Beilage" : MAIN_COURSE} onBack={() => setAt(null)} {...c} />;
   }
   const single = dishes.length === 1;
   const sel = single ? dishes[0] : dishes.find((d) => d.id === at);
@@ -24,7 +26,7 @@ export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: str
     return (
       <MealDialog
         key={sel.id} mode="meal" date={date} slot={slot} meal={sel} recipe={sel.recipe}
-        onAddCourse={single && c.canEdit ? () => setAt("add") : undefined} onBack={single ? undefined : () => setAt(null)} {...c}
+        onAddCourse={c.canEdit ? addCourse : undefined} onBack={single ? undefined : () => setAt(null)} {...c}
       />
     );
   }

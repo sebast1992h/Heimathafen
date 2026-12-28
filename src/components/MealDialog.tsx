@@ -4,6 +4,9 @@ import { ActionButton, ActionForm } from "./ActionForm";
 import { CopyDialog } from "./CopyDialog";
 import { CoursePicker } from "./CoursePicker";
 import { ShoppingInput } from "./ShoppingInput";
+import { DishTiles } from "./DishTiles";
+import { ShoppingTiles, type ShopTile } from "./ShoppingTiles";
+import { dishSymbol } from "@/lib/symbols";
 import { ModalButton, useModalClose } from "./Modal";
 import {
   addIngredientsToList, deleteMeal, deleteRecipe, pickerPrepare, pickerSearch, reloadRecipeImage, saveMeal, setMealCourse, setRecipeExtras, uploadRecipeImage,
@@ -32,7 +35,7 @@ const SOURCE = { mealie: "Aus Mealie", web: "Von einer Webseite", free: "Eigener
 export function MealDialog(props: {
   mode: "meal" | "add" | "recipe"; date?: string; slot?: string; meal?: MealView | null; recipe?: RecipeInfo | null;
   course?: string; onAddCourse?: () => void; onBack?: () => void;
-  canEdit: boolean; lists: ListOpt[]; defaultListId: number | null;
+  canEdit: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string>;
 }) {
   const { mode, meal, recipe, lists } = props;
   const close = useModalClose();
@@ -41,15 +44,16 @@ export function MealDialog(props: {
   const [res, setRes] = useState<SearchResult | null>(null);
   const [prep, setPrep] = useState<Prepared | null>(null);
   const [listOnly, setListOnly] = useState(false);
-  const [items, setItems] = useState<Ingredient[]>([]); // selbst eingegeben
+  const [shopTiles, setShopTiles] = useState<ShopTile[]>([]);
   const [draft, setDraft] = useState("");
-  const [kept, setKept] = useState<Set<number>>(new Set()); // angehakte gemerkte Sachen
   const [remember, setRemember] = useState(false);
   const [newExtras, setNewExtras] = useState<Ingredient[]>([]); // in der Ansicht dazu gemerkt
   const [newDraft, setNewDraft] = useState("");
   const [adding, setAdding] = useState(false);
   const [listId, setListId] = useState<number | null>(props.defaultListId ?? lists[0]?.id ?? null);
-  const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState<"course" | "recipe" | "extras" | null>(null);
+  const [finished, setFinished] = useState<"meal" | "list">("meal");
   const [busy, start] = useSafeTransition();
   const [course, setCourse] = useState(meal?.course ?? props.course ?? MAIN_COURSE);
   const [error, setError] = useState("");
@@ -57,24 +61,32 @@ export function MealDialog(props: {
   const seq = useRef(0);
 
   useEffect(() => {
-    if (stage !== "pick") return;
+    if (stage !== "pick" || (mode === "meal" && !q.trim())) return; // ohne Eingabe stehen die Kacheln da
     const mine = ++seq.current;
     const t = setTimeout(async () => {
       const r = await pickerSearch(q);
       if (seq.current === mine && !("error" in r)) setRes(r);
     }, q ? 250 : 0);
     return () => clearTimeout(t);
-  }, [q, stage]);
+  }, [q, stage, mode]);
 
   const listTitle = lists.find((l) => l.id === listId)?.title ?? "";
   const linked = !!lists.find((l) => l.id === listId)?.linked;
 
-  /** Schritt "Auf die Einkaufsliste?" öffnen; `onlyList`, wenn er nachträglich aus der Ansicht kommt. */
+  /** Schritt "Was fehlt?" öffnen; `onlyList`, wenn er nachträglich aus der Ansicht kommt. */
   function shop(p: Prepared, onlyList: boolean) {
+    const seen = new Set<string>();
+    const next: ShopTile[] = [];
+    for (const [list, kind] of [[p.ingredients, "ing"], [p.extras, "kept"], [p.bought, "bought"]] as const) {
+      for (const it of list) {
+        const key = it.name.trim().toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        next.push({ ...it, kind, on: kind !== "bought" });
+      }
+    }
     setPrep(p);
-    setChecked(new Set(p.ingredients.map((_, i) => i)));
-    setKept(new Set(p.extras.map((_, i) => i)));
-    setItems([]);
+    setShopTiles(next);
     setDraft("");
     setRemember(false);
     setListOnly(onlyList);
@@ -102,22 +114,26 @@ export function MealDialog(props: {
     });
   }
 
-  const extras = prep ? mergeItems(prep.extras.filter((_, i) => kept.has(i)), mergeItems(items, parseLine(draft))) : [];
-  const total = checked.size + extras.length;
+  // Zutaten gehen über ihre Position im Rezept, alles andere mit Namen und Menge
+  const checked = prep ? prep.ingredients.flatMap((it, i) => (shopTiles.some((t) => t.kind === "ing" && t.on && t.name === it.name) ? [i] : [])) : [];
+  const extras = mergeItems(shopTiles.filter((t) => t.on && t.kind !== "ing"), parseLine(draft));
+  const total = checked.length + extras.length;
+  const rememberable = draft.trim() !== "" || shopTiles.some((t) => t.on && (t.kind === "own" || t.kind === "bought"));
 
   function submit() {
     if (!prep || listId === null) return;
     setError("");
     start(async () => {
-      const r = await addIngredientsToList(prep.recipeId, listId, [...checked], extras, remember);
+      const r = await addIngredientsToList(prep.recipeId, listId, checked, extras, remember && rememberable);
       if ("error" in r) return setError(r.error);
       setNote(`${r.added} ${r.added === 1 ? "Sache" : "Sachen"} auf „${listTitle}“ gesetzt${r.skipped ? ` (${r.skipped} ${r.skipped === 1 ? "stand" : "standen"} schon drauf)` : ""}.${linked && r.added ? " Bring! wird gleich aktualisiert." : ""}`);
+      setFinished("list");
       setStage("done");
     });
   }
 
   const fromRecipe = (r: RecipeInfo): Prepared => ({
-    recipeId: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, leftover: false, sourceUrl: r.sourceUrl, ingredients: r.ingredients, extras: r.extras,
+    recipeId: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, leftover: false, sourceUrl: r.sourceUrl, ingredients: r.ingredients, extras: r.extras, bought: r.bought,
   });
 
   const row = (key: string, imageName: string | null, emoji: string | null, title: string, badge: string, c: Choice) => (
@@ -125,19 +141,6 @@ export function MealDialog(props: {
       <Thumb imageName={imageName} emoji={emoji} size="sm" />
       <span className="pt"><b>{title}</b><small>{badge}</small></span>
     </button>
-  );
-
-  const boxes = (list: Ingredient[], on: Set<number>, set: (v: Set<number>) => void) => (
-    <div className="ingr">
-      <div className="chk-list">
-        {list.map((it, i) => (
-          <label key={i} className="check">
-            <input type="checkbox" checked={on.has(i)} onChange={(e) => { const n = new Set(on); if (e.target.checked) n.add(i); else n.delete(i); set(n); }} />
-            <span>{it.name}{it.spec && <small className="hint"> · {it.spec}</small>}</span>
-          </label>
-        ))}
-      </div>
-    </div>
   );
 
   const listSelect = (
@@ -150,34 +153,7 @@ export function MealDialog(props: {
     </label>
   );
 
-  // ---------- Ansicht eines vorhandenen Gerichts oder Rezepts ----------
-  if (stage === "view") {
-    const title = recipe?.title ?? meal?.title ?? "";
-    return (
-      <div className="mealview">
-        {props.onBack && <button type="button" className="btn small" style={{ marginBottom: ".6rem" }} onClick={props.onBack}>‹ Zurück zum Menü</button>}
-        <div className="mv-head">
-          <Thumb imageName={recipe?.imageName ?? null} emoji={recipe?.emoji ?? meal?.emoji ?? null} size="lg" />
-          <div>
-            <h3>{title}</h3>
-            {recipe && <small className="hint">{SOURCE[recipe.source]}</small>}
-            {recipe?.sourceUrl && (
-              <p style={{ margin: ".3rem 0 0" }}><a className="link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">{recipe.source === "mealie" ? "In Mealie öffnen" : "Zur Webseite"}</a></p>
-            )}
-          </div>
-        </div>
-        {mode === "meal" && meal && props.canEdit && (
-          <CoursePicker value={course} onChange={setCourse} onCommit={async (v) => { const r = await setMealCourse(meal.id, v); if ("error" in r) setError(r.error); }} />
-        )}
-        {mode === "meal" && error && <p className="form-error" role="alert">{error}</p>}
-        {recipe && recipe.ingredients.length > 0 && (
-          <>
-            <div className="sect">Zutaten</div>
-            <ul className="ilist">{recipe.ingredients.map((it, i) => <li key={i}>{it.name}{it.spec && <small className="hint"> · {it.spec}</small>}</li>)}</ul>
-          </>
-        )}
-        {recipe && recipe.ingredients.length === 0 && recipe.source !== "free" && <p className="hint">Zu diesem Rezept sind keine Zutaten hinterlegt.</p>}
-        {recipe && (recipe.extras.length > 0 || props.canEdit) && (
+  const remembered = (recipe: RecipeInfo) => (
           <>
             <div className="sect">Gemerkt für den Einkauf</div>
             {recipe.extras.length > 0 && (
@@ -205,23 +181,96 @@ export function MealDialog(props: {
               })}>Merken</button>
             )}
           </>
+  );
+
+  const emptyPrep = (): Prepared => ({ recipeId: null, title: meal?.title ?? "", emoji: meal?.emoji ?? null, imageName: null, leftover: true, sourceUrl: null, ingredients: [], extras: [], bought: [] });
+
+  // ---------- Geplantes Gericht ----------
+  if (stage === "view" && mode === "meal" && meal) {
+    const title = recipe?.title ?? meal.title;
+    const known = [recipe?.ingredients.length ? `${recipe.ingredients.length} Zutaten` : "", recipe?.extras.length ? `${recipe.extras.length} Gemerktes` : ""].filter(Boolean).join(" und ");
+    return (
+      <div>
+        {props.onBack && <button type="button" className="btn small" style={{ marginBottom: ".6rem" }} onClick={props.onBack}>‹ Zurück zum Menü</button>}
+        <div className="mcard-top">
+          <Thumb imageName={recipe?.imageName ?? null} emoji={recipe?.emoji ?? meal.emoji} size="lg" />
+          <div>
+            <h3>{title}</h3>
+            {props.canEdit
+              ? <button type="button" className="coursebtn" aria-expanded={open === "course"} onClick={() => setOpen(open === "course" ? null : "course")}>{course || "Eigener Gang"} ▾</button>
+              : <small className="hint">{meal.course}</small>}
+          </div>
+          {props.canEdit && <button type="button" className="x" aria-label="Mehr" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>}
+        </div>
+        {menu && (
+          <div className="mmenu">
+            <button type="button" className="btn small" onClick={() => setStage("pick")}>Anderes Gericht wählen</button>
+            {props.onAddCourse && <button type="button" className="btn small" onClick={props.onAddCourse}>+ Gang hinzufügen</button>}
+            <ModalButton label="Kopieren …" title="Essen kopieren" className="btn small"><CopyDialog mode="meal" fromDate={props.date!} fromSlot={props.slot} /></ModalButton>
+            {recipe && <button type="button" className="btn small" onClick={() => { setOpen("extras"); setMenu(false); }}>Gemerktes ändern</button>}
+            <ActionButton action={() => deleteMeal(meal.id)} className="btn small danger">Aus dem Plan entfernen</ActionButton>
+          </div>
         )}
-        {error && mode !== "meal" && <p className="form-error" role="alert">{error}</p>}
+        {open === "course" && (
+          <CoursePicker value={course} onChange={setCourse} onCommit={async (v) => { const r = await setMealCourse(meal.id, v); if ("error" in r) setError(r.error); }} />
+        )}
+        {lists.length > 0 && (
+          <button type="button" className="bigrow main" onClick={() => shop(recipe ? fromRecipe(recipe) : emptyPrep(), true)}>
+            <span className="i">🛒</span><span><b>Einkaufen</b>{known && <small>{known}</small>}</span><span className="go" aria-hidden>›</span>
+          </button>
+        )}
+        {recipe && (recipe.ingredients.length > 0 || recipe.sourceUrl) && (
+          <>
+            <button type="button" className="bigrow" aria-expanded={open === "recipe"} onClick={() => setOpen(open === "recipe" ? null : "recipe")}>
+              <span className="i">📖</span><span><b>Rezept und Zutaten</b><small>{SOURCE[recipe.source]}</small></span><span className="go" aria-hidden>{open === "recipe" ? "▾" : "›"}</span>
+            </button>
+            {open === "recipe" && (
+              <div>
+                {recipe.ingredients.length > 0 ? <ul className="ilist">{recipe.ingredients.map((it, i) => <li key={i}>{it.name}{it.spec && <small className="hint"> · {it.spec}</small>}</li>)}</ul> : <p className="hint">Zu diesem Rezept sind keine Zutaten hinterlegt.</p>}
+                {recipe.sourceUrl && <p><a className="link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">{recipe.source === "mealie" ? "In Mealie öffnen" : "Zur Webseite"}</a></p>}
+              </div>
+            )}
+          </>
+        )}
+        {recipe && open === "extras" && props.canEdit && remembered(recipe)}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="actions"><button type="button" className="btn primary" onClick={close}>Fertig</button></div>
+      </div>
+    );
+  }
+
+  // ---------- Ansicht eines vorhandenen Gerichts oder Rezepts ----------
+  if (stage === "view") {
+    const title = recipe?.title ?? meal?.title ?? "";
+    return (
+      <div className="mealview">
+        {props.onBack && <button type="button" className="btn small" style={{ marginBottom: ".6rem" }} onClick={props.onBack}>‹ Zurück zum Menü</button>}
+        <div className="mv-head">
+          <Thumb imageName={recipe?.imageName ?? null} emoji={recipe?.emoji ?? meal?.emoji ?? null} size="lg" />
+          <div>
+            <h3>{title}</h3>
+            {recipe && <small className="hint">{SOURCE[recipe.source]}</small>}
+            {recipe?.sourceUrl && (
+              <p style={{ margin: ".3rem 0 0" }}><a className="link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">{recipe.source === "mealie" ? "In Mealie öffnen" : "Zur Webseite"}</a></p>
+            )}
+          </div>
+        </div>
+        {recipe && recipe.ingredients.length > 0 && (
+          <>
+            <div className="sect">Zutaten</div>
+            <ul className="ilist">{recipe.ingredients.map((it, i) => <li key={i}>{it.name}{it.spec && <small className="hint"> · {it.spec}</small>}</li>)}</ul>
+          </>
+        )}
+        {recipe && recipe.ingredients.length === 0 && recipe.source !== "free" && <p className="hint">Zu diesem Rezept sind keine Zutaten hinterlegt.</p>}
+        {recipe && (recipe.extras.length > 0 || props.canEdit) && remembered(recipe)}
+        {error && <p className="form-error" role="alert">{error}</p>}
         {lists.length > 0 && (
           <div className="actions" style={{ justifyContent: "flex-start" }}>
-            <button type="button" className="btn primary" onClick={() => shop(recipe ? fromRecipe(recipe) : { recipeId: null, title: meal?.title ?? "", emoji: meal?.emoji ?? null, imageName: null, leftover: true, sourceUrl: null, ingredients: [], extras: [] }, true)}>Einkaufen …</button>
+            <button type="button" className="btn primary" onClick={() => shop(recipe ? fromRecipe(recipe) : emptyPrep(), true)}>Einkaufen …</button>
           </div>
         )}
         {props.canEdit && (
           <div className="actions" style={{ justifyContent: "flex-start", marginTop: "1.2rem" }}>
-            {mode === "meal" && meal && (
-              <>
-                {props.onAddCourse && <button type="button" className="btn primary" onClick={props.onAddCourse}>+ Gang hinzufügen</button>}
-                <button type="button" className="btn" onClick={() => setStage("pick")}>Anderes Gericht wählen</button>
-                <ModalButton label="Kopieren …" title="Essen kopieren" className="btn"><CopyDialog mode="meal" fromDate={props.date!} fromSlot={props.slot} /></ModalButton>
-                <ActionButton action={() => deleteMeal(meal.id)} className="btn danger">Aus dem Plan entfernen</ActionButton>
-              </>
-            )}
             {mode === "recipe" && recipe && (
               <>
                 {recipe.source !== "free" && <ActionButton action={() => reloadRecipeImage(recipe.id)} className="btn" keepOpen>Bild neu laden</ActionButton>}
@@ -243,17 +292,18 @@ export function MealDialog(props: {
   if (stage === "pick") {
     return (
       <div>
-        {mode === "meal" && <CoursePicker value={course} onChange={setCourse} />}
+        {mode === "meal" && <><p className="stephead" style={{ margin: "0 0 .5rem" }}>Was gibt’s?</p><div className="steps" aria-hidden><i className="on" /><i /></div></>}
         {props.onBack && !meal && <button type="button" className="btn small" style={{ marginBottom: ".6rem" }} onClick={props.onBack}>‹ Zurück zum Menü</button>}
         <input
-          className="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-          placeholder="Rezept suchen, Webadresse einfügen oder Gericht eintippen"
+          className="search" autoFocus={mode === "add"} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+          placeholder={mode === "meal" ? "Suchen, neu eintippen oder Webadresse" : "Rezept suchen, Webadresse einfügen oder Gericht eintippen"}
           aria-label="Gericht"
         />
         {error && <p className="form-error" role="alert">{error}</p>}
         {busy && <p className="hint">Einen Moment, das Rezept wird geladen …</p>}
-        <div className="picks">
-          {mode === "meal" && row("rest", null, "♻️", "Reste", "Von einem früheren Essen", { kind: "leftover" })}
+        {mode === "meal" && !q.trim() ? (
+          <DishTiles dishes={props.tiles} busy={busy} onDish={(recipeId) => choose({ kind: "saved", recipeId })} onRest={() => choose({ kind: "leftover" })} />
+        ) : <div className="picks">
           {res?.extra.map((x) => row(x.key, null, x.emoji, x.kind === "web" ? "Rezept von dieser Adresse übernehmen" : `„${x.title}“`, x.kind === "web" ? x.title : x.badge, { kind: x.kind, url: x.url, title: x.title }))}
           {res && res.saved.length > 0 && <div className="sect">Meine Rezepte</div>}
           {res?.saved.map((x) => row(x.key, x.imageName, x.emoji, x.title, x.badge, { kind: "saved", recipeId: x.recipeId }))}
@@ -262,7 +312,7 @@ export function MealDialog(props: {
           {res?.mealieState === "error" && <p className="form-error">Mealie: {res.mealieError}</p>}
           {res?.mealieState === "off" && <p className="hint">Mealie ist nicht verbunden. Das richtest du in der Verwaltung ein.</p>}
           {res && !res.saved.length && !res.mealie.length && !res.extra.length && res.mealieState !== "error" && <p className="hint">Nichts gefunden. Tippe einen Namen ein oder füge eine Webadresse ein.</p>}
-        </div>
+        </div>}
       </div>
     );
   }
@@ -271,22 +321,23 @@ export function MealDialog(props: {
   if (stage === "shop" && prep) {
     return (
       <div>
-        <div className="mv-head"><Thumb imageName={prep.imageName} emoji={prep.emoji} size="md" /><h3>{prep.title}</h3></div>
-        {!listOnly && <p className="hint" role="status">Ist eingetragen.</p>}
+        <div className="mcard-top">
+          <Thumb imageName={prep.imageName} emoji={dishSymbol(prep.title, prep.emoji)} size="md" />
+          <div><h3>Was fehlt?</h3><small className="hint">{prep.title}{!listOnly && " · ist eingetragen"}</small></div>
+        </div>
+        {!listOnly && <div className="steps" aria-hidden><i className="on" /><i className="on" /></div>}
         {prep.warning && <p className="flash err" role="status">{prep.warning}</p>}
-        <p className="lead">Auf die Einkaufsliste?</p>
         {listSelect}
-        {prep.ingredients.length > 0 && <><div className="sect">Zutaten</div>{boxes(prep.ingredients, checked, setChecked)}</>}
-        {prep.extras.length > 0 && <><div className="sect">Gemerkt</div>{boxes(prep.extras, kept, setKept)}</>}
-        {(prep.ingredients.length > 0 || prep.extras.length > 0) && <div className="sect">Noch etwas?</div>}
-        <ShoppingInput items={items} onItems={setItems} draft={draft} onDraft={setDraft} />
-        {prep.recipeId !== null && props.canEdit && (items.length > 0 || draft.trim()) && (
+        <ShoppingTiles tiles={shopTiles} onTiles={setShopTiles} draft={draft} onDraft={setDraft} symbols={props.symbols} canEdit={props.canEdit} />
+        {prep.recipeId !== null && props.canEdit && rememberable && (
           <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Beim Gericht merken</span></label>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="actions">
-          <button type="button" className="btn" onClick={() => (listOnly ? setStage("view") : close())} disabled={busy}>{listOnly ? "Zurück" : "Ohne Einkauf fertig"}</button>
-          <button type="button" className="btn primary" onClick={submit} disabled={busy || total === 0}>{busy ? "Einen Moment …" : `Auf die Liste${total ? ` (${total})` : ""}`}</button>
+        <div className="stickyfoot">
+          <button type="button" className="btn primary" onClick={submit} disabled={busy || total === 0}>
+            {busy ? "Einen Moment …" : total === 0 ? "Auf die Liste" : `${total} ${total === 1 ? "Sache" : "Sachen"} auf die Liste`}
+          </button>
+          <button type="button" className="linkbtn" onClick={() => (listOnly ? setStage("view") : close())} disabled={busy}>{listOnly ? "Zurück" : "Ohne Einkauf fertig"}</button>
         </div>
       </div>
     );
@@ -294,10 +345,14 @@ export function MealDialog(props: {
 
   // ---------- Fertig ----------
   return (
-    <div>
+    <div className="donebox">
+      <div className="big" aria-hidden>✅</div>
+      {mode === "meal" && <h3>{finished === "list" ? "Auf der Liste" : "Eingeplant"}</h3>}
       <p className="lead">{note}</p>
-      <div className="actions"><button type="button" className="btn primary" onClick={close}>Fertig</button></div>
+      <div className="actions" style={{ justifyContent: "center" }}>
+        {mode === "meal" && !listOnly && props.canEdit && props.onAddCourse && <button type="button" className="btn" onClick={props.onAddCourse}>Noch ein Gang dazu</button>}
+        <button type="button" className="btn primary" onClick={close}>Fertig</button>
+      </div>
     </div>
   );
 }
-
