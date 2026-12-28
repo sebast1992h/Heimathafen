@@ -1,5 +1,7 @@
 "use server";
 
+import { withCarry } from "@/lib/due";
+import { parseRhythm } from "@/lib/rhythm";
 import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -338,7 +340,9 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
   const once = str(fd, "recurrence") === "once";
   const onceDate = once ? str(fd, "onceDate") : "";
   if (once && !isDate(onceDate)) return fail("Bitte ein Datum für die einmalige Aufgabe wählen.");
-  const days = once ? "" : [...new Set(fd.getAll("day").map(Number).filter((d) => d >= 1 && d <= 7))].sort().join(",");
+  const rhythm = once ? null : parseRhythm(fd, nowIn(ctx.tz).date);
+  if (typeof rhythm === "string") return fail(rhythm);
+  const days = once || rhythm?.repeatUnit === "month" ? "" : [...new Set(fd.getAll("day").map(Number).filter((d) => d >= 1 && d <= 7))].sort().join(",");
   const tod = str(fd, "timeOfDay");
   const timeOfDay: "morning" | "day" | "evening" = tod === "morning" || tod === "evening" ? tod : "day";
   const points = Math.max(0, Math.min(100, Math.round(Number(fd.get("points")) || 0)));
@@ -355,12 +359,14 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
     estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
     remindTime: assigneeId && !rotateIds && isTime(str(fd, "remindTime")) ? str(fd, "remindTime") : null,
     needsApproval: fd.get("needsApproval") === "on",
+    repeatUnit: rhythm?.repeatUnit ?? ("week" as const), repeatEvery: rhythm?.repeatEvery ?? 1, monthRule: rhythm?.monthRule ?? "",
   };
   if (id) {
     const cur = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).get();
     if (cur?.backlog) return fail("Diese Aufgabe liegt im Backlog und wird dort bearbeitet.");
     const moved = cur && cur.onceDate !== values.onceDate;
-    db.update(chores).set({ ...values, ...(moved ? { overdueSince: null } : {}) }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
+    const changed = !cur || (["repeatUnit", "repeatEvery", "monthRule", "days"] as const).some((k) => cur[k] !== values[k]) || (rhythm !== null && cur.startsOn !== rhythm.from);
+    db.update(chores).set({ ...values, ...(moved ? { overdueSince: null } : {}), ...(rhythm ? { startsOn: rhythm.from, repeatSince: changed ? nowIn(ctx.tz).date : cur?.repeatSince ?? null } : { repeatSince: null }) }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
   } else {
     // Neu: je gewählter Person und Tageszeit eine eigene Aufgabe. Beim Abwechseln entscheidet die Rotation.
     const who = rotateIds ? [null] : [...new Set(fd.getAll("assigneeId").map((v) => (ctx.people.some((p) => p.id === Number(v)) ? Number(v) : null)))];
@@ -368,12 +374,12 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
     const picked = (["morning", "day", "evening"] as const).filter((t) => chosen.has(t));
     const times = picked.length ? picked : [timeOfDay];
     const persons = who.some((p) => p !== null) ? who.filter((p) => p !== null) : [null]; // „Allgemein“ nie zusätzlich zu Personen
-    const startsOn = once ? onceDate : nowIn(ctx.tz).date;
+    const startsOn = once ? onceDate : rhythm?.from ?? nowIn(ctx.tz).date;
     db.transaction((tx) => {
       for (const person of persons) for (const time of times) {
         const at = times.length > 1 ? str(fd, `remindTime_${time}`) : str(fd, "remindTime");
         tx.insert(chores).values({
-          ...values, familyId: ctx.family.id, startsOn, timeOfDay: time,
+          ...values, familyId: ctx.family.id, startsOn, repeatSince: rhythm ? nowIn(ctx.tz).date : null, timeOfDay: time,
           assigneeId: rotateIds ? null : person, remindTime: person && !rotateIds && isTime(at) ? at : null,
         }).run();
       }
@@ -510,7 +516,7 @@ export const toggleChore = audited("toggleChore", async (choreId: number, date: 
     });
   } else {
     if (chore.tripId) return fail("Diese Aufgabe erledigt sich über die Packliste.");
-    const eff = resolveAssignee(chore, date, getAbsences(ctx.family.id)); // Wechsel und Vertretung bei Tieraufgaben
+    const eff = resolveAssignee(withCarry(chore, date), date, getAbsences(ctx.family.id)); // Wechsel und Vertretung bei Tieraufgaben
     const extra = await finishChore(ctx, chore, date, { doneBy: as ?? ctx.filterId ?? eff ?? null, pointsUserId: eff ?? as ?? ctx.filterId ?? null });
     refresh();
     return { ...ok, ...extra };

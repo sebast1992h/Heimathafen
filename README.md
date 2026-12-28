@@ -16,7 +16,7 @@ Jeder sieht auf einen Blick, was heute ansteht: Termine, Schulbeginn, Schultasch
 ![Morgenansicht mit einer Spalte je Person](docs/screenshots/morgenansicht.png)
 
 ### ✅ Aufgaben und Schätze
-Kinder haken ab, Eltern geben frei, die Punkte werden gegen selbst gewählte Schätze eingelöst.
+Kinder haken ab, Eltern geben frei, die Punkte werden gegen selbst gewählte Schätze eingelöst. Aufgaben wiederholen sich an Wochentagen, alle paar Wochen oder monatlich.
 
 ![Aufgaben je Person](docs/screenshots/aufgaben.png)
 ![Schätze zum Einlösen](docs/screenshots/schaetze.png)

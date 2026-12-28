@@ -55,6 +55,8 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
     symbols: Object.fromEntries(db.select().from(itemSymbols).where(eq(itemSymbols.familyId, ctx.family.id)).all().map((s) => [s.name, s.symbol])),
   };
 
+  const slotCounts = (rows: typeof meals) => Object.fromEntries(SLOTS.map((s) => [s.key, rows.filter((m) => m.slot === s.key).length]));
+
   const href = (v: string, d: string) => `?v=${v}&d=${d}`;
   const range = `${fmtDM(days[0])} – ${fmtDM(days[6])}`;
 
@@ -80,7 +82,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
           <More>
             <span className="kw">KW {isoWeek(start)}</span>
             {ctx.canEdit && (
-              <ModalButton label="Woche kopieren …" title="Woche kopieren" className="btn small"><CopyDialog mode="week" fromDate={days[0]} /></ModalButton>
+              <ModalButton label="Woche kopieren …" title="Woche kopieren" className="btn small"><CopyDialog mode="week" fromDate={days[0]} counts={slotCounts(meals)} /></ModalButton>
             )}
           </More>
         )}
@@ -95,7 +97,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
           <div className="meals">
             <div />
             {days.map((d) => (
-              <DayHead key={d} date={d} label={dowLabel(d)} num={dayNum(d)} today={d === today} canEdit={ctx.canEdit} />
+              <DayHead key={d} date={d} label={dowLabel(d)} num={dayNum(d)} today={d === today} canEdit={ctx.canEdit} counts={slotCounts(meals.filter((x) => x.date === d))} />
             ))}
             {SLOTS.map((s) => (
               <div key={s.key} style={{ display: "contents" }}>

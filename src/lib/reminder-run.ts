@@ -1,3 +1,4 @@
+import { dueOn } from "./due";
 import { rollOverChores } from "./overdue";
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -34,7 +35,7 @@ export async function runReminders(at: Date = new Date()) {
         db.select({ id: choreCompletions.choreId }).from(choreCompletions)
           .where(and(eq(choreCompletions.date, now.date), inArray(choreCompletions.choreId, all.map((c) => c.id)))).all().map((r) => r.id),
       );
-      plans.push(...planChoreReminders(all, new Set(login.map((u) => u.id)), done, now.date, nowMin));
+      plans.push(...planChoreReminders(dueOn(all, now.date, now.date), new Set(login.map((u) => u.id)), done, now.date, nowMin));
     }
     await notify(plans.map((p) => ({ familyId: fam.id, ...p })));
 

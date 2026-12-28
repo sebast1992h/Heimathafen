@@ -32,7 +32,7 @@ export default async function SitterPage({ params }: { params: Promise<{ id: str
       {pet.sitterNote && <><h2>Wichtig</h2><p className="pre">{pet.sitterNote}</p></>}
       <h2>Tagesablauf</h2>
       {list.length === 0 ? <p>Keine festen Aufgaben eingetragen.</p> : (
-        <table><tbody>{list.map((c) => <tr key={c.id}><td>{TOD[c.timeOfDay]}</td><td>{c.emoji} {c.title}</td><td>{repeatLabel(c.days, c.onceDate)}</td></tr>)}</tbody></table>
+        <table><tbody>{list.map((c) => <tr key={c.id}><td>{TOD[c.timeOfDay]}</td><td>{c.emoji} {c.title}</td><td>{repeatLabel(c.days, c.onceDate, null, c)}</td></tr>)}</tbody></table>
       )}
       {pet.foodItem && <><h2>Futter</h2><p>{pet.foodItem}</p></>}
       {meds.length > 0 && (<><h2>Medikamente</h2><table><tbody>{meds.map((m) => <tr key={m.id}><td>💊 {m.name}</td><td>{m.dose ?? ""}</td><td>{m.times.replace(/,/g, ", ")} Uhr{m.endsOn ? `, bis ${m.endsOn.slice(8)}.${m.endsOn.slice(5, 7)}.` : ""}</td></tr>)}</tbody></table></>)}

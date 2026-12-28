@@ -21,13 +21,14 @@ export function parseIds(s: string | null | undefined): number[] {
 type LoadChore = {
   assigneeId: number | null; days: string; startsOn: string; onceDate: string | null;
   backlog: boolean; active: boolean; estimateMinutes: number | null;
+  repeatUnit?: string; repeatEvery?: number; monthRule?: string; carriedSince?: string;
 };
 
 /** Summe der geschätzten Minuten je Person (Schlüssel 0 = Allgemein) für einen Tag. */
 export function dayLoad(chores: LoadChore[], date: string): Record<number, number> {
   const out: Record<number, number> = {};
   for (const c of chores) {
-    if (!c.active || !c.estimateMinutes || !choreActiveOn(c, date)) continue;
+    if (!c.active || !c.estimateMinutes || !(c.carriedSince || choreActiveOn(c, date))) continue;
     const k = c.assigneeId ?? 0;
     out[k] = (out[k] ?? 0) + c.estimateMinutes;
   }

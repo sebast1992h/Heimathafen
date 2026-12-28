@@ -47,13 +47,13 @@ export function planEventReminders(items: Ev[], users: User[], today: string, no
   return out;
 }
 
-type Chore = { id: number; title: string; emoji: string | null; points: number; assigneeId: number | null; remindTime: string | null; days: string; startsOn: string; onceDate: string | null; backlog: boolean; active: boolean };
+type Chore = { id: number; title: string; emoji: string | null; points: number; assigneeId: number | null; remindTime: string | null; days: string; startsOn: string; onceDate: string | null; backlog: boolean; active: boolean; repeatUnit?: string; repeatEvery?: number; monthRule?: string; carriedSince?: string };
 
 /** Aufgaben mit Erinnerungszeit, die um diese Zeit noch offen sind (bis 3 Stunden nach der Zeit). */
 export function planChoreReminders(chores: Chore[], loginIds: Set<number>, doneIds: Set<number>, today: string, nowMin: number): Plan[] {
   const out: Plan[] = [];
   for (const c of chores) {
-    if (!c.active || !c.remindTime || !c.assigneeId || !loginIds.has(c.assigneeId) || doneIds.has(c.id) || !choreActiveOn(c, today)) continue;
+    if (!c.active || !c.remindTime || !c.assigneeId || !loginIds.has(c.assigneeId) || doneIds.has(c.id) || !(c.carriedSince || choreActiveOn(c, today))) continue;
     const due = wallMin(today, c.remindTime);
     if (nowMin < due || nowMin >= due + 180) continue;
     out.push({

@@ -51,7 +51,9 @@ export function MealCell({
 }
 
 /** Tageskopf im Essensplan: Tippen öffnet "Tag kopieren". */
-export function DayHead({ date, label, num, today, canEdit }: { date: string; label: string; num: number; today: boolean; canEdit: boolean }) {
+export function DayHead({ date, label, num, today, canEdit, counts }: {
+  date: string; label: string; num: number; today: boolean; canEdit: boolean; counts: Record<string, number>;
+}) {
   const [open, setOpen] = useState(false);
   const inner = <>{label},<span className="dn">{num}</span></>;
   if (!canEdit) return <div className={`dh${today ? " today" : ""}`}>{inner}</div>;
@@ -60,7 +62,7 @@ export function DayHead({ date, label, num, today, canEdit }: { date: string; la
       <button type="button" className={`dh pick${today ? " today" : ""}`} onClick={() => setOpen(true)} aria-label={`${label} ${num}: Tag kopieren`}>{inner}</button>
       {open && (
         <ModalShell title="Tag kopieren" onClose={() => setOpen(false)}>
-          <CopyDialog mode="day" fromDate={date} />
+          <CopyDialog mode="day" fromDate={date} counts={counts} />
         </ModalShell>
       )}
     </>

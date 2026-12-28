@@ -1,3 +1,4 @@
+import { cycleOf, isRhythm, type Rhythm } from "./rules";
 import { addDays, dayIndex } from "./dates";
 
 // ---- Tierarten und Pflegearten ----
@@ -61,15 +62,18 @@ export const weekNo = (d: string) => Math.floor((dayIndex(d) + 3) / 7);
 export const parseIds = (s: string | null | undefined) => (s ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
 
 /** Wer ist an diesem Tag für die Aufgabe zuständig? Wechsel pro Woche, bei Abwesenheit der Vertreter (nur bei Tieraufgaben). */
-export function resolveAssignee(c: { assigneeId: number | null; rotateIds?: string | null; petId?: number | null }, date: string, absences: Absence[]): number | null {
+export type Assignable = { assigneeId: number | null; rotateIds?: string | null; petId?: number | null; carriedSince?: string } & Partial<Rhythm>;
+export function resolveAssignee(c: Assignable, date: string, absences: Absence[]): number | null {
   const rot = parseIds(c.rotateIds);
-  const base = rot.length ? rot[weekNo(date) % rot.length] : c.assigneeId;
+  // Bei größeren Abständen wechselt die Person von Termin zu Termin; eine liegen gebliebene bleibt bei ihr.
+  const turn = !rot.length ? 0 : isRhythm(c) ? Math.abs(Math.floor(cycleOf(c as Rhythm, c.carriedSince ?? date) ?? 0)) : weekNo(date);
+  const base = rot.length ? rot[turn % rot.length] : c.assigneeId;
   if (!c.petId || base == null) return base;
   const a = absences.find((x) => x.userId === base && x.fromDate <= date && date <= x.toDate && x.substituteId);
   return a ? a.substituteId : base;
 }
 
-export function applyAssignees<T extends { assigneeId: number | null; rotateIds?: string | null; petId?: number | null }>(rows: T[], date: string, absences: Absence[]): T[] {
+export function applyAssignees<T extends Assignable>(rows: T[], date: string, absences: Absence[]): T[] {
   return rows.map((c) => {
     const a = resolveAssignee(c, date, absences);
     return a === c.assigneeId ? c : { ...c, assigneeId: a };

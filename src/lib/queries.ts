@@ -1,7 +1,7 @@
+import { dueOn } from "./due";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, pointLedger } from "@/db/schema";
-import { choreActiveOn } from "./rules";
 import { applyAssignees } from "./pet-core";
 import { getAbsences } from "./pets";
 
@@ -22,10 +22,9 @@ export type Progress = Record<number, { done: number; total: number }>;
  * Als erledigt zählt auch, was noch auf die Freigabe wartet (aus Sicht der Person ist es geschafft).
  * Aufgaben "für alle" zählen hier nicht. Personen ohne eigene Aufgaben fehlen im Ergebnis.
  */
-export function choreProgress(familyId: number, date: string): Progress {
+export function choreProgress(familyId: number, date: string, today = date): Progress {
   const db = getDb();
-  const mine = applyAssignees(db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all()
-    .filter((c) => choreActiveOn(c, date)), date, getAbsences(familyId))
+  const mine = applyAssignees(dueOn(db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all(), date, today), date, getAbsences(familyId))
     .filter((c) => c.assigneeId !== null);
   if (!mine.length) return {};
   const done = new Set(
