@@ -11,10 +11,11 @@ import type { Person } from "@/lib/types";
 const REPEAT: Record<string, string> = { daily: "täglich", weekly: "wöchentlich", monthly: "monatlich", yearly: "jährlich" };
 
 export function EventItem({
-  item, persons, people, canEdit, today, variant, style, time,
+  item, persons, people, canEdit, today, variant, style, time, short,
 }: {
   item: CalItem; persons: Person[]; people: Person[]; canEdit: boolean; today: string;
   variant: "block" | "chip" | "mini"; style?: CSSProperties; time?: string;
+  short?: string; // Beginn eines kurzen Termins: alles in einer Zeile, weil nur eine hineinpasst
 }) {
   const [open, setOpen] = useState(false);
   const when = item.allDay
@@ -24,10 +25,11 @@ export function EventItem({
   const label = `${item.title}${item.emoji ? ` ${item.emoji}` : ""}`;
   return (
     <>
-      <button type="button" className={`ev ${variant}${item.holiday ? " holiday" : ""}`} style={{ ...colorVars(persons[0]?.colorKey ?? item.colorKey), ...style }} onClick={() => setOpen(true)}>
+      <button type="button" className={`ev ${variant}${short ? " short" : ""}${item.holiday ? " holiday" : ""}`} style={{ ...colorVars(persons[0]?.colorKey ?? item.colorKey), ...style }} onClick={() => setOpen(true)}>
+        {short && <small>{short}</small>}
         <b>{label}</b>
-        {time && <small>{time}</small>}
-        {item.trip && <small className="evtrip">🧳 {item.trip.done}/{item.trip.total}</small>}
+        {!short && time && <small>{time}</small>}
+        {!short && item.trip && <small className="evtrip">🧳 {item.trip.done}/{item.trip.total}</small>}
         {badge && <i className="badge">{badge}</i>}
       </button>
       {open && (
