@@ -11,7 +11,6 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 - **Aufgaben in größeren Abständen:** alle 2 Wochen, monatlich (am Datum oder z. B. am 1. Samstag) oder alle N Wochen bzw. Monate, mit Vorschau der nächsten Termine.
 - Verpasste Aufgaben mit größerem Abstand bleiben als überfällig stehen, bis sie erledigt sind oder der nächste Termin kommt.
 - „Demnächst“ in der Aufgabenansicht zeigt, was davon in den nächsten 14 Tagen ansteht.
-
 - Essensplan: Beim Kopieren eines Tages oder einer Woche wählst du aus, ob Frühstück, Mittag und/oder Abend übernommen werden.
 
 ## 0.14.0 – 28.12.2026
