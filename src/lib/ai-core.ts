@@ -11,13 +11,19 @@ export const MODELS = {
   "claude-haiku-5-5": { provider: "claude", label: "Claude Haiku 5.5 (günstig)", in: 0.1, out: 0.5, page: 0 },
   "claude-sonnet-5-6": { provider: "claude", label: "Claude Sonnet 5.6 (gründlicher, teurer)", in: 2, out: 10, page: 0 },
 } as const satisfies Record<string, { provider: Provider; label: string; in: number; out: number; page: number }>;
-export type Model = keyof typeof MODELS;
-export const isModel = (s: string): s is Model => Object.hasOwn(MODELS, s);
+export type KnownModel = keyof typeof MODELS;
+const isKnown = (s: string): s is KnownModel => Object.hasOwn(MODELS, s);
+/** Zu einer Modellkennung (mit Datum oder Zweitnamen) der Eintrag der Preistabelle. */
+export function priceKey(id: string, aliases: string[] = []): KnownModel | null {
+  return [id, id.replace(/-\d{8}$/, ""), ...aliases].find(isKnown) ?? null;
+}
+/** Ohne bekannten Preis wird absichtlich sehr teuer gerechnet, damit das Monatslimit eher zu früh greift. */
+export const UNKNOWN_PRICE = { in: 15, out: 75, page: 0.02 };
 export const EU_SURCHARGE = 1.1;
 
-export function costUsd(model: Model, inTok: number, outTok: number, pages = 0, eu = false): number {
-  const m = MODELS[model];
-  return ((inTok * m.in + outTok * m.out) / 1_000_000 + pages * m.page) * (eu && m.provider === "mistral" ? EU_SURCHARGE : 1);
+export function costUsd(model: string, inTok: number, outTok: number, pages = 0, eu = false): number {
+  const key = priceKey(model), m = key ? MODELS[key] : null, p = m ?? UNKNOWN_PRICE;
+  return ((inTok * p.in + outTok * p.out) / 1_000_000 + pages * p.page) * (eu && m?.provider !== "claude" ? EU_SURCHARGE : 1);
 }
 
 export const KINDS = { post: "Termine, Aufgaben, Einkauf", timetable: "Stundenplan", recipe: "Rezept" } as const;

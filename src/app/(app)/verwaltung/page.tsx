@@ -11,7 +11,7 @@ import { chores } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
 import { AiSettingsForm, AiTestButton } from "@/components/AiSettings";
 import { getAiSettings, getUsage, modelOf } from "@/lib/ai";
-import { MODELS, PROVIDERS } from "@/lib/ai-core";
+import { PROVIDERS } from "@/lib/ai-core";
 import { VersionSection } from "@/components/VersionSection";
 import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
 import { BringSection } from "@/components/BringSection";
@@ -113,18 +113,20 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
 }
 
 function KiTab() {
-  const s = getAiSettings(), u = getUsage();
+  const s = getAiSettings(), u = getUsage(), m = modelOf(s);
   const usd = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   return (
     <>
       <h2 className="h3">Erfassen mit KI</h2>
       <div className="list">
         <div className="row-item">
-          <span>{s.on ? `Ein: ${PROVIDERS[s.provider]}, ${MODELS[modelOf(s)].label}` : "Aus"}</span>
+          <span>{s.on ? `Ein: ${PROVIDERS[s.provider]}, ${m.label}${m.auto ? " (automatisch)" : ""}` : "Aus"}</span>
           <small className="hint">Diesen Monat {u.count} {u.count === 1 ? "Auswertung" : "Auswertungen"}, ca. {usd(u.usd)} von {usd(s.limit)} USD</small>
           <span style={{ marginLeft: "auto" }}><ModalButton label="Einrichten" title="Erfassen mit KI" className="btn small"><AiSettingsForm settings={s} /></ModalButton></span>
         </div>
         {s.on && <div className="row-item"><Link className="btn primary small" href="/erfassen">Aus Foto oder Text erfassen</Link><AiTestButton /></div>}
+        {s.on && m.missing && <p className="form-error" role="alert">Das gewählte Modell „{m.label}“ gibt es nicht mehr. Bitte unter „Einrichten“ ein anderes wählen.</p>}
+        {s.on && !m.missing && !m.price && <p className="hint">Für dieses Modell kennt Heimathafen den Preis nicht und rechnet deshalb sehr teuer.</p>}
         <p className="hint">Ein Foto, ein PDF oder ein Satz wird zu Vorschlägen für Kalender, Aufgaben, Einkauf, Stundenplan oder Rezepte. Ausgeschaltet verlässt nichts davon das Haus. Du brauchst ein eigenes API-Konto beim Anbieter.</p>
       </div>
     </>

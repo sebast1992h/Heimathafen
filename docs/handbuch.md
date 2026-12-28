@@ -311,6 +311,8 @@ Ein Foto, ein PDF oder ein Satz wird zu Vorschlägen. Du prüfst sie und überni
 2. Anbieter wählen: **Mistral** (Verarbeitung in der EU wählbar; im Mistral-Konto das Training mit deinen Daten abschalten) oder **Claude**.
 3. Schlüssel eintragen, Monatslimit prüfen (voreingestellt 5 USD), speichern und „Verbindung testen“.
 
+**Modell:** Nach dem Speichern des Schlüssels fragt Heimathafen beim Anbieter, welche Modelle es gibt (nur solche, die Bilder lesen; dabei geht nur der Schlüssel raus). Vorausgewählt ist **„Automatisch“**: bei Mistral das aktuelle Small, bei Claude das neueste Haiku. Du kannst auch fest ein Modell wählen; verschwindet es, sagt Heimathafen das und wechselt nicht von selbst. Die Liste wird vor einer Auswertung höchstens einmal am Tag erneuert, oder mit „Modelle aktualisieren“. Preise meldet die Abfrage nicht: Bei „Preis unbekannt“ rechnet Heimathafen absichtlich sehr teuer (15 USD je Million Token Eingabe, 75 USD Ausgabe), damit das Monatslimit eher zu früh greift.
+
 **Benutzen:** Plus-Knopf → „Aus Foto oder Text“ (nur Eltern am eigenen Gerät, nicht am Wanddisplay).
 
 | Auswahl | Eingabe | Ergebnis |
