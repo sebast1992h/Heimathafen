@@ -34,7 +34,7 @@ export const ACTIONS = {
   addListItem: a("listen", "Eintrag hinzugefügt"), updateListItem: a("listen", "Eintrag geändert"), toggleListItem: a("listen", "Eintrag abgehakt", { minor: true }),
   deleteListItem: a("listen", "Eintrag gelöscht"), clearCheckedItems: a("listen", "Erledigte Einträge entfernt"),
   saveList: a("listen", "Liste gespeichert"), reorderListItems: a("listen", "Liste sortiert", { minor: true }), deleteList: a("listen", "Liste gelöscht"),
-  pickerPrepare: a("essen", "Rezept übernommen", { minor: true }), addIngredientsToList: a("essen", "Zutaten auf die Liste gesetzt"),
+  pickerPrepare: a("essen", "Rezept übernommen", { minor: true }), addIngredientsToList: a("essen", "Einkauf zum Essen auf die Liste gesetzt"), setRecipeExtras: a("essen", "Gemerkten Einkauf geändert"),
   saveMeal: a("essen", "Essen geplant"), copyMeals: a("essen", "Essensplan kopiert"), setMealCourse: a("essen", "Gang geändert", { minor: true }),
   deleteMeal: a("essen", "Essen entfernt"), deleteRecipe: a("essen", "Rezept gelöscht"),
   uploadRecipeImage: a("essen", "Rezeptbild geändert"), reloadRecipeImage: a("essen", "Rezeptbild neu geladen", { minor: true }),
@@ -87,5 +87,5 @@ export const metaOf = (name: string): ActionMeta => (ACTIONS as Record<string, A
 export const NOT_AUDITED = [
   "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
-  "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote",
+  "shoppingSuggestions", "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote",
 ];

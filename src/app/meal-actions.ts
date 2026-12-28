@@ -13,6 +13,7 @@ import { cleanCourse, MAX_DISHES } from "@/lib/courses";
 import { planCopy, weekShift, type MealRow, type Target } from "@/lib/meal-copy";
 import { categoryFor } from "@/lib/category-db";
 import { splitIngredient, type Ingredient } from "@/lib/ingredients";
+import { mergeItems } from "@/lib/shopping-line";
 import { storeImage } from "@/lib/images";
 import { syncListSoon } from "@/lib/bring-sync";
 import {
@@ -45,7 +46,7 @@ export type PickItem = {
 };
 export type SearchResult = { saved: PickItem[]; mealie: PickItem[]; mealieState: "off" | "ok" | "error"; mealieError?: string; extra: PickItem[] };
 export type Prepared = {
-  recipeId: number | null; title: string; emoji: string | null; imageName: string | null; leftover: boolean; sourceUrl: string | null; ingredients: Ingredient[]; warning?: string;
+  recipeId: number | null; title: string; emoji: string | null; imageName: string | null; leftover: boolean; sourceUrl: string | null; ingredients: Ingredient[]; extras: Ingredient[]; warning?: string;
 };
 
 const BADGE = { mealie: "Mealie", web: "Webseite", free: "Eigenes" } as const;
@@ -53,7 +54,7 @@ const parse = (json: string): Ingredient[] => {
   try { return JSON.parse(json) as Ingredient[]; } catch { return []; }
 };
 const toPrepared = (r: typeof recipes.$inferSelect): Prepared => ({
-  recipeId: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, leftover: false, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson),
+  recipeId: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, leftover: false, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson),
 });
 
 export async function pickerSearch(query: string): Promise<SearchResult | { error: string }> {
@@ -111,7 +112,7 @@ async function prepareInner(input: PrepareInput): Promise<Prepared | { error: st
   const db = getDb();
   const fam = ctx.family.id;
   try {
-    if (input.kind === "leftover") return { recipeId: null, title: "Reste", emoji: "♻️", imageName: null, leftover: true, sourceUrl: null, ingredients: [] };
+    if (input.kind === "leftover") return { recipeId: null, title: "Reste", emoji: "♻️", imageName: null, leftover: true, sourceUrl: null, ingredients: [], extras: [] };
     if (input.kind === "saved" && input.recipeId) return await savedDetails(fam, input.recipeId, true);
 
     if (input.kind === "mealie" && input.slug) {
@@ -215,21 +216,66 @@ function visibleList(ctx: { family: { id: number }; canEdit: boolean }, listId: 
   return l && (!l.hidden || ctx.canEdit) ? l : undefined;
 }
 
-export const addIngredientsToList = audited("addIngredientsToList", async (recipeId: number, listId: number, indexes: number[]): Promise<{ ok: true; added: number; skipped: number } | { error: string }> => {
+/**
+ * Einkauf zu einem Gericht auf eine Liste setzen: ausgewählte Rezeptzutaten und selbst Eingegebenes.
+ * `remember` merkt das Eingegebene beim Gericht (nur mit Bearbeiten-Rechten, nie bei versteckten Listen).
+ */
+export const addIngredientsToList = audited("addIngredientsToList", async (
+  recipeId: number | null, listId: number, indexes: number[], extras: Ingredient[] = [], remember = false,
+): Promise<{ ok: true; added: number; skipped: number } | { error: string }> => {
   const ctx = await needLogin();
   const db = getDb();
-  if (!visibleList(ctx, listId)) return fail("Liste nicht gefunden.");
-  const r = db.select().from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.familyId, ctx.family.id))).get();
-  if (!r) return fail("Rezept nicht gefunden.");
-  const res = pushIngredients(ctx.family.id, listId, pick(parse(r.ingredientsJson), indexes));
+  const list = visibleList(ctx, listId);
+  if (!list) return fail("Liste nicht gefunden.");
+  const r = recipeId ? db.select().from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.familyId, ctx.family.id))).get() : undefined;
+  if (recipeId && !r) return fail("Rezept nicht gefunden.");
+  const own = mergeItems([], Array.isArray(extras) ? extras : []);
+  const items = [...(r ? pick(parse(r.ingredientsJson), indexes) : []), ...own];
+  if (!items.length) return fail("Bitte etwas eingeben oder auswählen.");
+  const res = pushIngredients(ctx.family.id, listId, items);
+  if (remember && r && own.length && ctx.canEdit && !list.hidden) {
+    db.update(recipes).set({ extrasJson: JSON.stringify(mergeItems(parse(r.extrasJson), own)) }).where(eq(recipes.id, r.id)).run();
+  }
   refresh();
   return { ok: true, ...res };
 });
 
+/** Gemerkten Einkauf eines Gerichts ändern. */
+export const setRecipeExtras = audited("setRecipeExtras", async (recipeId: number, extras: Ingredient[]): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const where = and(eq(recipes.id, recipeId), eq(recipes.familyId, ctx.family.id));
+  if (!getDb().select().from(recipes).where(where).get()) return fail("Rezept nicht gefunden.");
+  getDb().update(recipes).set({ extrasJson: JSON.stringify(mergeItems([], extras)) }).where(where).run();
+  refresh();
+  return ok;
+});
+
+/** Namen zum Antippen: was schon auf Listen stand (ohne versteckte), Zutaten und Gemerktes; Häufiges zuerst. */
+export async function shoppingSuggestions(): Promise<string[]> {
+  const ctx = await needLogin();
+  const db = getDb();
+  const seen = new Map<string, { name: string; n: number }>();
+  const add = (name: string, weight: number) => {
+    const key = name.trim().toLowerCase();
+    if (!key) return;
+    const e = seen.get(key);
+    if (e) e.n += weight;
+    else seen.set(key, { name: name.trim(), n: weight });
+  };
+  const rows = db.select({ text: listItems.text }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id))
+    .where(and(eq(lists.familyId, ctx.family.id), eq(lists.hidden, false))).orderBy(desc(listItems.id)).limit(2000).all();
+  for (const r of rows) add(r.text, 3);
+  for (const r of db.select().from(recipes).where(eq(recipes.familyId, ctx.family.id)).all()) {
+    for (const i of [...parse(r.ingredientsJson), ...parse(r.extrasJson)]) add(i.name, 1);
+  }
+  return [...seen.values()].sort((a, b) => b.n - a.n).slice(0, 500).map((e) => e.name);
+}
+
 export const saveMeal = audited("saveMeal", async (input: {
-  date: string; slot: string; recipeId: number | null; leftover: boolean; addToList: boolean; listId: number | null; indexes: number[];
+  date: string; slot: string; recipeId: number | null; leftover: boolean;
   course?: string; mealId?: number; // mealId: dieses Gericht ersetzen, sonst kommt ein Gericht dazu
-}): Promise<{ ok: true; added: number; skipped: number } | { error: string }> => {
+}): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
   const db = getDb();
@@ -247,13 +293,8 @@ export const saveMeal = audited("saveMeal", async (input: {
   };
   if (old) db.update(mealPlan).set(values).where(eq(mealPlan.id, old.id)).run();
   else db.insert(mealPlan).values(values).run();
-  let res = { added: 0, skipped: 0 };
-  if (input.addToList && r && input.listId) {
-    if (!visibleList(ctx, input.listId)) return fail("Liste nicht gefunden.");
-    res = pushIngredients(ctx.family.id, input.listId, pick(parse(r.ingredientsJson), input.indexes));
-  }
   refresh();
-  return { ok: true, ...res };
+  return ok;
 });
 
 const SLOT_KEYS = ["breakfast", "lunch", "dinner"] as const;

@@ -1,0 +1,1 @@
+ALTER TABLE `recipes` ADD `extras_json` text DEFAULT '[]' NOT NULL;

@@ -306,6 +306,7 @@ export const recipes = sqliteTable(
     mealieId: text("mealie_id"),
     mealieSlug: text("mealie_slug"),
     ingredientsJson: text("ingredients_json").notNull().default("[]"), // [{name, spec}]
+    extrasJson: text("extras_json").notNull().default("[]"), // beim Gericht gemerkter Einkauf, getrennt: Mealie überschreibt die Zutaten
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("recipe_mealie").on(t.familyId, t.mealieId), uniqueIndex("recipe_url").on(t.familyId, t.sourceUrl)],

@@ -35,7 +35,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   const db = getDb();
   const recs = db.select().from(recipes).where(eq(recipes.familyId, ctx.family.id)).orderBy(desc(recipes.id)).all();
   const info = (r: (typeof recs)[number]): RecipeInfo => ({
-    id: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, source: r.source, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson),
+    id: r.id, title: r.title, emoji: r.emoji, imageName: r.imageName, source: r.source, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson),
   });
   const byId = new Map(recs.map((r) => [r.id, info(r)]));
   const meals = db.select().from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, days[0]), lte(mealPlan.date, days[6]))).all();
@@ -43,7 +43,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   const linked = new Set(db.select().from(bringLinks).all().map((l) => l.listId));
   const listOpts: ListOpt[] = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).orderBy(lists.id).all()
     .filter((l) => !l.hidden || ctx.canEdit)
-    .map((l) => ({ id: l.id, title: `${l.emoji ?? ""} ${l.title}`.trim(), linked: linked.has(l.id) }));
+    .map((l) => ({ id: l.id, title: `${l.emoji ?? ""} ${l.title}`.trim(), linked: linked.has(l.id), hidden: l.hidden }));
   const common = { canEdit: ctx.canEdit, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null };
 
   const href = (v: string, d: string) => `?v=${v}&d=${d}`;

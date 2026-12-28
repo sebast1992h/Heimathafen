@@ -4,6 +4,14 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.13.0 – 28.12.2026
+
+### Neu
+
+- **Einkaufen aus dem Essensplan:** Nach dem Eintragen eines Gerichts kannst du direkt Sachen auf eine Einkaufsliste setzen, auch ohne Rezept: einzeln mit Vorschlägen oder alles in einer Zeile.
+- Am geplanten Gericht gibt es den Knopf „Einkaufen …“.
+- „Beim Gericht merken“: Gemerktes ist beim nächsten Mal schon angehakt und lässt sich beim Gericht ändern.
+
 ## 0.12.1 – 28.12.2026
 
 Verhalten, wenn eine angebundene Anwendung ausfällt oder anders antwortet als erwartet.

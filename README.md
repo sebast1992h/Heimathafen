@@ -22,7 +22,7 @@ Kinder haken ab, Eltern geben frei, die Punkte werden gegen selbst gewählte Sch
 ![Schätze zum Einlösen](docs/screenshots/schaetze.png)
 
 ### 🍝 Essensplan
-Die Woche auf einen Blick, mit Rezepten aus Mealie oder von Webseiten. Zutaten wandern auf die Einkaufsliste.
+Die Woche auf einen Blick, mit Rezepten aus Mealie oder von Webseiten. Zutaten wandern auf die Einkaufsliste, und beim Planen kommt gleich dazu, was sonst noch fehlt – auch ohne Rezept.
 
 ![Essensplan einer Woche](docs/screenshots/essensplan.png)
 

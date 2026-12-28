@@ -93,7 +93,7 @@ describe("Verlauf", () => {
     await roundtrip(() => A.saveLesson(fd({ personId: "2", subject: "Sport", startTime: "08:00", endTime: "09:00", day: ["1", "2"] })));
     await roundtrip(() => A.saveEvent(fd({ title: "Zahnarzt", date: today(), startTime: "10:00", endTime: "11:00" })));
     await roundtrip(() => A.saveViewSettings(fd({ state: "SH", weekMode: "rolling", weekBack: "2", showHolidays: "on" })));
-    await roundtrip(() => M.saveMeal({ date: today(), slot: "dinner", recipeId: null, leftover: true, addToList: false, listId: null, indexes: [] }));
+    await roundtrip(() => M.saveMeal({ date: today(), slot: "dinner", recipeId: null, leftover: true }));
   });
 
   it("nimmt Tiere, Reisen, Vorlagen und Profile zurück", async () => {
