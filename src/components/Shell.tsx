@@ -125,7 +125,7 @@ export function LockButton({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-export function Fab({ mode, people, today }: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string }) {
+export function Fab({ mode, people, today, capture }: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string; capture: boolean }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"event" | "chore" | "reward">("event");
   const path = usePathname();
@@ -145,7 +145,7 @@ export function Fab({ mode, people, today }: { mode: "edit" | "unlock" | "denied
     return () => document.removeEventListener("scroll", onScroll, true);
   }, []);
   useEffect(() => setTucked(false), [path]);
-  if (path.startsWith("/verwaltung") || path.startsWith("/konto")) return null; // dort gibt es nichts anzulegen
+  if (path.startsWith("/verwaltung") || path.startsWith("/konto") || path.startsWith("/erfassen")) return null; // dort gibt es nichts anzulegen
   const title = mode === "edit" ? "Neu anlegen" : mode === "unlock" ? "Bearbeiten entsperren" : "Nur für Eltern";
   return (
     <>
@@ -159,6 +159,7 @@ export function Fab({ mode, people, today }: { mode: "edit" | "unlock" | "denied
                   <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
                 ))}
               </div>
+              {capture && <p><Link className="btn" href="/erfassen" onClick={() => setOpen(false)}>✨ Aus Foto oder Text</Link></p>}
               {tab === "event" && <EventForm people={people} today={today} />}
               {tab === "chore" && <ChoreForm people={people} today={today} />}
               {tab === "reward" && <RewardForm />}

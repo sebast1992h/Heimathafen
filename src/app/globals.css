@@ -908,3 +908,23 @@ a.btn { text-decoration: none; }
 .cols .dose small, .mchores .dose small { margin-left: 0; }
 .mchores .dose { min-height: 5.2rem; border-radius: 2rem; flex: none; }
 .dose:disabled { cursor: default; }
+
+/* Erfassen mit KI */
+.capture { max-width: 40rem; padding: 0 1.5rem 1rem; }
+@media (max-width: 767px) { .capture { padding: 0 1rem 1rem; } }
+.capture textarea { width: 100%; border: 2px solid var(--line); border-radius: .9rem; padding: .7rem .9rem; font: inherit; font-size: 1.05rem; background: #fff; color: var(--ink); resize: vertical; }
+.capture input[type=file] { width: 100%; }
+.cap-crop { position: relative; display: inline-block; max-width: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+.cap-crop img { display: block; max-width: 100%; max-height: 60dvh; border-radius: .6rem; }
+.cap-crop span { position: absolute; border: 3px solid var(--blue); box-shadow: 0 0 0 999vmax rgba(0, 0, 0, .35); pointer-events: none; }
+.cap-crop { overflow: hidden; }
+.cap-card { border: 2px solid var(--line); border-radius: 1rem; padding: .6rem .9rem .9rem; margin: 0 0 .8rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; min-width: 0; }
+.cap-card.off { opacity: .55; }
+.cap-card legend { display: flex; gap: .5rem; align-items: center; padding: 0 .4rem; font-weight: 800; }
+.cap-f { display: grid; gap: .15rem; min-width: 0; }
+.cap-f > span { font-size: .85rem; color: var(--muted); font-weight: 700; }
+.cap-f input, .cap-f select { width: 100%; min-width: 0; }
+.cap-f:first-of-type { grid-column: 1 / -1; }
+.cap-flag { font-size: .8rem; border-radius: 999px; padding: .1rem .6rem; background: var(--side); color: var(--ink2); }
+.cap-flag.warn { background: #fdecc8; color: #6b4400; }
+.cap-ing { grid-column: 1 / -1; margin: 0; }

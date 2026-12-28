@@ -7,6 +7,9 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { chores } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
+import { AiSettingsForm, AiTestButton } from "@/components/AiSettings";
+import { getAiSettings, getUsage, modelOf } from "@/lib/ai";
+import { MODELS, PROVIDERS } from "@/lib/ai-core";
 import { VersionSection } from "@/components/VersionSection";
 import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
 import { BringSection } from "@/components/BringSection";
@@ -35,6 +38,7 @@ const TABS = [
   ["aufgaben", "Aufgaben"],
   ["anzeige", "Anzeige"],
   ["verbindungen", "Verbindungen"],
+  ["ki", "KI"],
   ["geraet", "Benachrichtigungen und Gerät"],
   ["sicherung", "Datensicherung"],
   ["verlauf", "Verlauf"],
@@ -96,12 +100,32 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
             <ApiSection tz={ctx.tz} />
           </>
         )}
+        {tab === "ki" && <KiTab />}
         {tab === "geraet" && <DevicePanel ctx={ctx} />}
         {tab === "sicherung" && <BackupSection />}
         {tab === "version" && ctx.user.role !== "child" && <VersionSection tz={ctx.tz} />}
         {tab === "verlauf" && ctx.user.role !== "child" && <AuditSection ctx={ctx} q={q} />}
       </div>
     </div>
+  );
+}
+
+function KiTab() {
+  const s = getAiSettings(), u = getUsage();
+  const usd = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+  return (
+    <>
+      <h2 className="h3">Erfassen mit KI</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{s.on ? `Ein: ${PROVIDERS[s.provider]}, ${MODELS[modelOf(s)].label}` : "Aus"}</span>
+          <small className="hint">Diesen Monat {u.count} {u.count === 1 ? "Auswertung" : "Auswertungen"}, ca. {usd(u.usd)} von {usd(s.limit)} USD</small>
+          <span style={{ marginLeft: "auto" }}><ModalButton label="Einrichten" title="Erfassen mit KI" className="btn small"><AiSettingsForm settings={s} /></ModalButton></span>
+        </div>
+        {s.on && <div className="row-item"><Link className="btn primary small" href="/erfassen">Aus Foto oder Text erfassen</Link><AiTestButton /></div>}
+        <p className="hint">Ein Foto, ein PDF oder ein Satz wird zu Vorschlägen für Kalender, Aufgaben, Einkauf, Stundenplan oder Rezepte. Ausgeschaltet verlässt nichts davon das Haus. Du brauchst ein eigenes API-Konto beim Anbieter.</p>
+      </div>
+    </>
   );
 }
 

@@ -103,7 +103,7 @@ Teilen → *Zum Home-Bildschirm*, die App von dort starten und dann unter *Verwa
 Mögliche HTTPS-Wege im Heimnetz: `tailscale serve`, ein Caddy-Reverse-Proxy mit eigener Domain, oder mkcert (Zertifikat auf jedem Gerät installieren).
 Die Push-Schlüssel (VAPID) werden beim ersten Gebrauch erzeugt; der private Schlüssel liegt verschlüsselt in der Datenbank.
 
-Nur für Tests, **nie produktiv setzen:** `PUSH_MOCK_FILE` (statt zu senden in eine Datei schreiben), `REMINDER_TICK_MS` (Prüfintervall).
+Nur für Tests, **nie produktiv setzen:** `PUSH_MOCK_FILE` (statt zu senden in eine Datei schreiben), `REMINDER_TICK_MS` (Prüfintervall), `AI_API_BASE` (ersetzt die Adresse der KI-Anbieter).
 
 ## Versionen
 

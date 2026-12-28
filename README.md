@@ -44,6 +44,7 @@ Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede 
 - **Haustiere** mit Pflege, Medikamenten, Gesundheit und Tiersitter-Seite
 - **Fotorahmen** und Ruhemodus für das Wanddisplay
 - **Erinnerungen** aufs Handy (dafür ist HTTPS nötig)
+- **Aus Foto oder Text erfassen:** Elternbrief fotografieren, Vorschläge prüfen, übernehmen (freiwillig, mit eigenem KI-Zugang)
 - **Anbindungen:** Google-Kalender, Bring!, Mealie, Home Assistant
 - **Automatische Datensicherung**, auch auf ein Netzlaufwerk
 
@@ -80,7 +81,7 @@ Für Push-Mitteilungen und die Installation als App auf dem iPhone braucht es HT
 
 ## Eure Daten
 
-Alle Daten liegen auf eurem Rechner. Nach außen geht nur, was eine Funktion braucht, die ihr nutzt: Wetter (Ortskoordinaten), Schulferien (Bundesland) sowie die Dienste, die ihr selbst verbindet.
+Alle Daten liegen auf eurem Rechner. Nach außen geht nur, was eine Funktion braucht, die ihr nutzt: Wetter (Ortskoordinaten), Schulferien (Bundesland) sowie die Dienste, die ihr selbst verbindet. Wenn ihr das Erfassen mit KI einschaltet, geht das jeweils gewählte Foto, PDF oder der Text an den KI-Anbieter ([Details](docs/handbuch.md#aus-foto-oder-text-erfassen-ki-freiwillig)).
 
 Heimathafen ist ein Freizeitprojekt ohne Gewähr. Stellt es nicht ohne HTTPS ins Internet und macht Datensicherungen.
 
