@@ -41,9 +41,8 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   const meals = db.select().from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, days[0]), lte(mealPlan.date, days[6]))).all();
 
   const linked = new Set(db.select().from(bringLinks).all().map((l) => l.listId));
-  const listOpts: ListOpt[] = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true))).orderBy(lists.id).all()
-    .filter((l) => !l.hidden || ctx.canEdit)
-    .map((l) => ({ id: l.id, title: `${l.emoji ?? ""} ${l.title}`.trim(), linked: linked.has(l.id), hidden: l.hidden }));
+  const listOpts: ListOpt[] = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true), eq(lists.hidden, false))).orderBy(lists.id).all()
+    .map((l) => ({ id: l.id, title: `${l.emoji ?? ""} ${l.title}`.trim(), linked: linked.has(l.id) }));
   const common = { canEdit: ctx.canEdit, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null };
 
   const href = (v: string, d: string) => `?v=${v}&d=${d}`;
