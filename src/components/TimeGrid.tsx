@@ -7,6 +7,7 @@ import { layoutDay, occursOn } from "@/lib/rules";
 import type { Person } from "@/lib/types";
 
 const FIRST = 360; // Raster beginnt um 6 Uhr
+const TWO_LINES = 45; // kürzere Termine sind zu niedrig für Titel und Uhrzeit untereinander
 const byHoliday = (a: CalItem, b: CalItem) => Number(!!b.holiday) - Number(!!a.holiday); // Feiertage zuerst
 
 /** Stundenraster für einen oder mehrere Tage (Tagesansicht und Woche). */
@@ -59,7 +60,7 @@ export function TimeGrid({
                 return (
                   <EventItem
                     key={x.ev.key} item={x.ev} persons={personsOf(x.ev, people)} people={people} canEdit={canEdit} today={today}
-                    variant="block" time={`${x.ev.startTime} – ${x.ev.endTime}${single && x.ev.location ? ` · ${x.ev.location}` : ""}`}
+                    variant="block" short={x.e - x.s < TWO_LINES ? x.ev.startTime! : undefined} time={`${x.ev.startTime} – ${x.ev.endTime}${single && x.ev.location ? ` · ${x.ev.location}` : ""}`}
                     style={{
                       top: `calc(${(x.s - FIRST) / 60} * var(--hh))`,
                       height: `calc(${(x.e - x.s) / 60} * var(--hh))`,

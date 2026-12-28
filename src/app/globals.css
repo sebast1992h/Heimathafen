@@ -77,6 +77,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .daycol { position: relative; border-left: 1px solid var(--line); height: calc(var(--hh) * 18); background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--hh); }
 .ev { box-sizing: border-box; border: 0; border-left: .28rem solid var(--strong); border-radius: .5rem; background: var(--tint); color: #2f3550; text-align: left; padding: .3rem .5rem; overflow: hidden; font-size: 1rem; line-height: 1.2; position: relative; width: 100%; }
 .ev.block { position: absolute; border-right: 2px solid #fff; }
+.ev.block.short { display: flex; align-items: center; gap: .4rem; padding-block: 0; white-space: nowrap; }
+.ev.block.short small { flex: none; }
+.ev.block.short .badge { position: static; flex: none; }
+.ev.block.short b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; hyphens: manual; padding: 0; }
 .ev b { display: block; font-weight: 800; padding-right: 1.1rem; }
 .ev small { display: block; font-size: .75rem; opacity: .7; }
 .badge { position: absolute; right: .25rem; bottom: .2rem; background: var(--strong); color: #fff; font-style: normal; font-size: .65rem; font-weight: 800; border-radius: .3rem; padding: .05rem .3rem; }
