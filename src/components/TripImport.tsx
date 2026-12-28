@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { readImport, runImport, type ImportPreview } from "@/app/trip-gear-actions";
 import { SPECIES } from "@/lib/pet-core";
 import { planImport } from "@/lib/trip-import";
@@ -16,7 +17,7 @@ export function TripImport({ opts }: { opts: GearOpts }) {
   const [replace, setReplace] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<number | null>(null);
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
 
   const pick = (f: File | undefined) => {
     if (!f) return;

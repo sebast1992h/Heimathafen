@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { bulkGear, deleteGear, deleteTripMeta, moveTripMeta, saveGear, saveTripMeta, startTemplates } from "@/app/trip-gear-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Field } from "./Forms";
@@ -214,7 +215,7 @@ export function GearView({ gear, opts }: { gear: GearRule[]; opts: GearOpts }) {
 
 function BulkPick({ options, withAlways, hint, run }: { options: Meta[]; withAlways: boolean; hint?: string; run: (id: number) => Promise<Result> }) {
   const [err, setErr] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const go = (id: number) => start(async () => { const r = await run(id); setErr("error" in r ? r.error : ""); });
   return (
     <>

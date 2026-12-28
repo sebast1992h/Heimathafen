@@ -4,6 +4,20 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.12.1 – 28.12.2026
+
+Verhalten, wenn eine angebundene Anwendung ausfällt oder anders antwortet als erwartet.
+
+- Bring!, Google-Kalender, Schulferien und Mealie: Bei einer unerwarteten Antwort wird nichts mehr gelöscht oder überschrieben, sondern ein Fehler gemeldet.
+- Wetter: Bei einem Ausfall werden keine alten Werte mehr gezeigt (heute höchstens 3 Stunden alt, Reisevorhersage höchstens 12 Stunden).
+- Fehlermeldungen sind durchgehend auf Deutsch und sagen, was zu tun ist.
+- Ist Heimathafen selbst nicht erreichbar, bleibt das Formular mit der Eingabe stehen. Statt der englischen Fehlerseite erscheint eine deutsche, die sich von selbst neu lädt.
+- Eltern sehen oben einen Hinweis, wenn Google-Kalender, Bring!, Mealie, Datensicherung oder Benachrichtigungen nicht funktionieren.
+- Push-Nachrichten werden nach einem vorübergehenden Fehler erneut verschickt.
+- Lehnt Bring! die Anmeldung ab, wird nur noch stündlich probiert.
+- Ein hängendes Netzlaufwerk (Fotos, Datensicherung) hält die App nicht mehr auf.
+- Nach einem Wechsel von `APP_SECRET` fallen die Erinnerungen nicht mehr aus; Benachrichtigungen lassen sich pro Gerät neu aktivieren.
+
 ## 0.12.0 – 28.12.2026
 
 - Erfassen mit KI: Die verfügbaren Modelle werden beim Anbieter abgefragt und lassen sich unter Verwaltung → KI wählen. Voreingestellt ist „Automatisch“ mit einem günstigen Modell. Bei Modellen ohne bekannten Preis rechnet das Monatslimit vorsichtshalber sehr teuer.

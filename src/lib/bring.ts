@@ -1,4 +1,5 @@
 import { decrypt } from "./secret";
+import { UserError } from "./errors";
 import type { RemoteItem } from "./bring-plan";
 import type { bringAccounts } from "@/db/schema";
 
@@ -14,7 +15,10 @@ const HEAD = {
 
 type Account = typeof bringAccounts.$inferSelect;
 type Session = { uuid: string; publicUuid: string; token: string; exp: number; name: string | null };
-export class BringAuthError extends Error {}
+export class BringAuthError extends UserError {}
+
+const UNEXPECTED = "Bring! hat unerwartet geantwortet. An deinen Listen wurde nichts geändert.";
+const httpError = (status: number) => new UserError(`Bring! hat gerade eine Störung (Fehler ${status}). Heimathafen versucht es später erneut.`);
 
 const gs = globalThis as unknown as { __hhBring?: Map<number, Session> };
 const sessions = (gs.__hhBring ??= new Map());
@@ -24,9 +28,9 @@ async function login(email: string, password: string): Promise<Session> {
     method: "POST", headers: HEAD, body: new URLSearchParams({ email, password }), signal: AbortSignal.timeout(15_000),
   });
   if (r.status === 401 || r.status === 400) throw new BringAuthError("E-Mail oder Passwort stimmt bei Bring! nicht.");
-  if (!r.ok) throw new Error(`Bring! antwortet mit Fehler ${r.status}`);
+  if (!r.ok) throw httpError(r.status);
   const j = (await r.json()) as Record<string, any>;
-  if (!j.access_token || !j.uuid) throw new Error("Unerwartete Antwort von Bring!");
+  if (!j.access_token || !j.uuid) throw new UserError(UNEXPECTED);
   return { uuid: String(j.uuid), publicUuid: String(j.publicUuid ?? ""), token: String(j.access_token), exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60_000, name: j.name ?? null };
 }
 
@@ -54,7 +58,7 @@ async function call(acc: Account, method: string, path: string, body?: unknown):
     });
     if (r.status === 401 && attempt === 0) continue;
     if (r.status === 401) throw new BringAuthError("Die Anmeldung bei Bring! ist fehlgeschlagen. Bitte Zugangsdaten prüfen.");
-    if (!r.ok) throw new Error(`Bring! antwortet mit Fehler ${r.status}`);
+    if (!r.ok) throw httpError(r.status);
     const text = await r.text();
     return text ? JSON.parse(text) : null;
   }
@@ -63,14 +67,21 @@ async function call(acc: Account, method: string, path: string, body?: unknown):
 export async function loadBringLists(acc: Account): Promise<{ uuid: string; name: string }[]> {
   const s = await session(acc);
   const j = await call(acc, "GET", `/bringusers/${s.uuid}/lists`);
-  return ((j?.lists ?? []) as any[]).map((l) => ({ uuid: String(l.listUuid), name: String(l.name) }));
+  if (!Array.isArray(j?.lists) || j.lists.some((l: any) => !l?.listUuid)) throw new UserError(UNEXPECTED);
+  return (j.lists as any[]).map((l) => ({ uuid: String(l.listUuid), name: String(l.name) }));
 }
 
-const toRemote = (i: any): RemoteItem => ({ uuid: String(i.uuid), name: String(i.itemId), spec: String(i.specification ?? "") });
+/** Ein Eintrag ohne Kennung oder Namen heißt: das Format hat sich geändert. Dann lieber abbrechen, als lokal zu löschen. */
+function toRemote(i: any): RemoteItem {
+  if (!i?.uuid || typeof i.itemId !== "string") throw new UserError(UNEXPECTED);
+  return { uuid: String(i.uuid), name: i.itemId, spec: String(i.specification ?? "") };
+}
 
 export async function getBringList(acc: Account, listUuid: string): Promise<{ purchase: RemoteItem[]; recently: RemoteItem[] }> {
   const j = await call(acc, "GET", `/v2/bringlists/${encodeURIComponent(listUuid)}`);
-  return { purchase: ((j?.items?.purchase ?? []) as any[]).map(toRemote), recently: ((j?.items?.recently ?? []) as any[]).map(toRemote) };
+  const purchase = j?.items?.purchase, recently = j?.items?.recently;
+  if (!Array.isArray(purchase) || !Array.isArray(recently)) throw new UserError(UNEXPECTED);
+  return { purchase: purchase.map(toRemote), recently: recently.map(toRemote) };
 }
 
 export type Change = { itemId: string; spec: string; uuid: string; operation: "TO_PURCHASE" | "TO_RECENTLY" | "REMOVE" };

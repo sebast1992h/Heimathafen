@@ -1,12 +1,13 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { newApiToken, removeApiToken } from "@/app/api-token-actions";
 
 /** Schlüssel erzeugen und widerrufen. Der Schlüssel ist nur direkt nach dem Erzeugen sichtbar. */
 export function ApiTokenControls({ exists }: { exists: boolean }) {
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const create = () => {
     if (exists && !window.confirm("Neuen Schlüssel erzeugen? Der bisherige funktioniert dann nicht mehr.")) return;
     start(async () => {

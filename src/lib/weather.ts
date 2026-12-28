@@ -5,7 +5,9 @@ import type { Weather } from "./morning";
 const API = () => process.env.WEATHER_API_BASE ?? "https://api.open-meteo.com";
 const GEO = () => process.env.GEOCODE_API_BASE ?? "https://geocoding-api.open-meteo.com";
 const TTL = 30 * 60_000;
-const cache = new Map<string, { at: number; w: Weather | null }>();
+const cache = new Map<string, { at: number; ok: number; w: Weather | null }>();
+// Ältere Werte werden bei einem Ausfall nicht mehr gezeigt: lieber kein Wetter als ein falscher Kleidungstipp
+const MAX_AGE = 3 * 3_600_000, FMAX_AGE = 12 * 3_600_000;
 
 async function getJson(url: string): Promise<unknown> {
   const r = await fetch(url, { signal: AbortSignal.timeout(6000), headers: { accept: "application/json" } });
@@ -24,7 +26,7 @@ export function parseForecast(j: unknown): Weather | null {
   };
 }
 
-/** Wetter von heute, 30 Minuten zwischengespeichert; bei Fehlern das letzte bekannte Ergebnis oder null. */
+/** Wetter von heute, 30 Minuten zwischengespeichert; bei Fehlern das letzte Ergebnis (höchstens 3 Stunden alt) oder null. */
 export async function getWeather(lat: number, lon: number, tz = "Europe/Berlin"): Promise<Weather | null> {
   const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const hit = cache.get(key);
@@ -32,11 +34,12 @@ export async function getWeather(lat: number, lon: number, tz = "Europe/Berlin")
   try {
     const u = `${API()}/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=${encodeURIComponent(tz)}&forecast_days=1`;
     const w = parseForecast(await getJson(u));
-    cache.set(key, { at: Date.now(), w });
+    cache.set(key, { at: Date.now(), ok: Date.now(), w });
     return w;
   } catch {
-    cache.set(key, { at: Date.now() - TTL + 60_000, w: hit?.w ?? null }); // nach Fehler in 1 Minute neu versuchen
-    return hit?.w ?? null;
+    const ok = hit?.ok ?? 0, w = Date.now() - ok < MAX_AGE ? (hit?.w ?? null) : null;
+    cache.set(key, { at: Date.now() - TTL + 60_000, ok, w }); // nach Fehler in 1 Minute neu versuchen
+    return w;
   }
 }
 
@@ -50,7 +53,7 @@ export async function searchPlaces(q: string): Promise<Place[]> {
 export type ForecastDay = { date: string; max: number; min: number; rain: number; code: number };
 export const FORECAST_DAYS = 16; // so weit reicht Open-Meteo, heute mitgezählt
 const FTTL = 3 * 3_600_000;
-const fcache = new Map<string, { at: number; d: ForecastDay[] | null }>();
+const fcache = new Map<string, { at: number; ok: number; d: ForecastDay[] | null }>();
 
 export function parseDaily(j: unknown): ForecastDay[] | null {
   const d = (j as { daily?: { time?: string[]; temperature_2m_max?: (number | null)[]; temperature_2m_min?: (number | null)[]; precipitation_probability_max?: (number | null)[]; weather_code?: (number | null)[] } })?.daily;
@@ -72,10 +75,11 @@ export async function getForecast(lat: number, lon: number, tz: string, from: st
   try {
     const d = parseDaily(await getJson(`${API()}/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=${encodeURIComponent(tz)}&start_date=${a}&end_date=${b}`));
     if (fcache.size > 200) fcache.clear();
-    fcache.set(key, { at: Date.now(), d });
+    fcache.set(key, { at: Date.now(), ok: Date.now(), d });
     return d;
   } catch {
-    fcache.set(key, { at: Date.now() - FTTL + 60_000, d: hit?.d ?? null }); // nach Fehler in 1 Minute neu versuchen
-    return hit?.d ?? null;
+    const ok = hit?.ok ?? 0, d = Date.now() - ok < FMAX_AGE ? (hit?.d ?? null) : null;
+    fcache.set(key, { at: Date.now() - FTTL + 60_000, ok, d }); // nach Fehler in 1 Minute neu versuchen
+    return d;
   }
 }

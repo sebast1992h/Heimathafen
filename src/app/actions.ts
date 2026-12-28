@@ -22,7 +22,7 @@ import { clampInt, safeSubfolder } from "@/lib/frame-core";
 import { folderScan } from "@/lib/frame";
 import { addDays, isDate, isTime, nowIn, toMin } from "@/lib/dates";
 import { parseMinutes } from "@/lib/backlog";
-import { notify, pushToUser, vapid } from "@/lib/push";
+import { notify, pushToUser, publicPushKey } from "@/lib/push";
 import { framePhotos, notifications, packChecks, pushSubscriptions } from "@/db/schema";
 import { parseBring } from "@/lib/morning";
 import { searchPlaces, type Place } from "@/lib/weather";
@@ -35,11 +35,12 @@ import { isKind, resolveAssignee } from "@/lib/pet-core";
 import { getExpedition } from "@/lib/expeditions";
 import { getAbsences, getPet } from "@/lib/pets";
 import { petLogs } from "@/db/schema";
-import { WriteError, createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
+import { createGoogleEvent, deleteGoogleEvent as removeGoogleEvent, disconnectAccount, getWriteTargets, refreshCalendarList, saveCredentials, syncAccount, syncSource, updateGoogleEvent } from "@/lib/google";
 import { deleteSetting, setSetting } from "@/lib/settings";
-import { bringLogin, BringAuthError, loadBringLists } from "@/lib/bring";
+import { bringLogin, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
+import { explain } from "@/lib/errors";
 import { finishChore, tellParents } from "@/lib/chore-done";
 import { settleCards } from "@/lib/cards";
 import { dropTraveler } from "@/lib/trips";
@@ -269,7 +270,9 @@ export const saveEvent = audited("saveEvent", async (fd: FormData): Promise<Resu
         await updateGoogleEvent(sourceId, ext.googleId, buildGoogleEvent(input, ctx.tz, { patch: true }));
       } else await createGoogleEvent(sourceId, buildGoogleEvent(input, ctx.tz));
     } catch (e) {
-      return fail(e instanceof WriteError ? e.message : "Der Termin konnte nicht nach Google geschrieben werden.");
+      // Nach einer Zeitüberschreitung ist offen, ob Google den Termin schon hat
+      if (e instanceof Error && e.name === "TimeoutError") return fail("Google hat nicht rechtzeitig geantwortet. Bitte erst im Google-Kalender nachsehen, ob der Termin angekommen ist, bevor du noch einmal speicherst.");
+      return fail(explain(e, "Google"));
     }
     refresh();
     return ok;
@@ -298,7 +301,7 @@ export const deleteGoogleEvent = audited("deleteGoogleEvent", async (extId: numb
   try {
     await removeGoogleEvent(row.sourceId, row.googleId);
   } catch (e) {
-    return fail(e instanceof WriteError ? e.message : "Der Termin konnte in Google nicht gelöscht werden.");
+    return fail(explain(e, "Google"));
   }
   refresh();
   return ok;
@@ -666,7 +669,7 @@ export async function refreshGoogleCalendars(accountId: number): Promise<Result>
   try {
     await refreshCalendarList(accountId);
   } catch (e) {
-    return fail(e instanceof Error ? e.message : "Die Kalenderliste konnte nicht geladen werden.");
+    return fail(explain(e, "Google"));
   }
   refresh();
   return ok;
@@ -829,7 +832,7 @@ export const connectBring = audited("connectBring", async (fd: FormData): Promis
       : db.insert(bringAccounts).values({ ...values, familyId: ctx.family.id }).returning().get();
     db.update(bringAccounts).set({ listsJson: JSON.stringify(await loadBringLists(acc)) }).where(eq(bringAccounts.id, acc.id)).run();
   } catch (e) {
-    return fail(e instanceof BringAuthError ? e.message : `Bring! ist gerade nicht erreichbar (${e instanceof Error ? e.message : "Fehler"}).`);
+    return fail(explain(e, "Bring!"));
   }
   refresh();
   return ok;
@@ -844,7 +847,7 @@ export async function refreshBringLists(): Promise<Result> {
   try {
     db.update(bringAccounts).set({ listsJson: JSON.stringify(await loadBringLists(acc)) }).where(eq(bringAccounts.id, acc.id)).run();
   } catch (e) {
-    return fail(e instanceof Error ? e.message : "Die Listen konnten nicht geladen werden.");
+    return fail(explain(e, "Bring!"));
   }
   refresh();
   return ok;
@@ -1045,7 +1048,7 @@ export async function removePushSubscription(endpoint: string): Promise<Result> 
 /** Öffentlicher VAPID-Schlüssel für die Anmeldung im Browser. */
 export async function getPushKey(): Promise<string> {
   await needLogin();
-  return vapid().publicKey;
+  return publicPushKey();
 }
 
 export async function sendTestPush(): Promise<Result> {
@@ -1130,7 +1133,7 @@ export const saveFrameSettings = audited("saveFrameSettings", async (fd: FormDat
   if (folder === null) return fail("Der Unterordner ist ungültig. Bitte nur einen relativen Pfad wie „Familie/2025“ angeben.");
   setSetting("frame_source", str(fd, "source") === "folder" ? "folder" : "upload");
   setSetting("frame_folder", folder);
-  folderScan(folder, true);
+  await folderScan(folder, true);
   refresh();
   return ok;
 });

@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { refreshAiModels, saveAiSettings, testAi } from "@/app/ai-actions";
 import { PROVIDERS, type Provider } from "@/lib/ai-core";
 import type { AiSettings } from "@/lib/ai";
@@ -45,7 +46,7 @@ export function AiSettingsForm({ settings: s }: { settings: AiSettings }) {
 function ModelSelect({ settings: s, provider }: { settings: AiSettings; provider: Provider }) {
   const { list } = s.models[provider], picked = s.pick[provider];
   const [value, setValue] = useState(findModel(list, picked)?.id ?? picked);
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const [msg, setMsg] = useState<string | null>(null);
   const auto = autoModel(provider, list), autoInfo = findModel(list, auto);
   const gone = picked && list.length > 0 && !findModel(list, picked);
@@ -72,7 +73,7 @@ function ModelSelect({ settings: s, provider }: { settings: AiSettings; provider
 }
 
 export function AiTestButton() {
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <>

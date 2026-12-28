@@ -1,11 +1,12 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { clearHistory, saveAuditSettings, undoActivity } from "@/app/audit-actions";
 import { ActionButton, ActionForm } from "./ActionForm";
 
 export function UndoButton({ id, title }: { id: number; title: string }) {
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeTransition();
   const run = (force: boolean) => start(async () => {
     const r = await undoActivity(id, force);
     if ("warn" in r) { if (window.confirm(`${r.warn}\n\nTrotzdem zurücknehmen?`)) run(true); return; }

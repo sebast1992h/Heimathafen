@@ -1,5 +1,6 @@
 "use server";
 
+import { explain } from "@/lib/errors";
 import { audited } from "@/lib/audit";
 import { auditOff } from "@/lib/audit-context";
 import { revalidatePath } from "next/cache";
@@ -27,7 +28,6 @@ const ok = { ok: true } as const;
 const fail = (error: string) => ({ error });
 const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 const refresh = () => revalidatePath("/", "layout");
-const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 async function needLogin() {
   const ctx = await getContext();
@@ -78,7 +78,7 @@ export async function pickerSearch(query: string): Promise<SearchResult | { erro
       }));
     } catch (e) {
       out.mealieState = "error";
-      out.mealieError = msg(e, "Mealie ist nicht erreichbar.");
+      out.mealieError = explain(e, "Mealie");
     }
   }
   return out;
@@ -96,7 +96,7 @@ async function savedDetails(familyId: number, id: number, live: boolean): Promis
       return toPrepared({ ...r, ingredientsJson: JSON.stringify(m.ingredients) });
     } catch (e) { // Zwischenspeicher verwenden
       const cached = toPrepared(r);
-      if (cached.ingredients.length === 0) cached.warning = `Die Zutaten konnten gerade nicht aus Mealie geladen werden: ${msg(e, "Fehler")}`;
+      if (cached.ingredients.length === 0) cached.warning = `Die Zutaten konnten gerade nicht aus Mealie geladen werden. ${explain(e, "Mealie")}`;
       return cached;
     }
   }
@@ -129,7 +129,7 @@ async function prepareInner(input: PrepareInput): Promise<Prepared | { error: st
         // Antwortet Mealie bei den Details mit einem Serverfehler, wird das Rezept mit Titel und Bild aus der Suche übernommen.
         const serverSide = e instanceof MealieError && (e.status === 404 || (e.status ?? 0) >= 500);
         if (!serverSide || !input.mealieId || !input.title) throw e;
-        warning = `Mealie konnte die Zutaten dieses Rezepts nicht liefern (${msg(e, "Fehler").replace(/\.$/, "")}). Es wurde mit Titel und Bild gespeichert. Beim nächsten Auswählen wird es erneut versucht.`;
+        warning = `Mealie konnte die Zutaten dieses Rezepts nicht liefern (${explain(e, "Mealie").replace(/\.$/, "")}). Es wurde mit Titel und Bild gespeichert. Beim nächsten Auswählen wird es erneut versucht.`;
         m = { id: input.mealieId, slug: input.slug, name: input.title, hasImage: !!input.hasImage, ingredients: [] };
       }
       const have = db.select().from(recipes).where(and(eq(recipes.familyId, fam), eq(recipes.mealieId, m.id))).get();
@@ -169,7 +169,7 @@ async function prepareInner(input: PrepareInput): Promise<Prepared | { error: st
       return toPrepared(db.insert(recipes).values({ familyId: fam, source: "free", title, emoji: "🍽️" }).returning().get());
     }
   } catch (e) {
-    return fail(e instanceof MealieError ? e.message : msg(e, "Das hat nicht geklappt."));
+    return fail(explain(e, input.kind === "web" ? "Die Webseite" : "Mealie"));
   }
   return fail("Unbekannte Auswahl.");
 }
@@ -369,7 +369,7 @@ export const reloadRecipeImage = audited("reloadRecipeImage", async (id: number)
     const name = await storeImage(buf);
     db.update(recipes).set({ imageName: name, emoji: null }).where(eq(recipes.id, id)).run();
   } catch (e) {
-    return fail(msg(e, "Das Bild konnte nicht geladen werden."));
+    return fail(explain(e, r.source === "web" ? "Die Webseite" : "Mealie"));
   }
   refresh();
   return ok;
@@ -391,7 +391,7 @@ export const saveMealieSettings = audited("saveMealieSettings", async (fd: FormD
   try {
     version = (await mealieTest({ url, token, group })).version;
   } catch (e) {
-    return fail(msg(e, "Mealie ist nicht erreichbar."));
+    return fail(explain(e, "Mealie"));
   }
   saveMealieConfig({ url, token, group }, version);
   refresh();

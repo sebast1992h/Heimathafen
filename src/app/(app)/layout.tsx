@@ -25,6 +25,9 @@ import { FrameOverlay } from "@/components/FrameOverlay";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { getMorningSettings } from "@/lib/morning";
 import { departingToday, nextTrip } from "@/lib/trips";
+import { getProblems } from "@/lib/health";
+import { ProblemNotice } from "@/components/ProblemNotice";
+import { FailToast } from "@/components/FailToast";
 
 export const dynamic = "force-dynamic";
 
@@ -65,12 +68,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           : !ctx.isDisplay && <Link href="/konto" className="iconbtn" aria-label="Mein Gerät" title="Mein Gerät">👤</Link>}
       </header>
       <main className="page">
+        {ctx.canEdit && <ProblemNotice problems={getProblems(ctx.family.id)} />}
         {children}
         <Fab mode={mode} people={people} today={now.date} capture={!ctx.isDisplay && getAiSettings().on} post={post.on ? { meId: ctx.user.id, isDisplay: ctx.isDisplay, phrases: post.phrases } : null} />
       </main>
+      <FailToast />
       <AutoRefresh />
       {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={morning} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} mail={mail.length > 0} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={morning} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
     </PetsProvider>
     </ExpeditionsProvider>

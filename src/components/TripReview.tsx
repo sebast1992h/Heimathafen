@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { useRouter } from "next/navigation";
 import { archiveTrip, deleteTrip, reviewTrip, type ReviewInput } from "@/app/trip-actions";
 import { ActionButton } from "./ActionForm";
@@ -18,7 +19,7 @@ export function TripReview({ tripId, items, owners, drops, types }: { tripId: nu
   const [drop, setDrop] = useState<number[]>([]);
   const [missing, setMissing] = useState<Missing[]>([]);
   const [err, setErr] = useState("");
-  const [busy, start] = useTransition();
+  const [busy, start] = useSafeTransition();
   const ref = useRef<HTMLInputElement>(null);
   const toggle = (id: number) => setUnused((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   // Zur Vorlage nur fragen, wenn es niemand gebraucht hat

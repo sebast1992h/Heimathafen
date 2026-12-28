@@ -9,6 +9,8 @@ import { nowIn } from "./dates";
 import { getSetting, setSetting } from "./settings";
 import { backupDue, backupName, clampKeep, parseBackupName, pickToDelete, unsafeTarLine, type BackupInfo } from "./backup-core";
 import { SKIP } from "./restore-pending";
+import { explain, UserError } from "./errors";
+import { dirResponds } from "./reach";
 import journal from "../../drizzle/meta/_journal.json";
 
 const run = promisify(execFile);
@@ -71,8 +73,9 @@ export async function runBackup(kind: "auto" | "manual" | "safety" = "manual"): 
   const name = backupName(now.date, `${now.time}:${String(new Date().getSeconds()).padStart(2, "0")}`, kind === "safety"); // mit Sekunden, damit zwei Sicherungen in einer Minute sich nicht überschreiben
   const target = path.join(/*turbopackIgnore: true*/ dir, name), part = target + ".part";
   try {
+    if (!(await dirResponds(dir))) throw new UserError("Das Netzlaufwerk antwortet nicht.");
     const t = checkTarget();
-    if (!t.ok) throw new Error(t.message);
+    if (!t.ok) throw new UserError(t.message);
     fs.mkdirSync(/*turbopackIgnore: true*/ stage, { recursive: true });
     // Konsistenter Schnappschuss der laufenden Datenbank (auch mit offenem WAL)
     await (getDb() as unknown as { $client: Database.Database }).$client.backup(path.join(/*turbopackIgnore: true*/ stage, "heimathafen.db"));
@@ -88,8 +91,8 @@ export async function runBackup(kind: "auto" | "manual" | "safety" = "manual"): 
     if (kind !== "safety") record(true, `Gesichert: ${name}`, now, kind);
     return { ok: true, message: `Gesichert: ${name}`, name };
   } catch (e) {
-    fs.rmSync(/*turbopackIgnore: true*/ part, { force: true });
-    const msg = `Sicherung fehlgeschlagen: ${e instanceof Error ? e.message.split("\n")[0] : "unbekannter Fehler"}`;
+    if (await dirResponds(dir)) try { fs.rmSync(/*turbopackIgnore: true*/ part, { force: true }); } catch {}
+    const msg = `Sicherung fehlgeschlagen: ${explain(e, "Die Sicherung")}`;
     if (kind !== "safety") record(false, msg, now, kind);
     console.error(msg);
     return { ok: false, message: msg };
@@ -105,8 +108,15 @@ function record(ok: boolean, msg: string, now: { date: string; time: string }, k
   if (kind === "auto") setSetting("backup_last_day", now.date); // geplante Sicherung: pro Tag nur ein Versuch
 }
 
+let ticking = false;
 /** Vom Scheduler jede Minute aufgerufen. */
 export async function backupTick(): Promise<void> {
+  if (ticking) return; // eine langsame Sicherung läuft noch
+  ticking = true;
+  try { await tick(); } finally { ticking = false; }
+}
+
+async function tick(): Promise<void> {
   const s = getBackupSettings();
   const fam = getDb().select().from(families).get();
   if (!fam) return;
@@ -123,6 +133,7 @@ export async function stageRestore(name: string): Promise<{ ok: boolean; message
   const file = path.join(/*turbopackIgnore: true*/ backupDir(), name);
   const pending = path.join(/*turbopackIgnore: true*/ DATA_DIR, ".restore-pending");
   try {
+    if (!(await dirResponds(backupDir()))) return { ok: false, message: "Das Netzlaufwerk antwortet nicht." };
     if (!fs.existsSync(/*turbopackIgnore: true*/ file)) return { ok: false, message: "Die Sicherung wurde nicht gefunden." };
     const { stdout } = await run("tar", ["tvzf", file], { maxBuffer: 32 * 1024 * 1024 });
     if (stdout.split("\n").some(unsafeTarLine)) return { ok: false, message: "Die Sicherung enthält unzulässige Einträge und wurde nicht eingespielt." };
@@ -131,18 +142,18 @@ export async function stageRestore(name: string): Promise<{ ok: boolean; message
     await run("tar", ["xzf", file, "-C", pending, "--no-same-owner", "--no-same-permissions"]);
     // Die Datenbank in der Sicherung muss heil sein und zu Heimathafen gehören
     const dbFile = path.join(/*turbopackIgnore: true*/ pending, "heimathafen.db");
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dbFile)) throw new Error("Keine Datenbank in der Sicherung.");
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dbFile)) throw new UserError("Keine Datenbank in der Sicherung.");
     const chk = new Database(dbFile, { readonly: true, fileMustExist: true });
     try {
-      if (chk.pragma("integrity_check", { simple: true }) !== "ok") throw new Error("Die Datenbank in der Sicherung ist beschädigt.");
-      if (!chk.prepare("select 1 from sqlite_master where name='families'").get()) throw new Error("Das ist keine Heimathafen-Sicherung.");
+      if (chk.pragma("integrity_check", { simple: true }) !== "ok") throw new UserError("Die Datenbank in der Sicherung ist beschädigt.");
+      if (!chk.prepare("select 1 from sqlite_master where name='families'").get()) throw new UserError("Das ist keine Heimathafen-Sicherung.");
       // Eine neuere Datenbank kann diese Version nicht lesen: die Datenbank wird nie rückwärts umgebaut
       const applied = chk.prepare("select 1 from sqlite_master where name='__drizzle_migrations'").get() ? (chk.prepare("select count(*) n from __drizzle_migrations").get() as { n: number }).n : 0;
-      if (applied > journal.entries.length) throw new Error("Die Sicherung stammt aus einer neueren Version von Heimathafen. Bitte zuerst Heimathafen aktualisieren.");
+      if (applied > journal.entries.length) throw new UserError("Die Sicherung stammt aus einer neueren Version von Heimathafen. Bitte zuerst Heimathafen aktualisieren.");
     } finally { chk.close(); }
     return { ok: true, message: "Vorbereitet." };
   } catch (e) {
     fs.rmSync(/*turbopackIgnore: true*/ pending, { recursive: true, force: true });
-    return { ok: false, message: e instanceof Error ? e.message.split("\n")[0] : "Wiederherstellung fehlgeschlagen." };
+    return { ok: false, message: e instanceof UserError ? e.message : `Die Sicherung konnte nicht eingespielt werden. ${explain(e, "Die Wiederherstellung")}` };
   }
 }

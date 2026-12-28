@@ -3,6 +3,7 @@ import { syncAllBring } from "./bring-sync";
 import { syncAll } from "./google";
 import { backupTick } from "./backup";
 import { runReminders } from "./reminder-run";
+import { dispatchPending } from "./push";
 import { ensureSchoolHolidays } from "./school-holidays";
 import { getViewSettings } from "./view-settings";
 import { setSetting, getSetting } from "./settings";
@@ -36,7 +37,7 @@ export function startScheduler() {
   }, 25_000);
   // Erinnerungen: alle 30 Sekunden prüfen, was fällig ist
   const tick = Number(process.env.REMINDER_TICK_MS) || 30_000;
-  const remind = () => runReminders().catch((e) => console.error("Erinnerungen fehlgeschlagen:", e));
+  const remind = () => runReminders().then(dispatchPending).catch((e) => console.error("Erinnerungen fehlgeschlagen:", e));
   setTimeout(() => {
     remind();
     setInterval(remind, tick);

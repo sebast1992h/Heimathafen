@@ -1,5 +1,6 @@
 import dns from "node:dns/promises";
 import net from "node:net";
+import { UserError } from "./errors";
 
 const UA = "Mozilla/5.0 (compatible; Heimathafen/1.0; +family-planner)";
 
@@ -23,12 +24,12 @@ function isPrivate(ip: string): boolean {
 
 /** Nur öffentliche Webadressen: schützt das Heimnetz davor, über Rezept-Links abgefragt zu werden. */
 export async function assertPublic(u: URL) {
-  if (!/^https?:$/.test(u.protocol)) throw new Error("Nur http- und https-Adressen sind erlaubt.");
+  if (!/^https?:$/.test(u.protocol)) throw new UserError("Nur http- und https-Adressen sind erlaubt.");
   if (process.env.ALLOW_PRIVATE_FETCH === "1") return; // nur für Tests
   const host = u.hostname.replace(/^\[|\]$/g, "");
   const addrs = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true }).catch(() => []);
-  if (!addrs.length) throw new Error("Die Adresse wurde nicht gefunden.");
-  if (addrs.some((a) => isPrivate(a.address))) throw new Error("Adressen im eigenen Netzwerk sind hier nicht erlaubt.");
+  if (!addrs.length) throw new UserError("Die Adresse wurde nicht gefunden.");
+  if (addrs.some((a) => isPrivate(a.address))) throw new UserError("Adressen im eigenen Netzwerk sind hier nicht erlaubt.");
 }
 
 export async function safeFetch(url: string, opts: { maxBytes: number; accept?: string }): Promise<{ body: Buffer; type: string; finalUrl: string }> {
@@ -44,7 +45,7 @@ export async function safeFetch(url: string, opts: { maxBytes: number; accept?: 
       cur = new URL(loc, cur);
       continue;
     }
-    if (!r.ok) throw new Error(`Die Seite antwortet mit Fehler ${r.status}.`);
+    if (!r.ok) throw new UserError(`Die Seite antwortet mit Fehler ${r.status}.`);
     const reader = r.body!.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -54,11 +55,11 @@ export async function safeFetch(url: string, opts: { maxBytes: number; accept?: 
       total += value.length;
       if (total > opts.maxBytes) {
         await reader.cancel();
-        throw new Error("Die Datei ist zu groß.");
+        throw new UserError("Die Datei ist zu groß.");
       }
       chunks.push(value);
     }
     return { body: Buffer.concat(chunks), type: r.headers.get("content-type") ?? "", finalUrl: cur.toString() };
   }
-  throw new Error("Zu viele Weiterleitungen.");
+  throw new UserError("Zu viele Weiterleitungen.");
 }

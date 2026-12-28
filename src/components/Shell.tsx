@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { useSafeTransition } from "@/lib/use-safe-transition";
 import { Avatar } from "./Avatar";
 import { ModalButton, ModalShell } from "./Modal";
 import { NoteForm } from "./Post";
@@ -59,7 +60,7 @@ export function Clock({ tz, initial }: { tz: string; initial: string }) {
 }
 
 export function PersonFilter({ people, filterId, meId, progress }: { people: Person[]; filterId: number | null; meId: number; progress: Record<number, { done: number; total: number }> }) {
-  const [, start] = useTransition();
+  const [, start] = useSafeTransition();
   // Am Handy zeigt "Aufgaben" ohne Auswahl die angemeldete Person: dann deren Avatar hervorheben
   const meMode = filterId === null && usePathname().startsWith("/aufgaben");
   const set = (id: number | null) => start(async () => { await setFilter(id); });
@@ -189,7 +190,8 @@ export function AutoRefresh({ fallbackSeconds = 60 }: { fallbackSeconds?: number
       if (document.hidden) { pending = true; return; }
       if (document.querySelector("[data-modal]")) { timer = setTimeout(go, 2000); return; } // offene Formulare nicht stören
       pending = false;
-      router.refresh();
+      // Ist der Server weg, bleibt die Seite einfach stehen, statt durch eine Fehlerseite ersetzt zu werden
+      fetch("/sw.js", { method: "HEAD", cache: "no-store" }).then((r) => { if (r.ok) router.refresh(); }).catch(() => {});
     };
     const soon = () => { clearTimeout(timer); timer = setTimeout(go, 250); };
     let es: EventSource | null = null;

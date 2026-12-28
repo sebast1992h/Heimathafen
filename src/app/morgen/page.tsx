@@ -171,7 +171,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
         )}
       </div>
       <AutoRefresh />
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={set} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} mail={mail.length > 0} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={set} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
   );
 }

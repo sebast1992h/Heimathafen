@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "@/db";
+import { UserError } from "./errors";
 
 let cache = "";
 /** Geheimnis für Signaturen und Verschlüsselung: APP_SECRET oder eine einmal erzeugte Datei im Datenordner. */
@@ -23,10 +24,16 @@ export function encrypt(plain: string): string {
   return ["e1", iv.toString("base64url"), c.getAuthTag().toString("base64url"), data.toString("base64url")].join(".");
 }
 
+const UNREADABLE = "Die gespeicherten Zugangsdaten lassen sich nicht mehr lesen (wurde APP_SECRET geändert?). Bitte die Verbindung neu einrichten.";
+
 export function decrypt(stored: string): string {
   const [v, iv, tag, data] = stored.split(".");
-  if (v !== "e1" || !iv || !tag || !data) throw new Error("Unbekanntes Format");
-  const d = crypto.createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64url"));
-  d.setAuthTag(Buffer.from(tag, "base64url"));
-  return Buffer.concat([d.update(Buffer.from(data, "base64url")), d.final()]).toString("utf8");
+  if (v !== "e1" || !iv || !tag || !data) throw new UserError(UNREADABLE);
+  try {
+    const d = crypto.createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64url"));
+    d.setAuthTag(Buffer.from(tag, "base64url"));
+    return Buffer.concat([d.update(Buffer.from(data, "base64url")), d.final()]).toString("utf8");
+  } catch {
+    throw new UserError(UNREADABLE);
+  }
 }
