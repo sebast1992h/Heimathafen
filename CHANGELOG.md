@@ -4,6 +4,10 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.11.0 – 28.12.2026
+
+- Neu: Familienpost. Kurze Zettel an ein Familienmitglied oder an alle, vom iPhone oder am Wanddisplay. Das Board zeigt nur einen Umschlag, gelesene Zettel verschwinden. Zettel zwischen Eltern bleiben auf dem Handy. Dauer und fertige Sätze stellt ihr unter Verwaltung → Anzeige ein.
+
 ## 0.10.0 – 28.12.2026
 
 - Neu: „Aus Foto oder Text erfassen“. Elternbriefe (Foto, PDF, Text) werden zu Vorschlägen für Termine, Aufgaben und Einkauf; außerdem Stundenplan und Rezepte aus einem Foto. Freiwillig, ausgeschaltet bis zur Einrichtung unter Verwaltung → KI, mit Mistral oder Claude und eigenem API-Schlüssel. Termine lassen sich in Heimathafen oder in einen Google-Kalender speichern.

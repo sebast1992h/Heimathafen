@@ -43,6 +43,7 @@ Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede 
 - **Stundenplan**, Feiertage und Schulferien
 - **Haustiere** mit Pflege, Medikamenten, Gesundheit und Tiersitter-Seite
 - **Fotorahmen** und Ruhemodus für das Wanddisplay
+- **Familienpost**: kurze Zettel füreinander, am Board nur als Umschlag
 - **Erinnerungen** aufs Handy (dafür ist HTTPS nötig)
 - **Aus Foto oder Text erfassen:** Elternbrief fotografieren, Vorschläge prüfen, übernehmen (freiwillig, mit eigenem KI-Zugang)
 - **Anbindungen:** Google-Kalender, Bring!, Mealie, Home Assistant

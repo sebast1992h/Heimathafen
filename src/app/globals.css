@@ -912,7 +912,7 @@ a.btn { text-decoration: none; }
 /* Erfassen mit KI */
 .capture { max-width: 40rem; padding: 0 1.5rem 1rem; }
 @media (max-width: 767px) { .capture { padding: 0 1rem 1rem; } }
-.capture textarea { width: 100%; border: 2px solid var(--line); border-radius: .9rem; padding: .7rem .9rem; font: inherit; font-size: 1.05rem; background: #fff; color: var(--ink); resize: vertical; }
+.capture textarea, .noteform textarea, textarea[name=phrases] { width: 100%; border: 2px solid var(--line); border-radius: .9rem; padding: .7rem .9rem; font: inherit; font-size: 1.05rem; background: #fff; color: var(--ink); resize: vertical; }
 .capture input[type=file] { width: 100%; }
 .cap-crop { position: relative; display: inline-block; max-width: 100%; touch-action: none; cursor: crosshair; user-select: none; }
 .cap-crop img { display: block; max-width: 100%; max-height: 60dvh; border-radius: .6rem; }
@@ -928,3 +928,20 @@ a.btn { text-decoration: none; }
 .cap-flag { font-size: .8rem; border-radius: 999px; padding: .1rem .6rem; background: var(--side); color: var(--ink2); }
 .cap-flag.warn { background: #fdecc8; color: #6b4400; }
 .cap-ing { grid-column: 1 / -1; margin: 0; }
+
+/* Familienpost */
+.envelope { display: inline-flex; align-items: center; gap: .25rem; flex: none; border: 0; border-radius: 999px; background: var(--side); min-height: 3.6rem; padding: .3rem .8rem; font-size: 1.6rem; animation: wobble .9s ease-in-out .3s 1; }
+.envfaces { display: inline-flex; }
+.envfaces .avatar + .avatar { margin-left: -.5rem; }
+@keyframes wobble { 20%, 60% { transform: rotate(-9deg); } 40%, 80% { transform: rotate(9deg); } }
+@media (prefers-reduced-motion: reduce) { .envelope { animation: none; } }
+@media (max-width: 767px) { .top .envelope { min-height: 2.6rem; padding: .2rem .55rem; font-size: 1.25rem; } .top .envfaces { display: none; } }
+.framemail { position: absolute; left: 2rem; bottom: 1.5rem; font-size: 2.4rem; filter: drop-shadow(0 2px 8px rgba(0,0,0,.8)); }
+.whopick { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .6rem; }
+.whopick button { display: grid; justify-items: center; gap: .25rem; min-width: 5rem; padding: .6rem; border: 2px solid transparent; border-radius: 1rem; background: var(--side); color: var(--ink); font-weight: 800; }
+.whopick button[aria-pressed="true"] { border-color: var(--strong); background: var(--tint); }
+.noteform .chips { margin-bottom: .8rem; }
+.noteform .chips button { white-space: normal; text-align: left; }
+.noteform .chips button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.notefrom { display: flex; align-items: center; gap: .5rem; }
+.notetext { font-size: 1.8rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; margin: 1rem 0 1.4rem; }

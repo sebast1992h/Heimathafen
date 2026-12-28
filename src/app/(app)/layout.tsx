@@ -1,3 +1,6 @@
+import { Envelope } from "@/components/Post";
+import { visibleNotes } from "@/lib/note-core";
+import { getNoteSettings, openNotes } from "@/lib/notes";
 import { getAiSettings } from "@/lib/ai";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -36,6 +39,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const wt = getWriteTargets(ctx.family.id);
   const notes = getDb().select().from(notifications).where(eq(notifications.userId, ctx.user.id)).orderBy(desc(notifications.createdAt)).limit(25).all();
   const unread = Number(getDb().select({ n: sql<number>`count(*)` }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))).get()?.n ?? 0);
+  const post = getNoteSettings();
+  const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
@@ -51,6 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Suspense fallback={null}><HeaderWeather tz={ctx.tz} link={!ctx.isDisplay} /></Suspense>
         {trip && <Link href={`/listen/packen/${trip.id}`} className="tripchip" title={`${trip.title}: ${trip.text}`}>🧳 <b>{trip.title}</b> <span>{trip.text.startsWith("noch ") && <i>noch </i>}{trip.text.replace("noch ", "")}</span></Link>}
         <BirthdayStrip birthdays={birthdays} />
+        {post.on && <Envelope notes={mail} people={people} isDisplay={ctx.isDisplay} meId={ctx.user.id} canDelete={ctx.canEdit} />}
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
         <NotifyBell unread={unread} items={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, url: n.url, kind: n.kind, at: n.createdAt, read: n.readAt !== null }))} />
@@ -60,11 +66,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <main className="page">
         {children}
-        <Fab mode={mode} people={people} today={now.date} capture={!ctx.isDisplay && getAiSettings().on} />
+        <Fab mode={mode} people={people} today={now.date} capture={!ctx.isDisplay && getAiSettings().on} post={post.on ? { meId: ctx.user.id, isDisplay: ctx.isDisplay, phrases: post.phrases } : null} />
       </main>
       <AutoRefresh />
       {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={morning} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} />}
+      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={morning} photos={framePhotoUrls(ctx.family.id).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
     </PetsProvider>
     </ExpeditionsProvider>

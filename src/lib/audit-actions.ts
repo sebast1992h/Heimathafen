@@ -73,6 +73,9 @@ export const ACTIONS = {
   applyCapture: a("einstellungen", "Aus Foto oder Text übernommen"),
   applyGoogleCapture: a("kalender", "Termine aus Foto oder Text nach Google", { always: "Google-Termine lassen sich hier nicht zurücknehmen.", blocked: "Google-Termine lassen sich hier nicht zurücknehmen." }),
   saveAiSettings: a("verbindungen", "KI-Zugang gespeichert", { always: SECRET, blocked: SECRET }),
+  sendNote: a("familie", "Zettel gesendet", { always: "Zettel werden nur vermerkt, ohne den Text.", blocked: "Zettel werden nur vermerkt, ohne den Text." }),
+  removeNote: a("familie", "Zettel entfernt", { always: "Zettel werden nur vermerkt, ohne den Text.", blocked: "Zettel werden nur vermerkt, ohne den Text." }),
+  saveNoteSettings: a("einstellungen", "Familienpost eingestellt"),
   newApiToken: a("verbindungen", "Zugangsschlüssel erzeugt", { always: SECRET, blocked: SECRET }),
   removeApiToken: a("verbindungen", "Zugangsschlüssel widerrufen", { always: SECRET, blocked: SECRET }),
 } satisfies Record<string, ActionMeta>;
@@ -84,5 +87,5 @@ export const metaOf = (name: string): ActionMeta => (ACTIONS as Record<string, A
 export const NOT_AUDITED = [
   "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
-  "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "aiAnalyze",
+  "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "aiAnalyze", "readNote",
 ];
