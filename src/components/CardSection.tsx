@@ -40,7 +40,7 @@ export function CardSection({ ctx }: { ctx: Ctx }) {
           id: p.id, name: p.name,
           chores: all.filter((c) => eligible(c, p.id)).map((c) => ({
             id: c.id, title: c.title,
-            label: `${c.emoji ?? ""} ${c.title} (${TIMES[c.timeOfDay]}, ${repeatLabel(c.days)}${c.assigneeId === null && !parseIds(c.rotateIds).length ? ", für alle" : ""})`.trim(),
+            label: `${c.emoji ?? ""} ${c.title} (${TIMES[c.timeOfDay]}, ${repeatLabel(c.days, null, null, c)}${c.assigneeId === null && !parseIds(c.rotateIds).length ? ", für alle" : ""})`.trim(),
           })),
         }));
       })()

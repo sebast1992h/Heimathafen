@@ -1,3 +1,4 @@
+import { dueOn } from "@/lib/due";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { choreCompletions, chores, families, users } from "@/db/schema";
@@ -10,7 +11,6 @@ import { nowIn } from "@/lib/dates";
 import { rollOverChores } from "@/lib/overdue";
 import { applyAssignees } from "@/lib/pet-core";
 import { getAbsences } from "@/lib/pets";
-import { choreActiveOn } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +41,8 @@ export async function POST(req: Request) {
   rollOverChores(familyId, today);
   // Ab hier bis zum Eintragen ohne await, damit zwei gleichzeitige Meldungen sich nicht überholen.
   const rows = applyAssignees(
-    db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all()
-      .filter((c) => !c.backlog && c.title.toLocaleLowerCase("de-DE") === title.toLocaleLowerCase("de-DE") && choreActiveOn(c, today)),
+    dueOn(db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all()
+      .filter((c) => !c.backlog && c.title.toLocaleLowerCase("de-DE") === title.toLocaleLowerCase("de-DE")), today, today),
     today, getAbsences(familyId),
   ).map((c) => {
     const completion = db.select().from(choreCompletions).where(and(eq(choreCompletions.choreId, c.id), eq(choreCompletions.date, today))).get();

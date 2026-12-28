@@ -26,11 +26,12 @@ let lastSeg: Seg | null = null; // bleibt beim Wischen zwischen Tagen erhalten
 /** Aufgaben einer Person für das Handy: Fortschritt, Umschalter nach Tageszeit, große Karten, Wischen zwischen Tagen. */
 export function MobileChores({
   person, balance, minutes, items, date, disabled, hour, newChore,
-  doses, dosesLocked, doseAs,
+  doses, dosesLocked, doseAs, children,
 }: {
   person: Person; balance: number; minutes: number; items: MobileItem[]; date: string; disabled: boolean; hour: number;
   newChore: { mode: "edit" | "unlock" | "denied"; people: Person[]; today: string };
   doses: MobileDose[]; dosesLocked: boolean; doseAs?: number;
+  children?: React.ReactNode;
 }) {
   const router = useRouter();
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -122,6 +123,7 @@ export function MobileChores({
           ))}
           {shownDoses.map((d) => <DoseButton key={`med${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={d.label} sub={d.sub} given={d.given} disabled={dosesLocked} asUserId={doseAs} />)}
         </div>
+        {children}
       </div>
       {add && (
         <ModalShell title={newChore.mode === "edit" ? `Neue Aufgabe für ${person.name}` : newChore.mode === "unlock" ? "Bearbeiten entsperren" : "Nur für Eltern"} onClose={() => setAdd(false)}>

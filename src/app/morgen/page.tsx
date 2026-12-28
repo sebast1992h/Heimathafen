@@ -1,3 +1,4 @@
+import { dueOn } from "@/lib/due";
 import { Fragment } from "react";
 import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
@@ -20,7 +21,7 @@ import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { holidaysBetween } from "@/lib/holidays";
 import { dowLabel, fmtDM, isoWeekday, nowIn } from "@/lib/dates";
 import { clothingHint, getMorningSettings, packItems, weatherInfo } from "@/lib/morning";
-import { choreActiveOn, occursOn } from "@/lib/rules";
+import { occursOn } from "@/lib/rules";
 import { getViewSettings } from "@/lib/view-settings";
 import { DoseButton, PetQuick } from "@/components/PetParts";
 import { applyAssignees } from "@/lib/pet-core";
@@ -53,7 +54,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
   const pets = listPets(ctx.family.id);
   const petName = (id: number | null) => pets.find((p) => p.id === id)?.name;
-  const morning = applyAssignees(all.filter((c) => c.active && c.timeOfDay === "morning" && choreActiveOn(c, today)), today, getAbsences(ctx.family.id));
+  const morning = applyAssignees(dueOn(all.filter((c) => c.active && c.timeOfDay === "morning"), today, today), today, getAbsences(ctx.family.id));
   const doses = dosesOn(pets.map((p) => p.id), today);
   const comps = morning.length ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, today), inArray(choreCompletions.choreId, morning.map((c) => c.id)))).all() : [];
   const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };

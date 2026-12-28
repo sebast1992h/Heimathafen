@@ -1,4 +1,5 @@
 "use client";
+import { RhythmFields } from "./RhythmFields";
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { useWriteTargets } from "./TargetsContext";
@@ -138,7 +139,6 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
   const pets = usePets();
   const expeds = useExpeditions();
   const editing = !!chore && !asCopy;
-  const days = (chore?.days ?? "").split(",").filter(Boolean);
   const [once, setOnce] = useState(!!chore?.onceDate);
   // Beim Neuanlegen mehrere Personen und Tageszeiten: daraus wird je Kombination eine Aufgabe ("" = Allgemein)
   const [who, setWho] = useState<string[]>([String((chore ? chore.assigneeId : defaultAssignee) ?? "")]);
@@ -187,7 +187,7 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
               {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.emoji} {v.label}</option>)}
             </select>
           </Field>
-          {!once && <Field label="Abwechselnd (nur mit Tier, jede Woche der Nächste)" as="div" hint="Ist hier jemand gewählt, gilt der Wechsel statt der festen Person."><div onChange={(e) => setRotating(!!e.currentTarget.querySelector("input:checked"))}><PersonMulti name="rotate" people={people} defaultValue={chore?.rotateIds ?? ""} /></div></Field>}
+          {!once && <Field label="Abwechselnd (nur mit Tier, jede Woche oder jeden Termin der Nächste)" as="div" hint="Ist hier jemand gewählt, gilt der Wechsel statt der festen Person."><div onChange={(e) => setRotating(!!e.currentTarget.querySelector("input:checked"))}><PersonMulti name="rotate" people={people} defaultValue={chore?.rotateIds ?? ""} /></div></Field>}
         </>
       )}
       <Field label="Wann am Tag" as="div" hint={editing ? undefined : "Mehrere möglich. Nichts gewählt bedeutet tagsüber."}>
@@ -221,13 +221,7 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
           )}
         </>
       ) : (
-        <Field label="An welchen Tagen" as="div" hint="Nichts gewählt bedeutet täglich.">
-          <div className="chips">
-            {DAY_SHORT.map((d, i) => (
-              <label className="opt" key={d}><input type="checkbox" name="day" value={i + 1} defaultChecked={days.includes(String(i + 1))} />{d}</label>
-            ))}
-          </div>
-        </Field>
+        <RhythmFields chore={chore} today={today} />
       )}
       <Field label="Geschätzte Zeit" as="div" hint="Optional. Die Summe pro Person und Tag wird in der Aufgabenansicht gezeigt."><MinutesInput name="estimateMinutes" defaultValue={chore?.estimateMinutes ?? null} /></Field>
       {!editing && times.length > 1 ? (

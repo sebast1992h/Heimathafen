@@ -1,4 +1,4 @@
-import { isoWeekday } from "./dates";
+import { addDays, dayIndex, isoWeekday } from "./dates";
 
 type Ev = { date: string; endDate: string | null; repeat: string };
 
@@ -19,12 +19,60 @@ export function occursOn(ev: Ev, d: string): boolean {
   }
 }
 
+export type Rhythm = { days: string; startsOn: string; repeatUnit?: string; repeatEvery?: number; monthRule?: string };
+
+/** Größerer Abstand als wöchentlich: alle N Wochen oder monatlich. */
+export const isRhythm = (c: { repeatUnit?: string; repeatEvery?: number }) => c.repeatUnit === "month" || (c.repeatEvery ?? 1) > 1;
+
+const weekIndex = (d: string) => Math.floor((dayIndex(d) + 3) / 7);
+const monthIndex = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+
+/** Passt der Tag zum Muster (Wochentag bzw. Tag im Monat), ohne den Abstand zu beachten? */
+function fits(c: Rhythm, d: string): boolean {
+  if (c.repeatUnit !== "month") {
+    const days = c.days === "" ? (isRhythm(c) ? [String(isoWeekday(c.startsOn))] : null) : c.days.split(",");
+    return !days || days.includes(String(isoWeekday(d)));
+  }
+  const [kind, a, b] = (c.monthRule || `day:${Number(c.startsOn.slice(8))}`).split(":");
+  if (kind === "nth") {
+    if (isoWeekday(d) !== Number(b)) return false;
+    return a === "-1" ? addDays(d, 7).slice(5, 7) !== d.slice(5, 7) : Math.ceil(Number(d.slice(8)) / 7) === Number(a);
+  }
+  const last = addDays(d, 1).slice(8) === "01";
+  if (a === "last") return last;
+  return Number(d.slice(8)) === Number(a) || (last && Number(a) > Number(d.slice(8))); // 31. im April = 30.
+}
+
+/** Nummer des Zyklus seit dem ersten Termin, oder null außerhalb des Rasters. */
+export function cycleOf(c: Rhythm, d: string): number | null {
+  let first = c.startsOn;
+  for (let i = 0; i < 70 && !fits(c, first); i++) first = addDays(first, 1);
+  const diff = c.repeatUnit === "month" ? monthIndex(d) - monthIndex(first) : weekIndex(d) - weekIndex(first);
+  const every = c.repeatEvery || 1;
+  return diff % every === 0 ? diff / every : null;
+}
+
 /** Gilt die Aufgabe an diesem Tag? days = "1,3,5" oder "" (täglich). */
-export function choreActiveOn(c: { days: string; startsOn: string; onceDate?: string | null; backlog?: boolean }, d: string): boolean {
+export function choreActiveOn(c: Rhythm & { onceDate?: string | null; backlog?: boolean }, d: string): boolean {
   if (c.backlog) return false; // Backlog-Aufgaben haben keinen Tag
   if (c.onceDate) return d === c.onceDate;
-  if (d < c.startsOn) return false;
-  return c.days === "" || c.days.split(",").includes(String(isoWeekday(d)));
+  if (d < c.startsOn || !fits(c, d)) return false;
+  return !isRhythm(c) || cycleOf(c, d) !== null;
+}
+
+/** Die nächsten Termine ab einschließlich `from`. */
+export function nextDates(c: Rhythm, from: string, count: number, maxDays = 1500): string[] {
+  const out: string[] = [];
+  for (let i = 0, d = from; i < maxDays && out.length < count; i++, d = addDays(d, 1)) if (choreActiveOn(c, d)) out.push(d);
+  return out;
+}
+
+/** Letzter Termin vor `today` bei größeren Abständen; nichts vor `repeatSince`. */
+export function missedSince(c: Rhythm & { onceDate?: string | null; backlog?: boolean; repeatSince?: string | null }, today: string): string | null {
+  if (c.onceDate || c.backlog || !isRhythm(c) || choreActiveOn(c, today)) return null;
+  const from = c.repeatSince && c.repeatSince > c.startsOn ? c.repeatSince : c.startsOn;
+  for (let d = addDays(today, -1), i = 0; d >= from && i < 800; d = addDays(d, -1), i++) if (choreActiveOn(c, d)) return d;
+  return null;
 }
 
 /** Nebeneinander-Anordnung überlappender Termine eines Tages. s/e in Minuten. */
@@ -58,10 +106,18 @@ export function layoutDay<T extends { s: number; e: number }>(items: T[]) {
   return out;
 }
 
-export function repeatLabel(days: string, onceDate?: string | null, overdueSince?: string | null): string {
-  if (onceDate && overdueSince) return `⏰ Überfällig seit ${overdueSince.slice(8)}.${overdueSince.slice(5, 7)}.`;
-  if (onceDate) return `Einmalig am ${onceDate.slice(8)}.${onceDate.slice(5, 7)}.`;
-  if (days === "") return "Täglich";
+export function repeatLabel(days: string, onceDate?: string | null, overdueSince?: string | null, rhythm?: { repeatUnit?: string; repeatEvery?: number; monthRule?: string; startsOn: string }): string {
+  const dm = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.`;
+  if (overdueSince) return `⏰ Überfällig seit ${dm(overdueSince)}`;
+  if (onceDate) return `Einmalig am ${dm(onceDate)}`;
   const names = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-  return days.split(",").map((d) => names[Number(d) - 1]).join(", ");
+  const list = days.split(",").filter(Boolean).map((d) => names[Number(d) - 1]).join(", ");
+  if (rhythm && isRhythm(rhythm)) {
+    const n = rhythm.repeatEvery || 1;
+    if (rhythm.repeatUnit !== "month") return `Alle ${n} Wochen · ${list || names[isoWeekday(rhythm.startsOn) - 1]}`;
+    const [kind, a, b] = (rhythm.monthRule || `day:${Number(rhythm.startsOn.slice(8))}`).split(":");
+    const when = kind === "nth" ? `${a === "-1" ? "letzten" : `${a}.`} ${names[Number(b) - 1]}` : a === "last" ? "letzten Tag" : `${a}.`;
+    return `${n === 1 ? "Monatlich" : n === 12 ? "Jährlich" : `Alle ${n} Monate`} am ${when}`;
+  }
+  return list || "Täglich";
 }

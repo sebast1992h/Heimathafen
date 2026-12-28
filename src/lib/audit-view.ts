@@ -50,7 +50,7 @@ const FIELDS: Record<string, string> = {
   name: "Name", title: "Titel", text: "Text", spec: "Menge", subject: "Fach", item: "Gegenstand", date: "Datum", end_date: "Ende", start_time: "Beginn", end_time: "Ende",
   points: "Schätze", delta: "Schätze", cost: "Preis", reason: "Grund", status: "Stand", active: "Aktiv", checked: "Abgehakt", emoji: "Symbol", role: "Rolle",
   email: "E-Mail", birthday: "Geburtstag", assignee_id: "Wer", user_id: "Person", person_id: "Person", done_by: "Erledigt von", points_user_id: "Schätze an",
-  once_date: "Am", days: "Wochentage", time_of_day: "Tageszeit", needs_approval: "Freigabe nötig", backlog: "Im Backlog", value: "Wert", key: "Einstellung",
+  once_date: "Am", days: "Wochentage", repeat_unit: "Einheit", repeat_every: "Abstand", month_rule: "Tag im Monat", repeat_since: "Abstand gilt seit", time_of_day: "Tageszeit", needs_approval: "Freigabe nötig", backlog: "Im Backlog", value: "Wert", key: "Einstellung",
   location: "Ort", note: "Notiz", notes: "Notizen", hidden: "Versteckt", weekday: "Wochentag", room: "Raum", bring: "Mitbringen", grams: "Gramm", cents: "Cent",
   qty: "Anzahl", from_date: "Von", to_date: "Bis", checked_at: "Eingepackt", person_ids: "Personen",
 };

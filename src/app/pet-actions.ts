@@ -1,5 +1,6 @@
 "use server";
 
+import { dueOn } from "@/lib/due";
 import { audited } from "@/lib/audit";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -10,7 +11,6 @@ import { absences, choreCompletions, chores, events, petCosts, petDocs, petHealt
 import { getContext } from "@/lib/auth";
 import { isColorKey } from "@/lib/colors";
 import { isDate, nowIn } from "@/lib/dates";
-import { choreActiveOn } from "@/lib/rules";
 import { removeImage, storeAvatar } from "@/lib/images";
 import { COST_CATEGORIES, KINDS, SPECIES, isKind, nextDue, parseEuro, parseKg, parseTimes, speciesOf } from "@/lib/pet-core";
 import { getPet, removePetDoc, writePetDoc } from "@/lib/pets";
@@ -187,11 +187,11 @@ export const logPet = audited("logPet", async (petId: number, kind: string, asUs
 
 function openPetChores(familyId: number, petId: number, kind: string, today: string) {
   const db = getDb();
-  const list = db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.petId, petId), eq(chores.petKind, kind), eq(chores.active, true), eq(chores.backlog, false))).all()
-    .filter((c) => choreActiveOn(c, today));
-  if (!list.length) return [];
-  const done = new Set(db.select({ id: choreCompletions.choreId }).from(choreCompletions).where(and(eq(choreCompletions.date, today), inArray(choreCompletions.choreId, list.map((c) => c.id)))).all().map((r) => r.id));
-  return list.filter((c) => !done.has(c.id));
+  const list = db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.petId, petId), eq(chores.petKind, kind), eq(chores.active, true), eq(chores.backlog, false))).all();
+  const due = dueOn(list, today, today);
+  if (!due.length) return [];
+  const done = new Set(db.select({ id: choreCompletions.choreId }).from(choreCompletions).where(and(eq(choreCompletions.date, today), inArray(choreCompletions.choreId, due.map((c) => c.id)))).all().map((r) => r.id));
+  return due.filter((c) => !done.has(c.id));
 }
 
 export const undoPetLog = audited("undoPetLog", async (logId: number): Promise<Result> => {

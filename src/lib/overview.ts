@@ -1,3 +1,4 @@
+import { dueOn } from "./due";
 import { VERSION } from "./version";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -12,7 +13,7 @@ import { announcement } from "./overview-core";
 import { applyAssignees } from "./pet-core";
 import { quickItems } from "./pet-view";
 import { dosesOn, getAbsences, listPets } from "./pets";
-import { choreActiveOn, occursOn } from "./rules";
+import { occursOn } from "./rules";
 import { listTrips } from "./trips";
 import { getViewSettings } from "./view-settings";
 import type { CalItem } from "./cal";
@@ -49,8 +50,7 @@ export function dayOverview(family: typeof families.$inferSelect) {
     ort: e.location, personen: e.personIds.map(nameOf).filter((n): n is string => !!n), tier: e.petName ?? null,
   });
 
-  const active = applyAssignees(db.select().from(chores).where(and(eq(chores.familyId, family.id), eq(chores.active, true))).all()
-    .filter((c) => choreActiveOn(c, today)), today, getAbsences(family.id));
+  const active = applyAssignees(dueOn(db.select().from(chores).where(and(eq(chores.familyId, family.id), eq(chores.active, true))).all(), today, today), today, getAbsences(family.id));
   const comps = active.length ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, today), inArray(choreCompletions.choreId, active.map((c) => c.id)))).all() : [];
   const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "offen" as const : c.status === "pending" ? "wartet" as const : "erledigt" as const; };
   const count = (list: typeof active) => {
@@ -60,7 +60,7 @@ export function dayOverview(family: typeof families.$inferSelect) {
       gesamt: list.length, offen: n.offen, wartet_auf_freigabe: n.wartet, erledigt: n.erledigt,
       // alles erledigt UND freigegeben, z. B. als Bedingung für eine Belohnung
       alles_erledigt: list.length > 0 && n.erledigt === list.length,
-      offene: list.filter((c) => stateOf(c.id) === "offen").map((c) => ({ titel: c.title, person: nameOf(c.assigneeId), tageszeit: TIMES[c.timeOfDay], ueberfaellig_seit: c.overdueSince })),
+      offene: list.filter((c) => stateOf(c.id) === "offen").map((c) => ({ titel: c.title, person: nameOf(c.assigneeId), tageszeit: TIMES[c.timeOfDay], ueberfaellig_seit: c.overdueSince ?? c.carriedSince ?? null })),
     };
   };
 

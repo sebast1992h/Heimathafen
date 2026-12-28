@@ -13,9 +13,10 @@ import { requireCtx } from "@/lib/auth";
 import { colorVars } from "@/lib/colors";
 import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
 import { balances } from "@/lib/queries";
-import { choreActiveOn, repeatLabel } from "@/lib/rules";
+import { isRhythm, nextDates, repeatLabel } from "@/lib/rules";
+import { dueOn } from "@/lib/due";
 import { dayLoad, fmtMinutes } from "@/lib/backlog";
-import { applyAssignees, slotOfTime } from "@/lib/pet-core";
+import { applyAssignees, resolveAssignee, slotOfTime } from "@/lib/pet-core";
 import { dosesOn, getAbsences, listPets } from "@/lib/pets";
 import { DoseButton } from "@/components/PetParts";
 
@@ -33,7 +34,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const db = getDb();
   const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
   const pets = listPets(ctx.family.id, true);
-  const list = applyAssignees(all.filter((c) => c.active && choreActiveOn(c, date)), date, getAbsences(ctx.family.id));
+  const list = applyAssignees(dueOn(all.filter((c) => c.active), date, today), date, getAbsences(ctx.family.id));
   const comps = list.length
     ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, date), inArray(choreCompletions.choreId, list.map((c) => c.id)))).all()
     : [];
@@ -55,8 +56,8 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const stateOf = (id: number) => { const c = comps.find((x) => x.choreId === id); return !c ? "open" : c.status === "pending" ? "pending" : "done"; };
 
   const packHref = (c: { tripId: number | null; assigneeId: number | null }) => (c.tripId ? `/listen/packen/${c.tripId}${c.assigneeId ? `?p=u${c.assigneeId}` : ""}` : undefined);
-  const subOf = (c: (typeof all)[number]) =>
-    `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate, stateOf(c.id) === "open" ? c.overdueSince : null)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
+  const subOf = (c: (typeof list)[number]) =>
+    `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate, stateOf(c.id) === "open" ? c.overdueSince ?? c.carriedSince : null, c)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
   const mobileItems = mp
     ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
@@ -77,7 +78,26 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   }));
 
   const load = dayLoad(list, date);
+
+  // Demnächst: Termine größerer Abstände in den nächsten 14 Tagen (sonst sieht man sie erst am Tag selbst)
+  const absences = getAbsences(ctx.family.id);
+  const upcoming = date !== today ? [] : all.filter((c) => c.active && !c.onceDate && !c.backlog && isRhythm(c))
+    .flatMap((c) => nextDates(c, addDays(today, 1), 1, 14).map((d) => ({ c, d, who: resolveAssignee(c, d, absences) })))
+    .filter((u) => ctx.filterId === null || u.who === null || u.who === ctx.filterId)
+    .sort((a, b) => a.d.localeCompare(b.d) || a.c.title.localeCompare(b.c.title, "de"));
   const backlogCount = ctx.canEdit ? all.filter((c) => c.active && c.backlog).length : 0;
+
+  // Am Handy liegt die Liste im Bildlauf der Aufgaben, am großen Bildschirm unter den Spalten
+  const soon = (kind: "desk" | "mob") => upcoming.length > 0 && (
+    <section className={`upcoming ${kind}`} aria-label="Demnächst">
+      <h2>Demnächst <small>nächste 14 Tage</small></h2>
+      <ul>
+        {upcoming.map(({ c, d, who }) => (
+          <li key={c.id}><b>{dowLabel(d)} {fmtDM(d)}</b><span>{c.emoji} {c.title}</span><small>{nameOf(who) ?? "Allgemein"}</small></li>
+        ))}
+      </ul>
+    </section>
+  );
 
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
@@ -123,7 +143,9 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           balance={bal[mp.id] ?? 0} minutes={load[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
           hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
           doses={mobileDoses} dosesLocked={date !== today} doseAs={ctx.filterId ?? undefined}
-        />
+        >
+          {soon("mob")}
+        </MobileChores>
       )}
       {list.length === 0 && doses.length === 0 ? (
         <p className="empty desk">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
@@ -189,6 +211,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           })}
         </div>
       )}
+      {soon("desk")}
     </>
   );
 }

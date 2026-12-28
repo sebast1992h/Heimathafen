@@ -319,7 +319,7 @@ const isSlot = (s: unknown): s is SlotKey => SLOT_KEYS.includes(s as SlotKey);
 
 /** Einzelne Mahlzeit, ganzen Tag oder ganze Woche kopieren. Belegte Ziele werden übersprungen, außer overwrite ist gesetzt. */
 export const copyMeals = audited("copyMeals", async (input: {
-  mode: "meal" | "day" | "week"; fromDate: string; fromSlot?: string; toDate: string; toSlot?: string; overwrite: boolean;
+  mode: "meal" | "day" | "week"; fromDate: string; fromSlot?: string; toDate: string; toSlot?: string; slots?: string[]; overwrite: boolean;
 }): Promise<{ ok: true; copied: number; skipped: number; replaced: number } | { error: string }> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
@@ -327,6 +327,10 @@ export const copyMeals = audited("copyMeals", async (input: {
   const { fromDate, toDate } = input;
   if (!isDate(fromDate) || !isDate(toDate)) return fail("Bitte ein gültiges Datum wählen.");
   const range = (a: string, b: string) => db.select().from(mealPlan).where(and(eq(mealPlan.familyId, fam), gte(mealPlan.date, a), lte(mealPlan.date, b))).all();
+
+  // Tag und Woche: nur die gewählten Mahlzeiten (ohne Angabe alle)
+  const wanted: readonly string[] = input.slots ? input.slots.filter(isSlot) : SLOT_KEYS;
+  if (input.mode !== "meal" && !wanted.length) return fail("Bitte mindestens eine Mahlzeit wählen.");
 
   let sources: MealRow[], map: (m: MealRow) => Target | null, target: [string, string];
   if (input.mode === "meal") {
@@ -349,6 +353,7 @@ export const copyMeals = audited("copyMeals", async (input: {
     map = (m) => ({ date: shift(m.date), slot: m.slot });
     target = [b, addDays(b, 6)];
   }
+  if (input.mode !== "meal") sources = sources.filter((m) => wanted.includes(m.slot));
   if (!sources.length) return fail("Hier ist nichts zum Kopieren.");
   const plan = planCopy(sources, map, range(...target), input.overwrite);
   db.transaction((tx) => {
