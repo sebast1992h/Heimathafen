@@ -104,7 +104,6 @@ export function MealDialog(props: {
 
   const extras = prep ? mergeItems(prep.extras.filter((_, i) => kept.has(i)), mergeItems(items, parseLine(draft))) : [];
   const total = checked.size + extras.length;
-  const hidden = !!lists.find((l) => l.id === listId)?.hidden;
 
   function submit() {
     if (!prep || listId === null) return;
@@ -281,7 +280,7 @@ export function MealDialog(props: {
         {prep.extras.length > 0 && <><div className="sect">Gemerkt</div>{boxes(prep.extras, kept, setKept)}</>}
         {(prep.ingredients.length > 0 || prep.extras.length > 0) && <div className="sect">Noch etwas?</div>}
         <ShoppingInput items={items} onItems={setItems} draft={draft} onDraft={setDraft} />
-        {prep.recipeId !== null && props.canEdit && !hidden && (items.length > 0 || draft.trim()) && (
+        {prep.recipeId !== null && props.canEdit && (items.length > 0 || draft.trim()) && (
           <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Beim Gericht merken</span></label>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}

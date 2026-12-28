@@ -210,30 +210,28 @@ function pick(items: Ingredient[], indexes: number[]) {
   return items.filter((_, i) => set.has(i));
 }
 
-/** Liste der Familie; versteckte Listen nur für Eltern. */
-function visibleList(ctx: { family: { id: number }; canEdit: boolean }, listId: number) {
-  const l = getDb().select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, ctx.family.id), eq(lists.active, true))).get();
-  return l && (!l.hidden || ctx.canEdit) ? l : undefined;
+/** Listen, auf die aus dem Essensplan eingekauft werden kann: aktiv und nicht versteckt. */
+function mealList(familyId: number, listId: number) {
+  return getDb().select().from(lists).where(and(eq(lists.id, listId), eq(lists.familyId, familyId), eq(lists.active, true), eq(lists.hidden, false))).get();
 }
 
 /**
  * Einkauf zu einem Gericht auf eine Liste setzen: ausgewählte Rezeptzutaten und selbst Eingegebenes.
- * `remember` merkt das Eingegebene beim Gericht (nur mit Bearbeiten-Rechten, nie bei versteckten Listen).
+ * `remember` merkt das Eingegebene beim Gericht (nur mit Bearbeiten-Rechten).
  */
 export const addIngredientsToList = audited("addIngredientsToList", async (
   recipeId: number | null, listId: number, indexes: number[], extras: Ingredient[] = [], remember = false,
 ): Promise<{ ok: true; added: number; skipped: number } | { error: string }> => {
   const ctx = await needLogin();
   const db = getDb();
-  const list = visibleList(ctx, listId);
-  if (!list) return fail("Liste nicht gefunden.");
+  if (!mealList(ctx.family.id, listId)) return fail("Liste nicht gefunden.");
   const r = recipeId ? db.select().from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.familyId, ctx.family.id))).get() : undefined;
   if (recipeId && !r) return fail("Rezept nicht gefunden.");
   const own = mergeItems([], Array.isArray(extras) ? extras : []);
   const items = [...(r ? pick(parse(r.ingredientsJson), indexes) : []), ...own];
   if (!items.length) return fail("Bitte etwas eingeben oder auswählen.");
   const res = pushIngredients(ctx.family.id, listId, items);
-  if (remember && r && own.length && ctx.canEdit && !list.hidden) {
+  if (remember && r && own.length && ctx.canEdit) {
     db.update(recipes).set({ extrasJson: JSON.stringify(mergeItems(parse(r.extrasJson), own)) }).where(eq(recipes.id, r.id)).run();
   }
   refresh();

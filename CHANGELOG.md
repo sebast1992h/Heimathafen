@@ -4,6 +4,10 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.13.1 – 28.12.2026
+
+- Versteckte Listen (z. B. für Geschenke) stehen beim Einkaufen aus dem Essensplan nicht mehr zur Auswahl.
+
 ## 0.13.0 – 28.12.2026
 
 ### Neu
