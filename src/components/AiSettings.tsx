@@ -1,8 +1,9 @@
 "use client";
 import { useState, useTransition } from "react";
-import { saveAiSettings, testAi } from "@/app/ai-actions";
-import { MODELS, PROVIDERS, type Provider } from "@/lib/ai-core";
+import { refreshAiModels, saveAiSettings, testAi } from "@/app/ai-actions";
+import { PROVIDERS, type Provider } from "@/lib/ai-core";
 import type { AiSettings } from "@/lib/ai";
+import { autoModel, findModel } from "@/lib/ai-models";
 import { ActionForm } from "./ActionForm";
 import { Field } from "./Forms";
 
@@ -31,17 +32,42 @@ export function AiSettingsForm({ settings: s }: { settings: AiSettings }) {
         <p className="hint">Wichtig: Schalte im Mistral-Konto das Training mit deinen Daten ab. Heimathafen kann das nicht prüfen.</p>
       </div>
       <div hidden={provider !== "claude"}>
-        <Field label="Modell">
-          <select name="claudeModel" defaultValue={s.claudeModel}>
-            {Object.entries(MODELS).filter(([, m]) => m.provider === "claude").map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
-          </select>
-        </Field>
         <p className="hint">Die Verarbeitung findet nicht zugesichert in der EU statt.</p>
       </div>
+      {(["mistral", "claude"] as const).map((p) => <div key={p} hidden={provider !== p}><ModelSelect settings={s} provider={p} /></div>)}
       <Field label="Monatslimit in USD" hint="Ist es erreicht, wird bis zum Monatsende nichts mehr gesendet. Die Kosten sind geschätzt, maßgeblich ist die Rechnung des Anbieters.">
         <input type="text" inputMode="decimal" name="limit" defaultValue={String(s.limit).replace(".", ",")} />
       </Field>
     </ActionForm>
+  );
+}
+
+function ModelSelect({ settings: s, provider }: { settings: AiSettings; provider: Provider }) {
+  const { list } = s.models[provider], picked = s.pick[provider];
+  const [value, setValue] = useState(findModel(list, picked)?.id ?? picked);
+  const [busy, start] = useTransition();
+  const [msg, setMsg] = useState<string | null>(null);
+  const auto = autoModel(provider, list), autoInfo = findModel(list, auto);
+  const gone = picked && list.length > 0 && !findModel(list, picked);
+  return (
+    <>
+      <Field label="Modell" hint={list.length ? "Automatisch nimmt immer ein günstiges Modell. Bei „Preis unbekannt“ rechnet Heimathafen vorsichtshalber sehr teuer." : "Die Liste wird geladen, sobald ein Schlüssel gespeichert ist."}>
+        <select name={`model_${provider}`} value={value} onChange={(e) => setValue(e.target.value)}>
+          <option value="">Automatisch: {autoInfo?.label.replace(" (günstig)", "") ?? (provider === "claude" ? "Haiku" : "Mistral Small")}{autoInfo && !autoInfo.price ? ", Preis unbekannt" : ""}</option>
+          {list.map((m) => <option key={m.id} value={m.id}>{m.label}{m.price ? "" : " – Preis unbekannt"}{m.deprecated ? " – läuft aus" : ""}</option>)}
+          {picked && !findModel(list, picked) && <option value={picked}>{picked}{gone ? " – nicht mehr verfügbar" : ""}</option>}
+        </select>
+      </Field>
+      {s.has[provider] && (
+        <p>
+          <button type="button" className="btn small" disabled={busy} onClick={() => start(async () => {
+            const r = await refreshAiModels(provider);
+            setMsg("error" in r ? r.error : `${r.found} passende Modelle gefunden.`);
+          })}>{busy ? "Lade …" : "Modelle aktualisieren"}</button>{" "}
+          {msg && <span className="hint" role="status">{msg}</span>}
+        </p>
+      )}
+    </>
   );
 }
 

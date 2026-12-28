@@ -87,5 +87,5 @@ export const metaOf = (name: string): ActionMeta => (ACTIONS as Record<string, A
 export const NOT_AUDITED = [
   "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
-  "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "aiAnalyze", "readNote",
+  "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote",
 ];

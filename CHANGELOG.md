@@ -4,6 +4,10 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.12.0 – 28.12.2026
+
+- Erfassen mit KI: Die verfügbaren Modelle werden beim Anbieter abgefragt und lassen sich unter Verwaltung → KI wählen. Voreingestellt ist „Automatisch“ mit einem günstigen Modell. Bei Modellen ohne bekannten Preis rechnet das Monatslimit vorsichtshalber sehr teuer.
+
 ## 0.11.0 – 28.12.2026
 
 - Neu: Familienpost. Kurze Zettel an ein Familienmitglied oder an alle, vom iPhone oder am Wanddisplay. Das Board zeigt nur einen Umschlag, gelesene Zettel verschwinden. Zettel zwischen Eltern bleiben auf dem Handy. Dauer und fertige Sätze stellt ihr unter Verwaltung → Anzeige ein.

@@ -1,12 +1,12 @@
 /** Die Aufrufe bei den Anbietern. Feste Adressen; AI_API_BASE nur für Tests. */
-import { MODELS, type Model } from "./ai-core";
+import type { Provider } from "./ai-core";
 
 export type Material = { text?: string; image?: Buffer; pdf?: Buffer };
 export type Answer = { data: unknown; inTok: number; outTok: number };
 export class AiError extends Error {
   constructor(message: string, public usage?: { inTok: number; outTok: number }) { super(message); }
 }
-type Req = { key: string; model: Model; eu: boolean; system: string; schema: Record<string, unknown>; material: Material };
+type Req = { provider: Provider; key: string; model: string; eu: boolean; system: string; schema: Record<string, unknown>; material: Material };
 
 const MAX_OUT = 8000, TIMEOUT = 90_000;
 const base = (real: string) => process.env.AI_API_BASE || real;
@@ -20,6 +20,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
   }
   if (!res.ok) {
     if (res.status === 401 || res.status === 403) throw new AiError("Der Anbieter lehnt den API-Schlüssel ab.");
+    if (res.status === 404) throw new AiError("Das gewählte Modell ist beim Anbieter nicht verfügbar. Bitte unter Verwaltung → KI ein anderes wählen.");
     if (res.status === 429) throw new AiError("Zu viele Anfragen oder kein Guthaben beim Anbieter. Bitte später noch einmal versuchen.");
     // Nur die kurze Fehlermeldung weiterreichen, nie den Inhalt der Anfrage
     const j = await res.json().catch(() => null) as { error?: { message?: string }; message?: unknown } | null;
@@ -67,4 +68,19 @@ async function mistral({ key, model, eu, system, schema, material }: Req): Promi
   return parse(out, choice?.finish_reason === "length", Number(j?.usage?.prompt_tokens) || 0, Number(j?.usage?.completion_tokens) || 0);
 }
 
-export const ask = (req: Req): Promise<Answer> => (MODELS[req.model].provider === "claude" ? claude(req) : mistral(req));
+export const ask = (req: Req): Promise<Answer> => (req.provider === "claude" ? claude(req) : mistral(req));
+
+/** Die Modell-Liste des Anbieters. Schickt nur den Schlüssel, keine Inhalte. */
+export async function listModels(provider: Provider, key: string, eu: boolean): Promise<unknown> {
+  const url = provider === "claude" ? `${base("https://api.anthropic.com")}/v1/models?limit=1000` : `${base(eu ? "https://api.eu.mistral.ai" : "https://api.mistral.ai")}/v1/models`;
+  const headers: Record<string, string> = provider === "claude" ? { "x-api-key": key, "anthropic-version": "2026-10-21" } : { authorization: `Bearer ${key}` };
+  let res: Response;
+  try {
+    res = await fetch(url, { redirect: "error", headers, signal: AbortSignal.timeout(15_000) });
+  } catch {
+    throw new AiError("Der Anbieter ist nicht erreichbar oder antwortet zu langsam. Bitte später noch einmal versuchen.");
+  }
+  if (res.status === 401 || res.status === 403) throw new AiError("Der Anbieter lehnt den API-Schlüssel ab.");
+  if (!res.ok) throw new AiError(`Die Modell-Liste ist gerade nicht abrufbar (Fehler ${res.status}).`);
+  return res.json().catch(() => { throw new AiError("Die Modell-Liste ist unlesbar."); });
+}

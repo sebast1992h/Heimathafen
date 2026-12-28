@@ -23,10 +23,12 @@ vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<object>()), getContext: 
 
 let seen: { url: string; headers: http.IncomingHttpHeaders; body: any }[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
 let reply: { status: number; json: unknown };
+let listed: unknown[] = [];
 const server = http.createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
+    if (req.method === "GET") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ data: listed })); return; }
     seen.push({ url: req.url ?? "", headers: req.headers, body: JSON.parse(raw) });
     res.writeHead(reply.status, { "content-type": "application/json" });
     res.end(JSON.stringify(reply.json));
@@ -60,7 +62,7 @@ beforeAll(async () => {
 afterAll(() => server.close());
 beforeEach(() => { seen = []; });
 
-const setup = (o: Record<string, string> = {}) => A.saveAiSettings(fd({ on: "on", provider: "claude", claudeModel: "claude-haiku-5-5", limit: "5", key_claude: "sk-test-12345678", key_mistral: "mk-test-12345678", ...o }));
+const setup = (o: Record<string, string> = {}) => A.saveAiSettings(fd({ on: "on", provider: "claude", model_claude: "", limit: "5", key_claude: "sk-test-12345678", key_mistral: "mk-test-12345678", ...o }));
 
 describe("Prüfung der Antwort", () => {
   const people = [{ id: 2, name: "Mia" }];
@@ -187,5 +189,23 @@ describe("Erfassen", () => {
       expect(await setup()).toHaveProperty("error");
     }
     ctx = own;
+  });
+});
+
+describe("Modellwahl", () => {
+  const yes = { supported: true }, caps = { image_input: yes, pdf_input: yes, structured_outputs: yes };
+  const model = (id: string, line: string) => ({ id, line, lifecycle: "active", created_at: "2026-01-01T00:00:00Z", display_name: id, capabilities: caps });
+  it("fragt die Liste ab, nimmt automatisch Haiku und meldet ein verschwundenes Modell", async () => {
+    listed = [model("claude-haiku-5-5", "haiku"), model("claude-neu", "opus")];
+    await setup();
+    expect(await A.refreshAiModels("claude")).toEqual({ ok: true, found: 2 });
+    expect(AI.modelOf(AI.getAiSettings())).toMatchObject({ id: "claude-haiku-5-5", auto: true, missing: false });
+    await setup({ model_claude: "claude-neu" });
+    expect(AI.modelOf(AI.getAiSettings())).toMatchObject({ id: "claude-neu", auto: false, price: null });
+    listed = [model("claude-haiku-5-5", "haiku")];
+    await A.refreshAiModels("claude");
+    seen = [];
+    expect(await A.aiAnalyze(fd({ kind: "post", text: "Hallo" }))).toHaveProperty("error", expect.stringContaining("gibt es nicht mehr"));
+    expect(seen).toHaveLength(0);
   });
 });
