@@ -89,6 +89,13 @@ export function resolveAssignee(c: Assignable, date: string, absences: Absence[]
   return away(base)?.substituteId || base;
 }
 
+/**
+ * Gehört die Aufgabe in die Tier-Ansicht? Nur Tieraufgaben ohne zuständige Person (nach Wechsel und
+ * Vertretung) und nur für Tiere, die angezeigt werden; sonst bleiben sie bei der Person bzw. unter „Allgemein“.
+ */
+export const forPet = (c: { petId?: number | null; assigneeId: number | null }, shown: { id: number }[]) =>
+  c.assigneeId === null && !!c.petId && shown.some((p) => p.id === c.petId);
+
 export function applyAssignees<T extends Assignable>(rows: T[], date: string, absences: Absence[]): T[] {
   return rows.map((c) => {
     const a = resolveAssignee(c, date, absences);

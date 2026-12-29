@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
 import { ChoreCard } from "./ChoreCard";
@@ -16,9 +16,10 @@ type Seg = "morning" | "day" | "evening";
 export type MobileItem = {
   id: number; title: string; emoji: string | null; timeOfDay: Seg; sub: string;
   state: "open" | "pending" | "done"; own: boolean; byMe: boolean; href?: string; chore?: Chore; // byMe: von dieser Person erledigt
+  pet?: string; // Tieraufgabe ohne Person: steht unter dem Tier
 };
 
-export type MobileDose = { medId: number; time: string; timeOfDay: Seg; given: boolean; label: string; sub: string };
+export type MobileDose = { medId: number; time: string; timeOfDay: Seg; given: boolean; label: string; sub: string; pet: string };
 
 const SEGS: [Seg, string, string][] = [["morning", "Morgens", "☀️"], ["day", "Tagsüber", "📋"], ["evening", "Abends", "🌙"]];
 const HIDE_KEY = "hh_hide_done";
@@ -63,6 +64,14 @@ export function MobileChores({
   const shown = inSeg.filter((i) => !hideDone || i.state === "open");
   const segDoses = doses.filter((d) => d.timeOfDay === seg);
   const shownDoses = segDoses.filter((d) => !hideDone || !d.given);
+  const petGroups = [...new Set([...shown.map((i) => i.pet), ...shownDoses.map((d) => d.pet)].filter((p): p is string => !!p))].sort((a, b) => a.slice(a.indexOf(" ")).localeCompare(b.slice(b.indexOf(" ")), "de"));
+  const card = (i: MobileItem) => (
+    <ChoreCard
+      key={i.id} choreId={i.id} emoji={i.emoji} title={i.title} date={date} state={i.state} disabled={disabled}
+      sub={i.own || i.pet ? i.sub : `Für alle · ${i.sub}`} asUserId={person.id} href={i.href}
+      edit={i.chore ? { chore: i.chore, people: newChore.people, today: newChore.today } : undefined}
+    />
+  );
   const segName = SEGS.find((s) => s[0] === seg)![1];
 
   return (
@@ -116,14 +125,14 @@ export function MobileChores({
           {shown.length === 0 && shownDoses.length === 0 && (
             <p className="hint mempty">{inSeg.length + segDoses.length > 0 ? "Alles erledigt! 🎉" : `Keine Aufgaben für ${segName.toLowerCase()}.`}</p>
           )}
-          {shown.map((i) => (
-            <ChoreCard
-              key={i.id} choreId={i.id} emoji={i.emoji} title={i.title} date={date} state={i.state} disabled={disabled}
-              sub={i.own ? i.sub : `Für alle · ${i.sub}`} asUserId={person.id} href={i.href}
-              edit={i.chore ? { chore: i.chore, people: newChore.people, today: newChore.today } : undefined}
-            />
+          {shown.filter((i) => !i.pet).map(card)}
+          {petGroups.map((pet) => (
+            <Fragment key={pet}>
+              <div className="msect">{pet}</div>
+              {shown.filter((i) => i.pet === pet).map(card)}
+              {shownDoses.filter((d) => d.pet === pet).map((d) => <DoseButton key={`med${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={d.label} sub={d.sub} given={d.given} disabled={dosesLocked} asUserId={doseAs} />)}
+            </Fragment>
           ))}
-          {shownDoses.map((d) => <DoseButton key={`med${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={d.label} sub={d.sub} given={d.given} disabled={dosesLocked} asUserId={doseAs} />)}
         </div>
         {children}
       </div>
