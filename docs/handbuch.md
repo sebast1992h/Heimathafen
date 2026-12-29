@@ -102,7 +102,7 @@ In allen Fällen werden die Bilder auf 1920×1200 verkleinert und alle Metadaten
 Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in der Leiste). Anlegen, ändern und alles Vertrauliche braucht entsperrte Eltern, das Eintragen von Füttern, Gassi und Medikamenten dürfen alle.
 
 - **Profil:** Name, Tierart, Rasse, Foto, Farbe, Geburtstag und „Zuhause seit“ (beides erscheint als jährlicher Eintrag im Kalender), Chip, Versicherung, Tierarzt, Futter, Notizen und Hinweise für den Tiersitter. Archivieren statt Löschen bewahrt alles auf und schaltet die Aufgaben ab. **Regenbogenbrücke:** Beim Abschied „🌈 Regenbogenbrücke“ wählen (mit Datum). Das Profil bleibt mit Fotos und Verlauf als Erinnerung in einem eigenen Bereich auf der Tiere-Seite, Aufgaben, Medikamente und Erinnerungen enden. „Wieder aktivieren“ nimmt es zurück.
-- **Pflege-Routinen:** „Aufgaben aus Vorlage“ legt je nach Tierart die üblichen Aufgaben an (Hund: Gassi, Füttern, Fell; Katze: Füttern, Katzenklo, Spielen; Kleintiere, Vögel, Fische, Pferde ebenso). Person fest oder **wöchentlich abwechselnd**, mit Punkten und optionaler Freigabe wie jede Aufgabe. Normale Aufgaben können auch einem Tier und einer Pflegeart zugeordnet werden (Aufgabenformular).
+- **Pflege-Routinen:** „Aufgaben aus Vorlage“ legt je nach Tierart die üblichen Aufgaben an (Hund: Gassi, Füttern, Fell; Katze: Füttern, Katzenklo, Spielen; Kleintiere, Vögel, Fische, Pferde ebenso). Person fest oder **abwechselnd**, mit Punkten und optionaler Freigabe wie jede Aufgabe. Normale Aufgaben können auch einem Tier und einer Pflegeart zugeordnet werden (Aufgabenformular).
 - **„Schon gefüttert?“:** Ein Tipp trägt Pflege mit Uhrzeit und Person ein und erledigt die passende offene Aufgabe gleich mit. Wurde dasselbe in den letzten 4 Stunden schon eingetragen, wird nachgefragt. „↩“ nimmt den Eintrag zurück, öffnet die Aufgabe wieder und bucht ihre Punkte zurück. Umgekehrt trägt das Abhaken einer Tieraufgabe automatisch ins Protokoll ein. Die Tageskarte und der Verlauf der letzten 7 Tage stehen beim Tier.
 - **Medikamente:** Dosis, Uhrzeiten, Zeitraum, optional ein Vorrat, der bei jeder Gabe heruntergezählt wird. Abhaken auf der Tierkarte, in der Morgenansicht und unter **Aufgaben**: Am großen Bildschirm hat jedes Tier mit Gaben dort eine eigene Spalte, am Handy stehen sie unter der Liste der gewählten Person. Abhaken geht nur für den heutigen Tag. Punkte gibt es dafür nicht.
 - **Gesundheit (nur Eltern):** Impfung, Entwurmung, Zeckenschutz und eigene Einträge mit Abstand in Tagen. „Erledigt“ setzt die nächste Fälligkeit. Dazu Gewichtsverlauf, Kosten (Jahressumme) und Dokumente (Impfpass als PDF oder Foto, nur für entsperrte Eltern abrufbar und nie zwischengespeichert).
@@ -110,8 +110,15 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 - **Einkauf:** „Futter fast leer“ setzt das Futter auf die Einkaufsliste (die mit Bring! verbundene, sonst „Einkauf“) ohne Doppelte. „Neue Packung angebrochen“ startet den Vorrat neu.
 - **Termine:** Im Terminformular kann ein Tier gewählt werden (Tierarzt). Der Termin erscheint dann auch auf der Tierkarte und in der Tierspalte.
 - **Wanddisplay und Morgenansicht:** Jedes Tier hat eine eigene Spalte mit Schnelleinträgen, Medikamenten und Terminen. Die Pflegeaufgaben stehen in der Spalte der zuständigen Person.
-- **Abwesenheit und Vertretung:** Unter Tiere eintragen, wer wann nicht da ist und wer die Tieraufgaben übernimmt. Das gilt in der Aufgabenliste, in den Punkten und in den Erinnerungen, nur für Tieraufgaben.
+- **Abwesenheit und Vertretung:** Unter Tiere eintragen, wer wann nicht da ist und wer die Tieraufgaben übernimmt. Das gilt in der Aufgabenliste, in den Punkten und in den Erinnerungen. Bei abwechselnden Aufgaben (auch ohne Tier) übernimmt die nächste Person in der Reihe; die Vertretung gilt für Tieraufgaben mit fester Person.
 - **Tiersitter:** Beim Tier „Tiersitter-Seite“ öffnen und drucken oder als PDF speichern. Sie enthält nur das Tier (Tagesablauf, Futter, Medikamente, Tierarzt, Notfallkontakt, Hinweise), keine Kosten, Dokumente oder Familiendaten. Es gibt bewusst keinen öffentlichen Link.
+
+## Aufgaben anlegen, abwechseln, ordnen
+
+- **Anlegen** geht in drei Schritten: Was (Titel, Symbol, Kategorie), Wer, Wann. Tageszeit, Punkte, Freigabe, Erinnerung, Dauer und Haustier stehen im letzten Schritt unter „Nach Bedarf“.
+- **Bearbeiten** geht auf einer Seite. Seltenes steht unter „Weitere Optionen“.
+- **Abwechseln:** Mindestens zwei Personen in der gewünschten Reihenfolge antippen und „Abwechselnd“ wählen. Die nächste Person ist erst dran, wenn die Aufgabe abgehakt wurde. Lehnen die Eltern die Erledigung ab, ist wieder dieselbe Person dran. Einmalige Aufgaben wechseln nicht ab.
+- **Kategorien** (Start: Haushalt, Schule, Tiere) filtern die Liste unter Verwaltung → Aufgaben. Dort lassen sie sich anlegen, umbenennen und löschen; beim Löschen bleiben die Aufgaben erhalten.
 
 ## Ablauf Aufgaben und Punkte
 
@@ -125,7 +132,7 @@ Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre 
 
 **Schätze:** Fehlen noch Punkte, zeigt die Karte „Noch 37 Punkte“ für das angemeldete Kind oder die oben gewählte Person. Offene Anfragen sind schon abgezogen, derselbe Punkt lässt sich also nicht zweimal ausgeben.
 
-Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. Wiederkehrende Aufgaben werden nicht mitgenommen. „Koffer packen“ aus einer Packliste bleibt nur bis zum Abreisetag stehen.
+Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. **Wiederkehrende Aufgaben** bleiben ebenso stehen, auch mehrere verpasste Termine nur als eine Aufgabe, bis sie abgehakt ist. „Koffer packen“ aus einer Packliste bleibt nur bis zum Abreisetag stehen.
 
 **Mehrere auf einmal:** Beim Anlegen (und Duplizieren) kannst du mehrere Personen und Tageszeiten wählen, etwa zwei Kinder und „Morgens“ und „Abends“. Daraus entstehen einzelne Aufgaben, die du danach auch einzeln bearbeitest und löschst. Punkte gibt es je Aufgabe.
 

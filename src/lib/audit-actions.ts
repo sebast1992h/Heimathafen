@@ -24,6 +24,7 @@ export const ACTIONS = {
   saveBacklogItem: a("aufgaben", "Backlog-Aufgabe gespeichert"), reorderBacklog: a("aufgaben", "Backlog sortiert", { minor: true }),
   assignBacklog: a("aufgaben", "Aus dem Backlog verteilt"), returnToBacklog: a("aufgaben", "Zurück ins Backlog"),
   approveCompletion: a("aufgaben", "Aufgabe freigegeben"), rejectCompletion: a("aufgaben", "Aufgabe abgelehnt"),
+  saveChoreCategory: a("aufgaben", "Kategorie gespeichert"), deleteChoreCategory: a("aufgaben", "Kategorie gelöscht"),
   saveReward: a("aufgaben", "Schatz gespeichert"), deleteReward: a("aufgaben", "Schatz gelöscht"),
   requestRedemption: a("aufgaben", "Schatz angefragt"), resolveRedemption: a("aufgaben", "Schatz-Anfrage beantwortet"),
   saveCard: a("aufgaben", "Schatzkarte gespeichert"), deleteCard: a("aufgaben", "Schatzkarte gelöscht"),

@@ -12,3 +12,9 @@ export type ExpOpt = { id: number; title: string; emoji: string };
 const ExpCtx = createContext<ExpOpt[]>([]);
 export const useExpeditions = () => useContext(ExpCtx);
 export const ExpeditionsProvider = ({ expeditions, children }: { expeditions: ExpOpt[]; children: ReactNode }) => <ExpCtx.Provider value={expeditions}>{children}</ExpCtx.Provider>;
+
+/** Kategorien für Aufgaben. */
+export type CatOpt = { id: number; name: string; emoji: string };
+const CatCtx = createContext<CatOpt[]>([]);
+export const useCategories = () => useContext(CatCtx);
+export const CategoriesProvider = ({ categories, children }: { categories: CatOpt[]; children: ReactNode }) => <CatCtx.Provider value={categories}>{children}</CatCtx.Provider>;

@@ -137,7 +137,7 @@ export function TemplateForm({ pet, people }: { pet: Pet; people: Person[] }) {
         </div>
       </Field>
       <Field label="Wer macht es?" as="div"><PersonPicker name="assigneeId" people={people} noneLabel="Allgemein" /></Field>
-      <Field label="Oder abwechselnd (jede Woche der Nächste)" as="div" hint="Wenn hier jemand gewählt ist, gilt der Wechsel statt der festen Person."><PersonMulti name="rotate" people={people} /></Field>
+      <Field label="Oder abwechselnd (nach jedem Erledigen der Nächste)" as="div" hint="Wenn hier jemand gewählt ist, gilt der Wechsel statt der festen Person."><PersonMulti name="rotate" people={people} /></Field>
       <Field label="Punkte" as="div"><PointsInput name="points" defaultValue={1} /></Field>
       <label className="check"><input type="checkbox" name="needsApproval" /> Eltern müssen freigeben</label>
     </ActionForm>

@@ -11,7 +11,7 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
-  bringAccounts, bringLinks, calendarSources, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, timetable, users,
+  bringAccounts, bringLinks, calendarSources, choreCategories, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, timetable, users,
 } from "@/db/schema";
 import {
   allowAttempt, clearAttempts, cookieOpts, createSession, destroySession, failAttempt, getContext,
@@ -84,6 +84,7 @@ export async function setup(fd: FormData): Promise<Result> {
     passwordHash: hashSecret(password), pinHash: hashSecret(pin),
   }).returning().get();
   db.insert(lists).values({ familyId: f.id, title: "Einkauf", emoji: "🛒" }).run();
+  db.insert(choreCategories).values([["Haushalt", "🏠"], ["Schule", "🎒"], ["Tiere", "🐾"]].map(([name, emoji], i) => ({ familyId: f.id, name, emoji, sortOrder: i + 1 }))).run();
   await createSession(u.id, false);
   redirect("/");
 }
@@ -371,14 +372,18 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
   const petId = petIdRaw && getPet(ctx.family.id, petIdRaw) ? petIdRaw : null;
   const kindRaw = str(fd, "petKind");
   const petKind = petId && isKind(kindRaw) ? kindRaw : null;
-  const rotateIds = petId && !once ? [...new Set(fd.getAll("rotate").map(Number).filter((n) => ctx.people.some((p) => p.id === n)))].join(",") : "";
+  // Abwechseln: die gewählten Personen in der Reihenfolge des Antippens
+  const turns = once ? [] : [...new Set(fd.getAll("rotate").map(Number).filter((n) => ctx.people.some((p) => p.id === n)))];
+  if (turns.length === 1) return fail("Zum Abwechseln bitte mindestens zwei Personen wählen.");
+  const rotateIds = turns.join(",");
+  const categoryId = newCategoryId(ctx.family.id, str(fd, "newCategory")) ?? categoryOf(ctx.family.id, fd.get("categoryId"));
   const values = {
-    petId, petKind, rotateIds,
+    petId, petKind, rotateIds, categoryId,
     ...(once && fd.has("expeditionId") ? { expeditionId: expeditionOf(ctx.family.id, fd.get("expeditionId")) } : {}),
     ...(!once ? { expeditionId: null } : {}),
     title, emoji: str(fd, "emoji") || null, assigneeId: rotateIds ? null : assigneeId, days, timeOfDay, points, onceDate: once ? onceDate : null,
     estimateMinutes: parseMinutes(fd.get("estimateMinutes")),
-    remindTime: assigneeId && !rotateIds && isTime(str(fd, "remindTime")) ? str(fd, "remindTime") : null,
+    remindTime: (assigneeId || rotateIds) && isTime(str(fd, "remindTime")) ? str(fd, "remindTime") : null,
     needsApproval: fd.get("needsApproval") === "on",
     repeatUnit: rhythm?.repeatUnit ?? ("week" as const), repeatEvery: rhythm?.repeatEvery ?? 1, monthRule: rhythm?.monthRule ?? "",
   };
@@ -386,8 +391,8 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
     const cur = db.select().from(chores).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).get();
     if (cur?.backlog) return fail("Diese Aufgabe liegt im Backlog und wird dort bearbeitet.");
     const moved = cur && cur.onceDate !== values.onceDate;
-    const changed = !cur || (["repeatUnit", "repeatEvery", "monthRule", "days"] as const).some((k) => cur[k] !== values[k]) || (rhythm !== null && cur.startsOn !== rhythm.from);
-    db.update(chores).set({ ...values, ...(moved ? { overdueSince: null } : {}), ...(rhythm ? { startsOn: rhythm.from, repeatSince: changed ? nowIn(ctx.tz).date : cur?.repeatSince ?? null } : { repeatSince: null }) }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
+    const changed = !cur || cur.onceDate !== null || (["repeatUnit", "repeatEvery", "monthRule", "days"] as const).some((k) => cur[k] !== values[k]) || (rhythm !== null && cur.startsOn !== rhythm.from);
+    db.update(chores).set({ ...values, ...(moved ? { overdueSince: null } : {}), ...(rhythm ? { startsOn: rhythm.from, repeatSince: changed ? nowIn(ctx.tz).date : cur?.repeatSince ?? null } : { repeatSince: changed && !once ? nowIn(ctx.tz).date : cur?.repeatSince ?? null }) }).where(and(eq(chores.id, id), eq(chores.familyId, ctx.family.id))).run();
   } else {
     // Neu: je gewählter Person und Tageszeit eine eigene Aufgabe. Beim Abwechseln entscheidet die Rotation.
     const who = rotateIds ? [null] : [...new Set(fd.getAll("assigneeId").map((v) => (ctx.people.some((p) => p.id === Number(v)) ? Number(v) : null)))];
@@ -401,7 +406,7 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
         const at = times.length > 1 ? str(fd, `remindTime_${time}`) : str(fd, "remindTime");
         tx.insert(chores).values({
           ...values, familyId: ctx.family.id, startsOn, repeatSince: rhythm ? nowIn(ctx.tz).date : null, timeOfDay: time,
-          assigneeId: rotateIds ? null : person, remindTime: person && !rotateIds && isTime(at) ? at : null,
+          assigneeId: rotateIds ? null : person, remindTime: (person || rotateIds) && isTime(at) ? at : null,
         }).run();
       }
     });
@@ -434,6 +439,51 @@ export const saveBacklogItem = audited("saveBacklogItem", async (fd: FormData): 
     if (!own) return fail("Aufgabe nicht im Backlog gefunden.");
     db.update(chores).set(values).where(eq(chores.id, id)).run();
   } else db.insert(chores).values({ ...values, familyId: ctx.family.id, startsOn: nowIn(ctx.tz).date, sortOrder: nextBacklogOrder(ctx.family.id) }).run();
+  refresh();
+  return ok;
+});
+
+// ============ Kategorien für Aufgaben ============
+/** Nur eine Kategorie der eigenen Familie, sonst keine. */
+function categoryOf(familyId: number, raw: FormDataEntryValue | null): number | null {
+  const id = Number(raw) || 0;
+  return id && getDb().select().from(choreCategories).where(and(eq(choreCategories.id, id), eq(choreCategories.familyId, familyId))).get() ? id : null;
+}
+
+/** Im Aufgabendialog neu eingetippte Kategorie: vorhandene mit dem Namen nehmen, sonst anlegen. */
+function newCategoryId(familyId: number, raw: string): number | null {
+  const name = raw.slice(0, 30);
+  if (!name) return null;
+  const db = getDb();
+  const own = db.select().from(choreCategories).where(eq(choreCategories.familyId, familyId)).all();
+  return own.find((c) => c.name.toLocaleLowerCase("de-DE") === name.toLocaleLowerCase("de-DE"))?.id
+    ?? db.insert(choreCategories).values({ familyId, name, sortOrder: Math.max(0, ...own.map((c) => c.sortOrder)) + 1 }).returning().get().id;
+}
+
+export const saveChoreCategory = audited("saveChoreCategory", async (fd: FormData): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const id = Number(fd.get("id")) || 0;
+  const name = str(fd, "name").slice(0, 30);
+  if (!name) return fail("Bitte einen Namen eingeben.");
+  const db = getDb();
+  const own = db.select().from(choreCategories).where(eq(choreCategories.familyId, ctx.family.id)).all();
+  if (own.some((c) => c.id !== id && c.name.toLocaleLowerCase("de-DE") === name.toLocaleLowerCase("de-DE"))) return fail("Diese Kategorie gibt es schon.");
+  const values = { name, emoji: str(fd, "emoji") || null };
+  if (id) db.update(choreCategories).set(values).where(and(eq(choreCategories.id, id), eq(choreCategories.familyId, ctx.family.id))).run();
+  else db.insert(choreCategories).values({ ...values, familyId: ctx.family.id, sortOrder: Math.max(0, ...own.map((c) => c.sortOrder)) + 1 }).run();
+  refresh();
+  return ok;
+});
+
+/** Die Aufgaben bleiben, sie stehen danach ohne Kategorie da. */
+export const deleteChoreCategory = audited("deleteChoreCategory", async (id: number): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  getDb().transaction((tx) => {
+    tx.update(chores).set({ categoryId: null }).where(and(eq(chores.categoryId, id), eq(chores.familyId, ctx.family.id))).run();
+    tx.delete(choreCategories).where(and(eq(choreCategories.id, id), eq(choreCategories.familyId, ctx.family.id))).run();
+  });
   refresh();
   return ok;
 });

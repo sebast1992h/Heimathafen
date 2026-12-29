@@ -1143,3 +1143,33 @@ a.btn { text-decoration: none; }
 .im-thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: .35rem; margin-top: .6rem; }
 .im-thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .5rem; display: block; }
 @media (max-width: 699px) { .im-tiles, .im-tiles.person { grid-template-columns: repeat(3, 1fr); } }
+
+/* Aufgaben: Anlegen in Schritten, Bearbeiten auf einer Seite, Liste nach Kategorien */
+[hidden] { display: none !important; }
+button.opt { font: inherit; font-weight: 700; background: #fff; color: var(--ink); }
+button.opt.on, .catbar .opt.on { border-color: var(--strong); background: var(--tint); }
+.titlerow { display: flex; gap: .5rem; }
+.emobtn { flex: none; width: 3.4rem; border: 2px solid var(--line); border-radius: .9rem; background: #fff; font-size: 1.6rem; }
+.field > .chips + .chips { margin-top: .2rem; }
+.days .opt { padding: .3rem .7rem; }
+.turnno { position: absolute; top: -.45rem; right: -.3rem; min-width: 1.3rem; border-radius: 999px; background: var(--blue); color: #fff; font-size: .75rem; line-height: 1.3rem; text-align: center; }
+.turnbox { display: grid; gap: .2rem; margin: 0; padding: .7rem .9rem; border-radius: .9rem; background: var(--side); }
+.turnbox span { color: var(--muted); font-size: .85rem; }
+.steps { display: flex; gap: .4rem; margin-bottom: .8rem; }
+.steps i { flex: 1; height: .35rem; border-radius: 999px; background: var(--line); }
+.steps i.on { background: var(--blue); }
+.stepq { margin: 0 0 .9rem; font-size: 1.3rem; font-weight: 800; }
+.extras details, .more-opts { border-bottom: 1px solid var(--line); }
+.extras summary, .more-opts > summary { display: flex; align-items: center; gap: .6rem; padding: .7rem .1rem; cursor: pointer; }
+.extras summary span, .more-opts > summary span { margin-left: auto; color: var(--muted); font-weight: 700; text-align: right; }
+.extras summary::after, .more-opts > summary::after { content: "›"; color: var(--muted); font-weight: 800; }
+.extras details[open] summary::after, .more-opts[open] > summary::after { transform: rotate(90deg); }
+.extras summary::-webkit-details-marker, .more-opts > summary::-webkit-details-marker { display: none; }
+.extras details > div { display: grid; gap: .5rem; padding: 0 0 .8rem; }
+.extras .check, .more-opts .check { margin: 0; }
+.more-opts[open] > summary { margin-bottom: .6rem; }
+.catbar { padding: 0 1.5rem .2rem; }
+.catbar .opt { padding: .3rem .9rem; }
+.catbar small { color: var(--muted); }
+.taskwho { display: inline-flex; align-items: center; gap: .25rem; }
+.taskwho .avatar.sm { --s: 1.5rem; }

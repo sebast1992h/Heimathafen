@@ -12,7 +12,8 @@ import { getDb } from "@/db";
 import { notifications } from "@/db/schema";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { TargetsProvider } from "@/components/TargetsContext";
-import { ExpeditionsProvider, PetsProvider } from "@/components/PetsContext";
+import { CategoriesProvider, ExpeditionsProvider, PetsProvider } from "@/components/PetsContext";
+import { listCategories } from "@/lib/chore-categories";
 import { listExpeditions } from "@/lib/expeditions";
 import { listPets } from "@/lib/pets";
 import { requireCtx } from "@/lib/auth";
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
+    <CategoriesProvider categories={listCategories(ctx.family.id)}>
     <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
     <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
     <div className="app">
@@ -83,6 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     </div>
     </PetsProvider>
     </ExpeditionsProvider>
+    </CategoriesProvider>
     </TargetsProvider>
   );
 }

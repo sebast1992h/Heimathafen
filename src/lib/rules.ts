@@ -68,11 +68,19 @@ export function nextDates(c: Rhythm, from: string, count: number, maxDays = 1500
   return out;
 }
 
-/** Letzter Termin vor `today` bei größeren Abständen; nichts vor `repeatSince`. */
-export function missedSince(c: Rhythm & { onceDate?: string | null; backlog?: boolean; repeatSince?: string | null }, today: string): string | null {
-  if (c.onceDate || c.backlog || !isRhythm(c) || choreActiveOn(c, today)) return null;
-  const from = c.repeatSince && c.repeatSince > c.startsOn ? c.repeatSince : c.startsOn;
-  for (let d = addDays(today, -1), i = 0; d >= from && i < 800; d = addDays(d, -1), i++) if (choreActiveOn(c, d)) return d;
+/**
+ * Ältester noch offener Termin vor `today`, oder null. „Offen“ heißt: seitdem wurde nichts erledigt.
+ * Mehrere verpasste Termine zählen als einer. Nichts vor `repeatSince` (Rhythmus geändert) und `since`
+ * (seit wann Liegengebliebenes mitgenommen wird; gilt nicht für größere Abstände, die das schon taten).
+ */
+export function missedSince(
+  c: Rhythm & { onceDate?: string | null; backlog?: boolean; repeatSince?: string | null }, today: string, lastDone?: string | null, since?: string | null,
+): string | null {
+  if (c.onceDate || c.backlog) return null;
+  let from = c.startsOn;
+  for (const d of [c.repeatSince, isRhythm(c) ? null : since, lastDone ? addDays(lastDone, 1) : null]) if (d && d > from) from = d;
+  if (dayIndex(today) - dayIndex(from) > 800) from = addDays(today, -800);
+  for (let d = from; d < today; d = addDays(d, 1)) if (choreActiveOn(c, d)) return d;
   return null;
 }
 

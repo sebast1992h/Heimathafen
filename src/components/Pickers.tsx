@@ -11,8 +11,9 @@ const EMOJIS = [
 ];
 
 /** `first`: passende Symbole für den Bereich, stehen vor der allgemeinen Auswahl. */
-export function EmojiPicker({ name, defaultValue = "", allowNone = false, first = [] }: { name: string; defaultValue?: string; allowNone?: boolean; first?: string[] }) {
-  const [v, setV] = useState(defaultValue);
+export function EmojiPicker({ name, defaultValue = "", allowNone = false, first = [], onPick }: { name: string; defaultValue?: string; allowNone?: boolean; first?: string[]; onPick?: (emoji: string) => void }) {
+  const [v, setValue] = useState(defaultValue);
+  const setV = (e: string) => { setValue(e); onPick?.(e); };
   return (
     <div className="emojis">
       <input type="hidden" name={name} value={v} />
@@ -81,8 +82,9 @@ export function PersonMulti({ name, people, defaultValue = "" }: { name: string;
 }
 
 /** Punkte: schnelle Auswahl plus freie Eingabe. */
-export function PointsInput({ name, defaultValue = 1 }: { name: string; defaultValue?: number }) {
-  const [v, setV] = useState(String(defaultValue));
+export function PointsInput({ name, defaultValue = 1, onChange }: { name: string; defaultValue?: number; onChange?: (n: number) => void }) {
+  const [v, setValue] = useState(String(defaultValue));
+  const setV = (s: string) => { setValue(s); onChange?.(Number(s) || 0); };
   return (
     <div className="pts">
       <div className="chips">
@@ -96,8 +98,9 @@ export function PointsInput({ name, defaultValue = 1 }: { name: string; defaultV
 }
 
 /** Geschätzte Dauer in Minuten: Schnellwahl plus freie Eingabe, leer = keine Angabe. */
-export function MinutesInput({ name, defaultValue = null }: { name: string; defaultValue?: number | null }) {
-  const [v, setV] = useState(defaultValue ? String(defaultValue) : "");
+export function MinutesInput({ name, defaultValue = null, onChange }: { name: string; defaultValue?: number | null; onChange?: (n: number | null) => void }) {
+  const [v, setValue] = useState(defaultValue ? String(defaultValue) : "");
+  const setV = (s: string) => { setValue(s); onChange?.(Number(s) || null); };
   const quick: [number, string][] = [[5, "5 Min"], [15, "15 Min"], [30, "30 Min"], [60, "1 Std"], [120, "2 Std"]];
   return (
     <div className="pts">

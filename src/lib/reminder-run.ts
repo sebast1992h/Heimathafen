@@ -1,3 +1,4 @@
+import { withHistory } from "./turns";
 import { dueOn } from "./due";
 import { rollOverChores } from "./overdue";
 import { and, eq, inArray, lt } from "drizzle-orm";
@@ -28,7 +29,7 @@ export async function runReminders(at: Date = new Date()) {
     plans.push(...planEventReminders(items, login.map((u) => ({ id: u.id, remEventMin: u.remEventMin })), now.date, nowMin));
 
     rollOverChores(fam.id, now.date); // auch ohne geöffnete Seite, damit die Erinnerung kommt
-    const all = applyAssignees(db.select().from(chores).where(and(eq(chores.familyId, fam.id), eq(chores.active, true), eq(chores.backlog, false))).all(), now.date, getAbsences(fam.id))
+    const all = applyAssignees(withHistory(db.select().from(chores).where(and(eq(chores.familyId, fam.id), eq(chores.active, true), eq(chores.backlog, false))).all()), now.date, getAbsences(fam.id))
       .filter((c) => c.remindTime && c.assigneeId);
     if (all.length) {
       const done = new Set(

@@ -20,8 +20,11 @@ describe("Tag", () => {
   });
   it("beachtet, wer beim Wechsel dran ist", () => {
     const rot = map(chore(1, { rotateIds: "1,2" }));
-    const states = [DAY, addDays(DAY, 7)].map((d) => dayState(d, [{ userId: 1, choreIds: [1] }], rot, new Map(), [], false));
-    expect(states.sort()).toEqual(["none", "open"]);
+    const mine = [{ userId: 1, choreIds: [1] }];
+    expect(dayState(DAY, mine, rot, new Map(), [], false)).toBe("open");
+    // nachdem Person 1 erledigt hat, ist Person 2 dran
+    const after = map(chore(1, { rotateIds: "1,2", history: [{ date: DAY, userId: 1 }] }));
+    expect(dayState(addDays(DAY, 7), mine, after, new Map(), [], false)).toBe("none");
   });
   it("Aufgaben für alle zählen einzeln nur für den, der sie macht, im Team für alle", () => {
     const g = map(chore(1, { assigneeId: null }));

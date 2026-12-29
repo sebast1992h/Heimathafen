@@ -1,4 +1,3 @@
-import { cycleOf, isRhythm, type Rhythm } from "./rules";
 import { addDays, dayIndex } from "./dates";
 
 // ---- Tierarten und Pflegearten ----
@@ -57,20 +56,37 @@ export const COST_CATEGORIES = ["Tierarzt", "Futter", "Versicherung", "Zubehör"
 
 // ---- Vertretung und Wechsel ----
 export type Absence = { id?: number; userId: number; fromDate: string; toDate: string; substituteId: number | null };
-/** Woche seit 1970 (Montag als Wochenanfang), für den wöchentlichen Wechsel. */
-export const weekNo = (d: string) => Math.floor((dayIndex(d) + 3) / 7);
 export const parseIds = (s: string | null | undefined) => (s ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
 
-/** Wer ist an diesem Tag für die Aufgabe zuständig? Wechsel pro Woche, bei Abwesenheit der Vertreter (nur bei Tieraufgaben). */
-export type Assignable = { assigneeId: number | null; rotateIds?: string | null; petId?: number | null; carriedSince?: string } & Partial<Rhythm>;
+/** Erledigung einer abwechselnden Aufgabe: an welchem Tag, und wer war dran. */
+export type Turn = { date: string; userId: number | null };
+export type Assignable = { assigneeId: number | null; rotateIds?: string | null; petId?: number | null; history?: Turn[] };
+
+/**
+ * Wer ist an diesem Tag für die Aufgabe zuständig?
+ * Abwechseln: die nächste Person ist erst dran, wenn die vorige erledigt hat; Abwesende werden übersprungen.
+ * Feste Person bei Tieraufgaben: bei Abwesenheit die Vertretung.
+ */
 export function resolveAssignee(c: Assignable, date: string, absences: Absence[]): number | null {
+  const away = (id: number) => absences.find((x) => x.userId === id && x.fromDate <= date && date <= x.toDate);
   const rot = parseIds(c.rotateIds);
-  // Bei größeren Abständen wechselt die Person von Termin zu Termin; eine liegen gebliebene bleibt bei ihr.
-  const turn = !rot.length ? 0 : isRhythm(c) ? Math.abs(Math.floor(cycleOf(c as Rhythm, c.carriedSince ?? date) ?? 0)) : weekNo(date);
-  const base = rot.length ? rot[turn % rot.length] : c.assigneeId;
+  let base = c.assigneeId;
+  if (rot.length) {
+    let last: Turn | undefined;
+    for (const t of c.history ?? []) {
+      if (t.userId === null) continue;
+      if (t.date === date) return t.userId; // schon erledigt: es bleibt bei dem, der dran war
+      if (t.date < date && rot.includes(t.userId) && (!last || t.date > last.date)) last = t;
+    }
+    const start = last ? (rot.indexOf(last.userId!) + 1) % rot.length : 0;
+    for (let i = 0; i < rot.length; i++) {
+      const p = rot[(start + i) % rot.length];
+      if (!away(p)) return p;
+    }
+    base = rot[start]; // alle weg
+  }
   if (!c.petId || base == null) return base;
-  const a = absences.find((x) => x.userId === base && x.fromDate <= date && date <= x.toDate && x.substituteId);
-  return a ? a.substituteId : base;
+  return away(base)?.substituteId || base;
 }
 
 export function applyAssignees<T extends Assignable>(rows: T[], date: string, absences: Absence[]): T[] {
