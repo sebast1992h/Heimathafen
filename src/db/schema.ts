@@ -87,11 +87,20 @@ export const chores = sqliteTable("chores", {
   expeditionId: integer("expedition_id"), // gehört zu einer Expedition (größeres Vorhaben)
   tripId: integer("trip_id"), // Aufgabe „Koffer packen“ zu einer Packliste
   petKind: text("pet_kind"), // Art der Pflege (fed, water, walk, …): erledigen trägt ins Tier-Protokoll ein
-  rotateIds: text("rotate_ids").notNull().default(""), // "2,3": wöchentlich abwechselnd (ersetzt die feste Person)
+  rotateIds: text("rotate_ids").notNull().default(""), // "2,3": abwechselnd in dieser Reihenfolge, weiter erst nach Erledigung (ersetzt die feste Person)
+  categoryId: integer("category_id"), // Kategorie für die Übersicht in der Verwaltung
   repeatUnit: text("repeat_unit", { enum: ["week", "month"] }).notNull().default("week"),
   repeatEvery: integer("repeat_every").notNull().default(1), // alle N Wochen oder Monate
   monthRule: text("month_rule").notNull().default(""), // "day:15", "day:last", "nth:1:6" (1. Samstag), "nth:-1:5" (letzter Freitag)
   repeatSince: text("repeat_since"), // seit wann der größere Abstand gilt; Älteres wird nie als überfällig gezeigt
+});
+
+export const choreCategories = sqliteTable("chore_categories", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  name: text("name").notNull(),
+  emoji: text("emoji"),
+  sortOrder: integer("sort_order").notNull().default(0),
 });
 
 export const choreCompletions = sqliteTable(
@@ -731,3 +740,4 @@ export const noteReads = sqliteTable(
   { noteId: integer("note_id").notNull(), userId: integer("user_id").notNull() },
   (t) => [primaryKey({ columns: [t.noteId, t.userId] })],
 );
+export type ChoreCategory = typeof choreCategories.$inferSelect;

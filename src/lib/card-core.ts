@@ -1,9 +1,9 @@
 /** Zählregeln der Schatzkarten. Ohne Datenbank, damit testbar. */
 import { addDays } from "./dates";
 import { choreActiveOn } from "./rules";
-import { resolveAssignee, type Absence } from "./pet-core";
+import { resolveAssignee, type Absence, type Turn } from "./pet-core";
 
-export type CardChore = { id: number; assigneeId: number | null; rotateIds: string; petId: number | null; days: string; startsOn: string; onceDate: string | null; backlog: boolean; active: boolean; repeatUnit?: string; repeatEvery?: number; monthRule?: string };
+export type CardChore = { id: number; assigneeId: number | null; rotateIds: string; petId: number | null; days: string; startsOn: string; onceDate: string | null; backlog: boolean; active: boolean; repeatUnit?: string; repeatEvery?: number; monthRule?: string; history?: Turn[] };
 export type Done = { choreId: number; date: string; userId: number | null; status: "pending" | "approved" };
 export type Member = { userId: number; choreIds: number[] };
 export type Pause = { fromDate: string; toDate: string | null };

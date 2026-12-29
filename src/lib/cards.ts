@@ -5,6 +5,7 @@ import { cardMembers, cardPauses, cardWins, choreCompletions, chores, families, 
 import { addDays, nowIn } from "./dates";
 import { dayState, eligible, parseIds, progress, type DayState, type Done, type Member } from "./card-core";
 import { getAbsences } from "./pets";
+import { withHistory } from "./turns";
 import { notify } from "./push";
 
 export type CardRow = typeof treasureCards.$inferSelect;
@@ -35,7 +36,7 @@ export function cardStates(familyId: number, cardId?: number): CardState[] {
   const allPauses = db.select().from(cardPauses).where(inArray(cardPauses.cardId, ids)).all();
   const allWins = db.select().from(cardWins).where(inArray(cardWins.cardId, ids)).orderBy(asc(cardWins.wonOn)).all();
   const active = new Set(db.select().from(users).where(and(eq(users.familyId, familyId), eq(users.active, true))).all().map((u) => u.id));
-  const choreMap = new Map(db.select().from(chores).where(eq(chores.familyId, familyId)).all().map((c) => [c.id, c]));
+  const choreMap = new Map(withHistory(db.select().from(chores).where(eq(chores.familyId, familyId)).all()).map((c) => [c.id, c]));
   const first = cards.reduce((a, c) => (c.startsOn < a ? c.startsOn : a), now);
   const done = new Map<string, Done>(db.select().from(choreCompletions).where(gte(choreCompletions.date, first)).all()
     .map((d) => [`${d.choreId}:${d.date}`, { choreId: d.choreId, date: d.date, userId: d.pointsUserId ?? d.doneBy, status: d.status }]));
@@ -117,7 +118,7 @@ export async function settleCards(familyId: number, cardId?: number): Promise<Wi
 function firstWin(familyId: number, card: CardRow, members: Member[], last: string | undefined, pauses: { fromDate: string; toDate: string | null }[], now: string): string | undefined {
   const db = getDb();
   const from = last && last >= card.startsOn ? addDays(last, 1) : card.startsOn;
-  const choreMap = new Map(db.select().from(chores).where(eq(chores.familyId, familyId)).all().map((c) => [c.id, c]));
+  const choreMap = new Map(withHistory(db.select().from(chores).where(eq(chores.familyId, familyId)).all()).map((c) => [c.id, c]));
   const done = new Map<string, Done>(db.select().from(choreCompletions).where(gte(choreCompletions.date, from)).all()
     .map((d) => [`${d.choreId}:${d.date}`, { choreId: d.choreId, date: d.date, userId: d.pointsUserId ?? d.doneBy, status: d.status }]));
   const absences = getAbsences(familyId);

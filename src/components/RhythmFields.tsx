@@ -7,13 +7,13 @@ import { Field } from "./Forms";
 
 type Chore = { days: string; startsOn: string; repeatUnit?: string; repeatEvery?: number; monthRule?: string; onceDate?: string | null };
 
-/** „Wie oft“ bei wiederkehrenden Aufgaben, mit Vorschau der nächsten Termine. */
+/** Größere Abstände („Andere …“), mit Vorschau der nächsten Termine. Täglich und wöchentlich wählt das Aufgabenformular selbst. */
 export function RhythmFields({ chore, today }: { chore?: Chore; today: string }) {
   const month = chore?.repeatUnit === "month";
   const every0 = chore?.repeatEvery ?? 1;
   const rhythmic = !chore?.onceDate && (month || every0 > 1);
   const [kind, a, b] = (chore?.monthRule || `day:${Number(today.slice(8))}`).split(":");
-  const [choice, setChoice] = useState(!rhythmic ? "w1" : month && every0 === 1 ? "m1" : !month && every0 === 2 ? "w2" : "custom");
+  const [choice, setChoice] = useState(!rhythmic ? "w2" : month && every0 === 1 ? "m1" : !month && every0 === 2 ? "w2" : "custom");
   const [every, setEvery] = useState(String(rhythmic ? every0 : 3));
   const [unit, setUnit] = useState(month ? "month" : "week");
   const [days, setDays] = useState<string[]>((chore?.days ?? "").split(",").filter(Boolean));
@@ -35,7 +35,6 @@ export function RhythmFields({ chore, today }: { chore?: Chore; today: string })
     <>
       <Field label="Rhythmus">
         <select name="rhythm" value={choice} onChange={(e) => setChoice(e.target.value)}>
-          <option value="w1">Jede Woche</option>
           <option value="w2">Alle 2 Wochen</option>
           <option value="m1">Jeden Monat</option>
           <option value="custom">Anderer Abstand</option>
@@ -53,7 +52,7 @@ export function RhythmFields({ chore, today }: { chore?: Chore; today: string })
         </Field>
       )}
       {!monthly ? (
-        <Field label="An welchen Tagen" as="div" hint={choice === "w1" ? "Nichts gewählt bedeutet täglich." : "Nichts gewählt: der Wochentag von „Ab wann“."}>
+        <Field label="An welchen Tagen" as="div" hint="Nichts gewählt: der Wochentag von „Ab wann“.">
           <div className="chips">
             {DAY_SHORT.map((d, i) => (
               <label className="opt" key={d}>
@@ -91,12 +90,8 @@ export function RhythmFields({ chore, today }: { chore?: Chore; today: string })
           )}
         </>
       )}
-      {choice !== "w1" && (
-        <>
-          <Field label="Ab wann"><input type="date" name="from" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-          {next.length > 0 && <p className="hint nextdates" aria-live="polite">Nächste Termine: {next.map((d) => `${dowLabel(d)} ${fmtDM(d)}`).join(" · ")}</p>}
-        </>
-      )}
+      <Field label="Ab wann"><input type="date" name="from" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+      {next.length > 0 && <p className="hint nextdates" aria-live="polite">Nächste Termine: {next.map((d) => `${dowLabel(d)} ${fmtDM(d)}`).join(" · ")}</p>}
     </>
   );
 }

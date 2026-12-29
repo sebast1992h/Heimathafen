@@ -15,6 +15,7 @@ import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
 import { balances } from "@/lib/queries";
 import { isRhythm, nextDates, repeatLabel } from "@/lib/rules";
 import { dueOn } from "@/lib/due";
+import { withHistory } from "@/lib/turns";
 import { dayLoad, fmtMinutes } from "@/lib/backlog";
 import { applyAssignees, resolveAssignee, slotOfTime } from "@/lib/pet-core";
 import { dosesOn, getAbsences, listPets } from "@/lib/pets";
@@ -82,7 +83,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
 
   // Demnächst: Termine größerer Abstände in den nächsten 14 Tagen (sonst sieht man sie erst am Tag selbst)
   const absences = getAbsences(ctx.family.id);
-  const upcoming = date !== today ? [] : all.filter((c) => c.active && !c.onceDate && !c.backlog && isRhythm(c))
+  const upcoming = date !== today ? [] : withHistory(all.filter((c) => c.active && !c.onceDate && !c.backlog && isRhythm(c)))
     .flatMap((c) => nextDates(c, addDays(today, 1), 1, 14).map((d) => ({ c, d, who: resolveAssignee(c, d, absences) })))
     .filter((u) => ctx.filterId === null || u.who === null || u.who === ctx.filterId)
     .sort((a, b) => a.d.localeCompare(b.d) || a.c.title.localeCompare(b.c.title, "de"));

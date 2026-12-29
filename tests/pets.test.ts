@@ -1,17 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ageText, applyAssignees, foodLeft, fmtEuro, parseEuro, parseKg, parseTimes, planFoodReminders, planHealthReminders, planMedReminders, resolveAssignee, weekNo, dueText, medActiveOn } from "../src/lib/pet-core";
+import { ageText, applyAssignees, foodLeft, fmtEuro, parseEuro, parseKg, parseTimes, planFoodReminders, planHealthReminders, planMedReminders, resolveAssignee, dueText, medActiveOn } from "../src/lib/pet-core";
 import { toMin } from "../src/lib/dates";
 
 describe("Zuständigkeit", () => {
   it("fest ohne Wechsel und ohne Abwesenheit", () => {
     expect(resolveAssignee({ assigneeId: 2, petId: 1 }, "2026-12-21", [])).toBe(2);
     expect(resolveAssignee({ assigneeId: null, petId: 1 }, "2026-12-21", [])).toBeNull();
-  });
-  it("wechselt wöchentlich, Montag als Wochenanfang", () => {
-    const c = { assigneeId: null, rotateIds: "2,3", petId: 1 };
-    const mon = resolveAssignee(c, "2026-12-21", []), sun = resolveAssignee(c, "2026-12-27", []), next = resolveAssignee(c, "2026-12-28", []);
-    expect(sun).toBe(mon); expect(next).not.toBe(mon); expect([mon, next].sort()).toEqual([2, 3]);
-    expect(weekNo("2026-12-28")).toBe(weekNo("2026-12-21") + 1);
   });
   it("Vertretung bei Abwesenheit nur für Tieraufgaben", () => {
     const abs = [{ userId: 2, fromDate: "2026-12-20", toDate: "2026-12-24", substituteId: 3 }];

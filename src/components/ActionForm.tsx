@@ -6,7 +6,7 @@ import { useModalClose } from "./Modal";
 import { PinPrompt } from "./PinPrompt";
 
 export function ActionForm({
-  action, submitLabel, extra, children, className, onDone,
+  action, submitLabel, extra, children, className, onDone, onNext,
 }: {
   action: (fd: FormData) => Promise<Result>;
   submitLabel: string;
@@ -14,6 +14,7 @@ export function ActionForm({
   children: ReactNode;
   className?: string;
   onDone?: () => void; // statt den Dialog zu schließen
+  onNext?: () => void; // mehrstufig: Absenden geht zum nächsten Schritt statt zu speichern
 }) {
   const close = useModalClose();
   const [pending, start] = useSafeTransition();
@@ -35,7 +36,8 @@ export function ActionForm({
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
-        send(new FormData(e.currentTarget));
+        if (onNext) onNext();
+        else send(new FormData(e.currentTarget));
       }}
     >
       {children}

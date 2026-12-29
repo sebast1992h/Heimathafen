@@ -38,7 +38,7 @@ export function listHistory(f: Filter): { entries: Entry[]; more: boolean } {
 
 // ---------- Einzelheiten: vorher und nachher in verständlichen Worten ----------
 const TABLES: Record<string, string> = {
-  users: "Profil", events: "Termin", chores: "Aufgabe", chore_completions: "Erledigung", point_ledger: "Schätze", rewards: "Schatz", redemptions: "Anfrage",
+  users: "Profil", events: "Termin", chores: "Aufgabe", chore_categories: "Kategorie", chore_completions: "Erledigung", point_ledger: "Schätze", rewards: "Schatz", redemptions: "Anfrage",
   settings: "Einstellung", calendar_sources: "Google-Kalender", lists: "Liste", list_items: "Eintrag", bring_links: "Bring!-Verknüpfung", recipes: "Rezept",
   meal_plan: "Essen", item_categories: "Kategorie", item_symbols: "Symbol", timetable: "Stunde", frame_photos: "Foto", pack_checks: "Schultasche", pets: "Tier", pet_logs: "Pflege",
   pet_health: "Gesundheit", pet_meds: "Medikament", pet_weights: "Gewicht", pet_costs: "Kosten", pet_docs: "Dokument", absences: "Abwesenheit",
@@ -50,7 +50,7 @@ const FIELDS: Record<string, string> = {
   name: "Name", title: "Titel", text: "Text", spec: "Menge", subject: "Fach", item: "Gegenstand", date: "Datum", end_date: "Ende", start_time: "Beginn", end_time: "Ende",
   points: "Schätze", delta: "Schätze", cost: "Preis", reason: "Grund", status: "Stand", active: "Aktiv", checked: "Abgehakt", emoji: "Symbol", role: "Rolle",
   email: "E-Mail", birthday: "Geburtstag", assignee_id: "Wer", user_id: "Person", person_id: "Person", done_by: "Erledigt von", points_user_id: "Schätze an",
-  once_date: "Am", days: "Wochentage", repeat_unit: "Einheit", repeat_every: "Abstand", month_rule: "Tag im Monat", repeat_since: "Abstand gilt seit", time_of_day: "Tageszeit", needs_approval: "Freigabe nötig", backlog: "Im Backlog", value: "Wert", key: "Einstellung",
+  once_date: "Am", days: "Wochentage", repeat_unit: "Einheit", repeat_every: "Abstand", month_rule: "Tag im Monat", repeat_since: "Gilt seit", rotate_ids: "Abwechselnd", category_id: "Kategorie", time_of_day: "Tageszeit", needs_approval: "Freigabe nötig", backlog: "Im Backlog", value: "Wert", key: "Einstellung",
   location: "Ort", note: "Notiz", notes: "Notizen", hidden: "Versteckt", weekday: "Wochentag", room: "Raum", bring: "Mitbringen", grams: "Gramm", cents: "Cent",
   qty: "Anzahl", from_date: "Von", to_date: "Bis", checked_at: "Eingepackt", person_ids: "Personen",
 };
@@ -68,7 +68,8 @@ export function details(token: string, people: { id: number; name: string }[]): 
   const text = (col: string, v: unknown): string => {
     if (v === null || v === undefined || v === "") return "leer";
     if (PERSON.has(col)) return people.find((p) => p.id === v)?.name ?? "frühere Person";
-    if (col === "person_ids") return String(v).split(",").map((n) => text("user_id", Number(n))).join(", ");
+    if (col === "category_id") return (getDb().$client.prepare("select name from chore_categories where id = ?").get(v) as { name: string } | undefined)?.name ?? "frühere Kategorie";
+    if (col === "person_ids" || col === "rotate_ids") return String(v).split(",").map((n) => text("user_id", Number(n))).join(", ");
     if (FLAG.has(col)) return v ? "ja" : "nein";
     if (col.endsWith("_at") && typeof v === "number") return new Date(v).toLocaleDateString("de-DE");
     return WORDS[String(v)] ?? String(v).slice(0, 200);

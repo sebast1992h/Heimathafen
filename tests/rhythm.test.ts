@@ -25,19 +25,35 @@ describe("Rhythmen", () => {
   });
   it("jede Woche bleibt wie bisher", () => {
     expect(choreActiveOn({ days: "", startsOn: "2026-12-01" }, "2026-12-28")).toBe(true);
-    expect(missedSince({ days: "1", startsOn: "2026-12-01" }, "2026-12-29")).toBeNull();
+    expect(missedSince({ days: "1", startsOn: "2026-12-01" }, "2026-12-29", null, "2026-12-29")).toBeNull(); // nichts von vor dem Update
+    expect(missedSince({ days: "1", startsOn: "2026-12-01" }, "2026-12-30", null, "2026-12-27")).toBe("2026-12-28");
   });
   it("verpasste Termine nur bei größerem Abstand und nichts von früher", () => {
     const c = { ...month("day:1"), startsOn: "2026-01-01", repeatSince: "2026-12-28" };
     expect(missedSince(c, "2026-12-29")).toBeNull();
     expect(missedSince(c, "2027-01-03")).toBe("2027-01-01");
-    expect(missedSince(c, "2027-02-01")).toBeNull(); // der nächste Termin ist da
+    expect(missedSince(c, "2027-02-15")).toBe("2027-01-01"); // bleibt stehen, mehrere zählen als einer
+    expect(missedSince(c, "2027-02-15", "2027-01-02")).toBe("2027-02-01"); // seit dem Erledigen
   });
-  it("Abwechseln von Termin zu Termin", () => {
-    const c = { ...base, repeatEvery: 2, days: "1", assigneeId: null, rotateIds: "2,3", petId: 1 };
-    const who = nextDates(c, "2026-12-28", 4).map((d) => resolveAssignee(c, d, []));
-    expect(who).toEqual([2, 3, 2, 3]);
-    expect(resolveAssignee({ ...c, carriedSince: "2027-01-11" }, "2027-01-15", [])).toBe(3);
+  it("Abwechseln erst nach Erledigung", () => {
+    const c = { assigneeId: null, rotateIds: "2,3,4" };
+    const done = (date: string, userId: number) => ({ date, userId });
+    expect(resolveAssignee(c, "2026-12-29", [])).toBe(2);
+    expect(resolveAssignee(c, "2027-03-01", [])).toBe(2); // nichts erledigt: bleibt
+    const h = { ...c, history: [done("2026-12-28", 2), done("2026-12-30", 3)] };
+    expect(resolveAssignee(h, "2026-12-29", [])).toBe(3);
+    expect(resolveAssignee(h, "2026-12-28", [])).toBe(2); // Rückschau
+    expect(resolveAssignee(h, "2027-01-05", [])).toBe(4);
+  });
+  it("Abwesende werden übersprungen, auch ohne Tier", () => {
+    const c = { assigneeId: null, rotateIds: "2,3,4" };
+    const away = (userId: number, substituteId: number | null = null) => ({ userId, substituteId, fromDate: "2026-12-01", toDate: "2027-01-31" });
+    expect(resolveAssignee(c, "2026-12-29", [away(2)])).toBe(3);
+    expect(resolveAssignee({ ...c, history: [{ date: "2026-12-29", userId: 3 }] }, "2026-12-30", [away(2)])).toBe(4);
+    expect(resolveAssignee(c, "2026-12-29", [away(2), away(3), away(4)])).toBe(2);
+    // feste Person: Vertretung nur bei Tieraufgaben
+    expect(resolveAssignee({ assigneeId: 2, petId: 1 }, "2026-12-29", [away(2, 4)])).toBe(4);
+    expect(resolveAssignee({ assigneeId: 2 }, "2026-12-29", [away(2, 4)])).toBe(2);
   });
   it("Beschriftung", () => {
     expect(repeatLabel("1", null, null, { ...base, repeatEvery: 2 })).toBe("Alle 2 Wochen · Mo");

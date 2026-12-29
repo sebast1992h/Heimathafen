@@ -85,7 +85,7 @@ export default async function TierePage() {
 
       <h2 className="h3" style={{ padding: "0 1.5rem" }}>Abwesenheit und Vertretung</h2>
       <div className="list">
-        {absences.length === 0 && <p className="hint">Niemand ist eingetragen. Wer nicht da ist, kann hier eine Vertretung für die Tieraufgaben bekommen.</p>}
+        {absences.length === 0 && <p className="hint">Niemand ist eingetragen. Wer nicht da ist, wird beim Abwechseln übersprungen und kann hier eine Vertretung für feste Tieraufgaben bekommen.</p>}
         {absences.map((a) => (
           <div className="row-item" key={a.id}>
             <span>{name(a.userId)}: {fmtDM(a.fromDate)} bis {fmtDM(a.toDate)}</span>

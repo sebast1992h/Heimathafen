@@ -1,3 +1,8 @@
+import { TaskList } from "@/components/TaskList";
+import { listCategories } from "@/lib/chore-categories";
+import { withHistory } from "@/lib/turns";
+import { parseIds, resolveAssignee } from "@/lib/pet-core";
+import { getAbsences } from "@/lib/pets";
 import { NoteSettingsForm } from "@/components/NoteSettings";
 import { getNoteSettings } from "@/lib/notes";
 import { SwipeRow } from "@/components/Compact";
@@ -140,26 +145,36 @@ function KiTab() {
 }
 
 function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; people: Person[]; who: (id: number | null) => string }) {
-  const list = getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active && !c.backlog);
+  const list = withHistory(getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active && !c.backlog));
   const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
+  const absences = getAbsences(ctx.family.id);
+  const categories = listCategories(ctx.family.id);
+  const face = (id: number) => { const p = people.find((x) => x.id === id); return p ? <Avatar key={id} p={p} size="sm" /> : null; };
+  const rows = shown.map((c) => {
+    const turns = parseIds(c.rotateIds);
+    return {
+      id: c.id,
+      categoryId: categories.some((k) => k.id === c.categoryId) ? c.categoryId : null,
+      node: (
+        <div className="row-item taskrow">
+          <span>{c.emoji} {c.title}</span>
+          <small className="hint taskwho">
+            {turns.length > 0 ? <>{turns.map(face)} ⇄ jetzt {who(resolveAssignee(c, today, absences))}</> : who(c.assigneeId)}
+          </small>
+          <small className="hint">{repeatLabel(c.days, c.onceDate, c.overdueSince, c)} · {{ morning: "morgens", day: "tagsüber", evening: "abends" }[c.timeOfDay]} · ★ {c.points}{c.needsApproval ? " · mit Freigabe" : ""}</small>
+          {ctx.canEdit && (
+            <span style={{ marginLeft: "auto" }}>
+              <ModalButton label="Bearbeiten" title={c.title} className="btn small"><ChoreForm people={people} chore={c} today={today} /></ModalButton>
+            </span>
+          )}
+        </div>
+      ),
+    };
+  });
   return (
     <>
-      <h2 className="h3">Alle Aufgaben</h2>
-      <div className="list">
-        {shown.length === 0 && <p className="hint">Noch keine Aufgaben.</p>}
-        {shown.map((c) => (
-          <div className="row-item" key={c.id}>
-            <span>{c.emoji} {c.title}</span>
-            <small className="hint">{who(c.assigneeId)}, {{ morning: "morgens", day: "tagsüber", evening: "abends" }[c.timeOfDay]}, {repeatLabel(c.days, c.onceDate, c.overdueSince, c)}, +{c.points}{c.needsApproval ? ", mit Freigabe" : ""}</small>
-            {ctx.canEdit && (
-              <span style={{ marginLeft: "auto" }}>
-                <ModalButton label="Bearbeiten" title={c.title} className="btn small"><ChoreForm people={people} chore={c} today={today} /></ModalButton>
-              </span>
-            )}
-          </div>
-        ))}
-        {ctx.canEdit && <div><ModalButton label="+ Aufgabe hinzufügen" title="Neue Aufgabe" className="btn primary small"><ChoreForm people={people} today={today} /></ModalButton></div>}
-      </div>
+      <h2 className="h3">Aufgaben</h2>
+      <TaskList categories={categories} rows={rows} canEdit={ctx.canEdit} people={people} today={today} />
     </>
   );
 }

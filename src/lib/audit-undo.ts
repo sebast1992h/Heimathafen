@@ -12,7 +12,7 @@ export type Actor = { familyId: number; userId: number | null; source: "phone" |
 // chores.trip_id fehlt mit Absicht: erledigte „Koffer packen“-Aufgaben bleiben auch ohne ihre Reise bestehen.
 const REFS: [child: string, column: string, parent: string][] = [
   ["chore_completions", "chore_id", "chores"], ["chore_completions", "done_by", "users"], ["chores", "assignee_id", "users"], ["chores", "pet_id", "pets"],
-  ["chores", "expedition_id", "expeditions"], ["events", "pet_id", "pets"], ["timetable", "person_id", "users"],
+  ["chores", "expedition_id", "expeditions"], ["chores", "category_id", "chore_categories"], ["events", "pet_id", "pets"], ["timetable", "person_id", "users"],
   ["point_ledger", "user_id", "users"], ["redemptions", "user_id", "users"], ["redemptions", "reward_id", "rewards"], ["list_items", "list_id", "lists"],
   ["meal_plan", "recipe_id", "recipes"], ["pet_logs", "pet_id", "pets"], ["pet_logs", "med_id", "pet_meds"], ["pet_health", "pet_id", "pets"],
   ["pet_meds", "pet_id", "pets"], ["pet_weights", "pet_id", "pets"], ["pet_costs", "pet_id", "pets"], ["pet_docs", "pet_id", "pets"],

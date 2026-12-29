@@ -4,6 +4,23 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.19.0 – 29.12.2026
+
+### Neu
+
+- **Abwechseln bei allen Aufgaben:** Die nächste Person ist erst dran, wenn die Aufgabe erledigt ist. Abwesende werden übersprungen.
+- **Kategorien für Aufgaben:** Unter Verwaltung → Aufgaben nach Haushalt, Schule, Tiere oder eigenen Kategorien filtern.
+- **Neuer Aufgabendialog:** Anlegen in drei Schritten, Bearbeiten auf einer Seite.
+
+### Geändert
+
+- Nicht erledigte wiederkehrende Aufgaben bleiben als überfällig stehen, bis sie abgehakt sind.
+- Tieraufgaben wechseln nicht mehr nach Kalenderwoche, sondern nach dem Erledigen.
+
+### Beim Update
+
+- Überfällig wird nur, was ab dem Tag des Updates liegen bleibt. Vorhandene Aufgaben haben noch keine Kategorie.
+
 ## 0.18.0 – 29.12.2026
 
 ### Neu
