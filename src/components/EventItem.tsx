@@ -11,16 +11,16 @@ import type { Person } from "@/lib/types";
 const REPEAT: Record<string, string> = { daily: "täglich", weekly: "wöchentlich", monthly: "monatlich", yearly: "jährlich" };
 
 export function EventItem({
-  item, persons, people, canEdit, today, variant, style, time, short,
+  item, day, persons, people, canEdit, today, variant, style, time, short,
 }: {
-  item: CalItem; persons: Person[]; people: Person[]; canEdit: boolean; today: string;
+  item: CalItem; day: string; persons: Person[]; people: Person[]; canEdit: boolean; today: string;
   variant: "block" | "chip" | "mini"; style?: CSSProperties; time?: string;
   short?: string; // Beginn eines kurzen Termins: alles in einer Zeile, weil nur eine hineinpasst
 }) {
   const [open, setOpen] = useState(false);
   const when = item.allDay
-    ? item.endDate ? `${fmtDM(item.date)} bis ${fmtDM(item.endDate)}` : `${fmtDM(item.date)} ganztägig`
-    : `${fmtDM(item.date)}, ${item.startTime}–${item.endTime} Uhr`;
+    ? item.repeat !== "none" ? `${fmtDM(day)} ganztägig` : item.endDate ? `${fmtDM(item.date)} bis ${fmtDM(item.endDate)}` : `${fmtDM(item.date)} ganztägig`
+    : `${fmtDM(item.repeat !== "none" ? day : item.date)}, ${item.startTime}–${item.endTime} Uhr`;
   const badge = persons.map((p) => p.name.slice(0, 1).toUpperCase()).join("");
   const label = `${item.title}${item.emoji ? ` ${item.emoji}` : ""}`;
   return (
@@ -46,7 +46,7 @@ export function EventItem({
           ) : item.petBirthday ? (
             <div className="details"><p>{item.date.slice(8)}.{item.date.slice(5, 7)}.{item.date.slice(0, 4)} · jährlich</p><p className="hint">Wird im Tierprofil geändert (Tiere → {item.petName}).</p></div>
           ) : canEdit && item.row ? (
-            <EventForm people={people} ev={item.row} today={today} google={item.gcal} />
+            <EventForm people={people} ev={item.row} day={day} today={today} google={item.gcal} />
           ) : (
             <div className="details">
               <p>{when}</p>
@@ -59,7 +59,7 @@ export function EventItem({
                   Aus dem Google-Kalender „{item.source}“{item.rawTitle && item.rawTitle !== item.title ? `, Original: ${item.rawTitle}` : ""}. Änderungen bitte in Google vornehmen.
                 </p>
               )}
-              {!item.source && !canEdit && <p className="hint">Zum Bearbeiten bitte oben rechts entsperren.</p>}
+              {!item.source && !canEdit && <p className="hint">Zum Bearbeiten oben auf das Schloss 🔒 tippen.</p>}
             </div>
           )}
         </ModalShell>

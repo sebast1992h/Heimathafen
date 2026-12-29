@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { occursOn } from "@/lib/rules";
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "hh-who-"));
 let ctx: Record<string, unknown>;
@@ -72,5 +73,64 @@ describe("Pflege-Knopf am Display", () => {
     chore({ pet: true });
     expect(await P.logPet(1, "walk")).toEqual({ ok: true });
     expect(ledger()).toEqual([{ u: 1, d: 5 }]);
+  });
+});
+
+describe("Tier-Eintrag zurücknehmen", () => {
+  const log = () => (sql.prepare("select id from pet_logs").get() as { id: number }).id;
+  it("öffnet die miterledigte Aufgabe und bucht die Punkte zurück", async () => {
+    view({ display: true });
+    chore({ pet: true });
+    await P.logPet(1, "walk", 2, false, true);
+    expect(await P.undoPetLog(log())).toEqual({ ok: true });
+    expect(ledger()).toEqual([{ u: 2, d: 5 }, { u: 2, d: -5 }]);
+    expect(sql.prepare("select count(*) n from chore_completions").get()).toEqual({ n: 0 });
+  });
+  it("lässt freigegebene Aufgaben am gesperrten Display in Ruhe", async () => {
+    view({ display: true });
+    chore({ pet: true, approval: 1 });
+    await P.logPet(1, "walk", 2, false, true);
+    sql.exec("update chore_completions set status = 'approved'");
+    expect(await P.undoPetLog(log())).toHaveProperty("error");
+    expect(sql.prepare("select count(*) n from pet_logs").get()).toEqual({ n: 1 });
+  });
+});
+
+const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.append(k, v); return f; };
+
+describe("Schätze ohne genug Punkte", () => {
+  it("lehnt ab und zählt offene Anfragen mit", async () => {
+    view({ display: false });
+    sql.exec("delete from redemptions; insert into rewards (id, family_id, title, cost) values (1, 1, 'Eis', 10)");
+    sql.prepare("insert into point_ledger (user_id, delta, reason, created_at) values (2, 15, 'x', 0)").run();
+    expect(await A.requestRedemption(1, fd({ personId: "3" }))).toHaveProperty("error");
+    expect(await A.requestRedemption(1, fd({ personId: "2" }))).toEqual({ ok: true });
+    expect(await A.requestRedemption(1, fd({ personId: "2" }))).toEqual({ error: "Dafür fehlen noch 5 Punkte. Offene Anfragen sind schon abgezogen." });
+  });
+});
+
+describe("Serientermine", () => {
+  type Ev = { id: number; title: string; date: string; repeat: string; skipDates: string; endDate: null };
+  const rows = () => sql.prepare("select id, title, date, repeat, skip_dates skipDates, end_date endDate from events order by id").all() as Ev[];
+  beforeEach(() => { sql.exec("delete from events"); sql.exec("insert into events (id, family_id, title, date, start_time, end_time, repeat) values (1, 1, 'Training', '2027-01-05', '17:00', '18:00', 'weekly')"); view({ display: false }); });
+  it("löscht nur den einen Termin", async () => {
+    expect(await A.deleteEvent(1, "2027-01-12")).toEqual({ ok: true });
+    const [s] = rows();
+    expect(["2027-01-05", "2027-01-12", "2027-01-19"].map((d) => occursOn(s, d))).toEqual([true, false, true]);
+    expect(await A.deleteEvent(1, "2027-01-12")).toHaveProperty("error");
+    expect(await A.deleteEvent(1, "2027-01-13")).toHaveProperty("error");
+  });
+  it("ändert nur den einen Termin und lässt die Serie stehen", async () => {
+    expect(await A.saveEvent(fd({ id: "1", onlyDay: "2027-01-12", title: "Training (Halle)", date: "2027-01-13", startTime: "16:00", endTime: "17:00" }))).toEqual({ ok: true });
+    const [s, one] = rows();
+    expect(s).toMatchObject({ title: "Training", skipDates: "2027-01-12" });
+    expect(one).toMatchObject({ title: "Training (Halle)", date: "2027-01-13", repeat: "none" });
+  });
+  it("löscht ohne Tag die ganze Serie; gesperrt fragt das Formular nach der PIN", async () => {
+    view({ display: true });
+    expect(await A.deleteEvent(1)).toMatchObject({ locked: true });
+    view({ display: false });
+    await A.deleteEvent(1);
+    expect(rows()).toEqual([]);
   });
 });

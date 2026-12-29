@@ -4,10 +4,28 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.16.0 – 29.12.2026
+
 ### Neu
 
 - **„Wer war’s?“:** Beim Abhaken einer allgemeinen Aufgabe mit Punkten fragt Heimathafen am Wanddisplay und überall, wo die Aufgaben aller zu sehen sind, wer sie erledigt hat. Bisher gingen die Punkte an die oben gewählte Person oder, ohne Auswahl, verloren.
 - Erledigte allgemeine Aufgaben zeigen, wer sie gemacht hat.
+- **Serientermine einzeln ändern:** Beim Antippen wählst du „Nur diesen Termin“ oder „Alle Termine“. Die Rückfrage beim Löschen sagt genau, was verschwindet.
+- **Aufgaben direkt bearbeiten:** Eltern sehen auf der Aufgabenseite neben jeder Karte einen Stift.
+- **Schätze mit Sparziel:** Reichen die Punkte nicht, steht „Noch 37 Punkte“ statt „Einlösen“. Offene Anfragen sind schon abgezogen.
+
+### Behoben
+
+- Handy: Der Plus-Knopf verschwindet nicht mehr, wenn man in einem Dialog gescrollt hat.
+- Handy: Die Tagesansicht im Kalender passt auf den Bildschirm.
+- Wanddisplay: Läuft die PIN ab, während ein Formular offen ist, fragt Heimathafen sie nach und speichert dann. Die Eingaben bleiben erhalten.
+- Tiere: „Zurücknehmen“ öffnet auch die miterledigte Aufgabe wieder und bucht die Punkte zurück.
+- Familienpost: Vor und nach dem Senden steht, dass Zettel zwischen Erwachsenen nur auf dem Handy erscheinen.
+- Verwaltung: Die Aufgabenliste zeigt die Tageszeit.
+
+### Beim Update
+
+- Die Datenbank bekommt automatisch eine neue Spalte für Serientermine. Zurück auf eine ältere Version geht es nur mit einer Sicherung von vorher.
 
 ## 0.15.0 – 28.12.2026
 

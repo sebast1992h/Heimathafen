@@ -1,19 +1,23 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useSafeTransition } from "@/lib/use-safe-transition";
 import { toggleChore } from "@/app/actions";
 import { Confetti } from "./Confetti";
 import { WhoDialog } from "./WhoDialog";
+import { ModalButton } from "./Modal";
+import { ChoreForm } from "./Forms";
+import type { Chore } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
 export function ChoreCard({
-  choreId, emoji, title, sub, date, state, disabled, asUserId, href, ask, by,
+  choreId, emoji, title, sub, date, state, disabled, asUserId, href, ask, by, edit,
 }: {
   choreId: number; emoji: string | null; title: string; sub: string; date: string;
   state: "open" | "pending" | "done"; disabled: boolean; asUserId?: number;
   ask?: { people: Person[]; points: number }; // allgemeine Aufgabe mit Punkten: vor dem Abhaken fragen, wer es war
   by?: string; // wer eine allgemeine Aufgabe erledigt hat
+  edit?: { chore: Chore; people: Person[]; today: string }; // Eltern: Stift neben der Karte
   href?: string; // Aufgabe erledigt sich woanders (Packliste): Antippen führt dorthin
 }) {
   const [pending, start] = useSafeTransition();
@@ -46,8 +50,16 @@ export function ChoreCard({
       </span>
     </>
   );
+  const withEdit = (card: ReactNode) => (edit ? (
+    <div className="cardrow">
+      {card}
+      <ModalButton label={<svg viewBox="0 0 24 24" aria-label={`${title} bearbeiten`} role="img"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4" /></svg>} title="Aufgabe bearbeiten" className="cardedit">
+        <ChoreForm {...edit} />
+      </ModalButton>
+    </div>
+  ) : card);
   if (href) return <Link href={href} className={`card ${state}`}>{inner}</Link>;
-  return (
+  return withEdit(
     <>
     <button
       type="button"
@@ -60,6 +72,6 @@ export function ChoreCard({
       {won && <Confetti full />}
     </button>
     {asking && ask && <WhoDialog task={`${emoji ?? ""} ${title}`.trim()} points={ask.points} people={ask.people} onClose={closeAsk} onPick={(id) => { setAsking(false); toggle(id); }} />}
-    </>
+    </>,
   );
 }

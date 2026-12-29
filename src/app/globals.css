@@ -1039,3 +1039,21 @@ a.btn { text-decoration: none; }
 .upcoming li span { flex: 1; min-width: 0; font-weight: 800; }
 .upcoming li small { color: var(--muted); }
 .nextdates { margin: -.4rem 0 .9rem; }
+
+/* Eltern: Stift neben der Aufgabe */
+.cardrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .15rem; }
+.cardedit { border: 0; background: transparent; color: var(--ink2); width: 2.75rem; height: 2.75rem; margin-right: -.5rem; border-radius: 50%; display: grid; place-items: center; opacity: .75; }
+.cardedit svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Schätze: Punkte reichen noch nicht */
+.need { font-weight: 800; background: rgba(255, 255, 255, .65); border-radius: 999px; padding: .45rem .9rem; color: var(--ink); }
+.opt.off { opacity: .6; } .opt small { margin-left: .35rem; font-weight: 700; }
+.needlist { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.needlist li { display: flex; align-items: center; gap: .6rem; } .needlist li span:last-child { margin-left: auto; font-weight: 700; color: var(--ink2); }
+
+.noteinfo { background: var(--side); border-radius: .9rem; padding: .6rem .9rem; font-weight: 700; margin: 0 0 .8rem; }
+
+/* Serie: nur dieser Termin oder alle */
+.scopeseg { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; background: var(--side); border-radius: 1.1rem; padding: .3rem; }
+.scopeseg button { border: 0; background: transparent; border-radius: .9rem; padding: .7rem .4rem; font-weight: 800; color: var(--ink2); }
+.scopeseg button.on { background: #fff; color: var(--ink); box-shadow: 0 .1rem .4rem rgba(43, 45, 66, .18); }

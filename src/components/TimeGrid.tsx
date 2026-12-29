@@ -17,7 +17,7 @@ export function TimeGrid({
   const single = days.length === 1;
   const maxLanes = single ? 4 : 2; // mehr Spuren nebeneinander werden zu "+N"
   const maxAllDay = single ? 4 : 2;
-  const style = { gridTemplateColumns: `3rem repeat(${days.length}, minmax(0, 1fr))`, minWidth: single ? undefined : "46rem" };
+  const style = { gridTemplateColumns: `3rem repeat(${days.length}, minmax(0, 1fr))`, ...(single ? { minWidth: 0 } : {}) }; // die Mindestbreite aus dem CSS gilt nur für die Woche
   return (
     <WeekScroll focusMin={days.includes(today) ? nowMin : 480}>
       <div className="wk wkhead" style={style}>
@@ -59,7 +59,7 @@ export function TimeGrid({
                 const lanes = Math.min(x.lanes, maxLanes);
                 return (
                   <EventItem
-                    key={x.ev.key} item={x.ev} persons={personsOf(x.ev, people)} people={people} canEdit={canEdit} today={today}
+                    key={x.ev.key} item={x.ev} day={d} persons={personsOf(x.ev, people)} people={people} canEdit={canEdit} today={today}
                     variant="block" short={x.e - x.s < TWO_LINES ? x.ev.startTime! : undefined} time={`${x.ev.startTime} – ${x.ev.endTime}${single && x.ev.location ? ` · ${x.ev.location}` : ""}`}
                     style={{
                       top: `calc(${(x.s - FIRST) / 60} * var(--hh))`,
@@ -72,7 +72,7 @@ export function TimeGrid({
               })}
               {clusters.map((c) => (
                 <Overflow
-                  key={c.no} items={c.hidden} people={people} canEdit={canEdit} today={today} title={`Weitere Termine, ${dowLabel(d)} ${dayNum(d)}.`}
+                  key={c.no} day={d} items={c.hidden} people={people} canEdit={canEdit} today={today} title={`Weitere Termine, ${dowLabel(d)} ${dayNum(d)}.`}
                   style={{ top: `calc(${(c.s - FIRST) / 60} * var(--hh))` }}
                 />
               ))}
@@ -90,9 +90,9 @@ function AllDay({ d, rows, people, canEdit, today, max }: { d: string; rows: Cal
   return (
     <div className="allday">
       {shown.map((e) => (
-        <EventItem key={e.key} item={e} persons={personsOf(e, people)} people={people} canEdit={canEdit} today={today} variant="chip" />
+        <EventItem key={e.key} item={e} day={d} persons={personsOf(e, people)} people={people} canEdit={canEdit} today={today} variant="chip" />
       ))}
-      {rest.length > 0 && <Overflow items={rest} people={people} canEdit={canEdit} today={today} title={`Ganztägig, ${dowLabel(d)} ${dayNum(d)}.`} className="plusn inline" />}
+      {rest.length > 0 && <Overflow day={d} items={rest} people={people} canEdit={canEdit} today={today} title={`Ganztägig, ${dowLabel(d)} ${dayNum(d)}.`} className="plusn inline" />}
     </div>
   );
 }

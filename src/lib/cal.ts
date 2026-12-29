@@ -15,6 +15,7 @@ export type CalItem = {
   endTime: string | null;
   allDay: boolean;
   repeat: string;
+  skipDates?: string; // Tage, an denen eine Serie ausfällt ("2027-01-05,2027-01-12")
   location: string | null;
   source: string | null;
   petId?: number | null; // Termin gehört zu einem Haustier

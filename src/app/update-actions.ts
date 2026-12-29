@@ -1,5 +1,6 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
 import { revalidatePath } from "next/cache";
 import { audited } from "@/lib/audit";
 import { getContext } from "@/lib/auth";
@@ -7,7 +8,6 @@ import { setSetting } from "@/lib/settings";
 import { checkForUpdate, updateInfo } from "@/lib/update-check";
 import type { Result } from "@/lib/types";
 
-const LOCKED = { error: "Zum Bearbeiten bitte erst entsperren (Schloss oben rechts)." };
 async function need() {
   const ctx = await getContext();
   return ctx && ctx.canEdit && ctx.user.role !== "child" ? ctx : null;

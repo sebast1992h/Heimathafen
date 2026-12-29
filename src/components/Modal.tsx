@@ -1,18 +1,20 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 const CloseCtx = createContext<() => void>(() => {});
 export const useModalClose = () => useContext(CloseCtx);
 
 export function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Liegen zwei Dialoge übereinander, schließt Escape nur den oberen
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && [...document.querySelectorAll("[data-modal]")].at(-1) === box.current) onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="scrim" data-modal onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="scrim" data-modal ref={box} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet-head">
           <h2>{title}</h2>

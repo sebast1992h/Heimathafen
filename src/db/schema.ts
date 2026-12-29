@@ -60,6 +60,7 @@ export const events = sqliteTable("events", {
   createdBy: integer("created_by"),
   petId: integer("pet_id"), // Termin gehört zu einem Haustier (z. B. Tierarzt)
   noSchool: integer("no_school", { mode: "boolean" }).notNull().default(false), // ganztägig: kein Unterricht/Kita zu (Stundenplan und Schultasche entfallen)
+  skipDates: text("skip_dates").notNull().default(""), // Serie: Tage ohne Termin, "2027-01-05,2027-01-12"
   remindMin: integer("remind_min"), // leer = Standard der Person, -1 = keine Erinnerung, sonst Minuten vorher (0 = bei Beginn)
 });
 

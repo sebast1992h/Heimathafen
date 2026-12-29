@@ -10,7 +10,7 @@ import { resolveRedemption } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
 import { PointsHistory, PointsTabs } from "@/components/PointsHistory";
 import { COLOR_KEYS, colorVars } from "@/lib/colors";
-import { balances } from "@/lib/queries";
+import { balances, freePoints } from "@/lib/queries";
 
 export default async function SchaetzePage({ searchParams }: { searchParams: Promise<{ v?: string; p?: string; n?: string }> }) {
   const ctx = await requireCtx();
@@ -19,7 +19,9 @@ export default async function SchaetzePage({ searchParams }: { searchParams: Pro
   const db = getDb();
   const list = db.select().from(rewards).where(eq(rewards.familyId, ctx.family.id)).all().filter((r) => r.active);
   const open = db.select().from(redemptions).where(eq(redemptions.status, "requested")).orderBy(desc(redemptions.id)).all();
-  const bal = balances();
+  const bal = balances(), free = freePoints();
+  // Wer schaut gerade? Am Kinderhandy das Kind selbst, sonst die oben gewählte Person
+  const viewer = ctx.filterId ?? (!ctx.isDisplay && ctx.user.role === "child" ? ctx.user.id : null);
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
   const name = (id: number) => people.find((p) => p.id === id)?.name ?? "?";
 
@@ -47,7 +49,7 @@ export default async function SchaetzePage({ searchParams }: { searchParams: Pro
                   <span>{rw?.emoji} {rw?.title}</span>
                   <small className="hint">für {name(r.userId)}, {r.cost === 0 ? "Gutschein von einer Schatzkarte" : `${r.cost} Punkte (hat ${bal[r.userId] ?? 0})`}</small>
                   {ctx.canEdit ? (
-                    <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
+                    <span style={{ marginLeft: "auto", display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: ".4rem" }}>
                       <ActionButton action={resolveRedemption.bind(null, r.id, true)} className="btn primary small" keepOpen>Bestätigen</ActionButton>
                       <ActionButton action={resolveRedemption.bind(null, r.id, false)} className="btn small" keepOpen>Ablehnen</ActionButton>
                     </span>
@@ -76,9 +78,13 @@ export default async function SchaetzePage({ searchParams }: { searchParams: Pro
               <span className="big">{r.emoji}</span>
               <h3>{r.title}</h3>
               <span className="cost"><i className="coin" />{r.cost} Punkte</span>
-              <ModalButton label="Einlösen" title={`${r.emoji ?? ""} ${r.title}`.trim()} className="btn primary small">
-                <RedeemForm rewardId={r.id} people={people} defaultPerson={ctx.filterId} />
-              </ModalButton>
+              {viewer !== null && (free[viewer] ?? 0) < r.cost ? (
+                <span className="need">Noch {r.cost - (free[viewer] ?? 0)} {r.cost - (free[viewer] ?? 0) === 1 ? "Punkt" : "Punkte"} für {name(viewer)}</span>
+              ) : (
+                <ModalButton label="Einlösen" title={`${r.emoji ?? ""} ${r.title}`.trim()} className="btn primary small">
+                  <RedeemForm rewardId={r.id} cost={r.cost} people={people} free={free} defaultPerson={viewer} />
+                </ModalButton>
+              )}
             </div>
           ))}
         </div>

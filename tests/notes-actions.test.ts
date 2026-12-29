@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: () => {}, delete: () => {} }) }));
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<object>()), getContext: async () => ctx }));
 
-const people = [{ id: 1, name: "Mama", role: "admin" }, { id: 2, name: "Papa", role: "parent" }, { id: 3, name: "Mia", role: "child" }];
+const people = [{ id: 1, name: "Mama", role: "admin", email: "mama@example.org" }, { id: 2, name: "Papa", role: "parent", email: "papa@example.org" }, { id: 3, name: "Mia", role: "child" }];
 const as = (id: number, isDisplay = false) => { ctx = { user: people.find((p) => p.id === id), family: { id: 1 }, people, isDisplay, canEdit: id !== 3 && !isDisplay }; };
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.append(k, v); return f; };
 
@@ -55,6 +55,13 @@ describe("Familienpost: Aktionen", () => {
     as(2, true);
     await A.readNote(open()[0].id, 2);
     expect(open()).toHaveLength(1);
+  });
+  it("lehnt Zettel ab, die niemand lesen könnte: Erwachsene ohne Anmeldung", async () => {
+    const papa = people[1] as { email?: string }, mail = papa.email;
+    papa.email = undefined;
+    as(1, true);
+    expect(await A.sendNote(fd({ fromId: "1", toId: "2", text: "Hallo" }))).toHaveProperty("error");
+    papa.email = mail;
   });
   it("räumt nach der eingestellten Zeit auf und lässt sich ausschalten", async () => {
     as(1);

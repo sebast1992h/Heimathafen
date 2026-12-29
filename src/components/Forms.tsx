@@ -2,12 +2,14 @@
 import { RhythmFields } from "./RhythmFields";
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
+import { Avatar } from "./Avatar";
+import { colorVars } from "@/lib/colors";
 import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, MinutesInput, PersonChoice, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
   deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
-import { DAY_SHORT } from "@/lib/dates";
+import { DAY_SHORT, dowLabel, fmtDM } from "@/lib/dates";
 import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
 import { STATES } from "@/lib/holidays";
 import type { ViewSettings } from "@/lib/view-settings";
@@ -30,7 +32,8 @@ export function Field({ label, hint, as = "label", children }: { label: string; 
   );
 }
 
-type EventFormProps = { people: Person[]; ev?: EventRow; today: string; google?: { sourceId: number; extId: number } };
+/** `day`: der angetippte Tag, bei Serien nicht unbedingt der erste */
+type EventFormProps = { people: Person[]; ev?: EventRow; day?: string; today: string; google?: { sourceId: number; extId: number } };
 
 /** Termin anlegen oder bearbeiten. Bei vorhandenem Termin gibt es "Duplizieren": gleiche Angaben als neuer Termin. */
 export function EventForm(props: EventFormProps) {
@@ -38,21 +41,37 @@ export function EventForm(props: EventFormProps) {
   return <EventFormInner key={copy ? "copy" : "edit"} {...props} asCopy={copy} onCopy={() => setCopy(true)} />;
 }
 
-function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: EventFormProps & { asCopy: boolean; onCopy: () => void }) {
+function EventFormInner({ people, ev: given, day, today, google, asCopy, onCopy }: EventFormProps & { asCopy: boolean; onCopy: () => void }) {
   const ev = given;
   const pets = usePets();
   const editing = !!ev && !asCopy;
+  const series = editing && !google && ev.repeat !== "none" && !!day;
+  const [scope, setScope] = useState<"one" | "all">("one"); // bei Serien: nur dieser Termin oder alle
+  const one = series && scope === "one";
+  const dayText = day ? `${dowLabel(day)}, ${fmtDM(day)}` : "";
   const [allDay, setAllDay] = useState(ev?.allDay ?? false);
   const { targets, defaultTarget } = useWriteTargets();
   const [target, setTarget] = useState(defaultTarget);
   return (
     <ActionForm
       action={saveEvent}
-      submitLabel={editing ? "Speichern" : asCopy ? "Kopie anlegen" : "Termin anlegen"}
-      extra={editing && <><button type="button" className="btn" onClick={onCopy}>Duplizieren</button><ActionButton action={() => (google ? deleteGoogleEvent(google.extId) : deleteEvent(ev.id))} className="btn danger" confirm={google ? "Diesen Termin auch in Google löschen? Bei Serien nur diesen einen." : "Diesen Termin löschen?"}>Löschen</ActionButton></>}
+      submitLabel={series && !one ? "Alle Termine ändern" : one ? "Nur diesen ändern" : editing ? "Speichern" : asCopy ? "Kopie anlegen" : "Termin anlegen"}
+      extra={editing && <><button type="button" className="btn" onClick={onCopy}>Duplizieren</button><ActionButton action={() => (google ? deleteGoogleEvent(google.extId) : deleteEvent(ev.id, one ? day : undefined))} className="btn danger"
+        confirm={google ? "Diesen Termin auch in Google löschen? Bei Serien nur diesen einen." : one ? `Nur „${ev.title}“ am ${dayText} löschen? Die anderen Termine der Serie bleiben.`
+          : series ? `Die ganze Serie „${ev.title}“ löschen? Alle Termine verschwinden, auch die vergangenen.` : "Diesen Termin löschen?"}>{one ? "Diesen löschen" : series ? "Serie löschen" : "Löschen"}</ActionButton></>}
     >
       {asCopy && <p className="hint" style={{ marginTop: 0 }}>Kopie von „{ev?.title}“. Ändere bei Bedarf Datum und Uhrzeit, dann „Kopie anlegen“.</p>}
       {editing && !google && <input type="hidden" name="id" value={ev!.id} />}
+      {one && <input type="hidden" name="onlyDay" value={day} />}
+      {series && (
+        <Field label={`Wiederholt sich ${{ daily: "täglich", weekly: "wöchentlich", monthly: "monatlich", yearly: "jährlich" }[ev.repeat as string] ?? ""}. Was möchtest du ändern?`} as="div">
+          <div className="scopeseg" role="radiogroup" aria-label="Was möchtest du ändern?">
+            {([["one", `Nur ${dayText}`], ["all", "Alle Termine"]] as const).map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={scope === k} className={scope === k ? "on" : ""} onClick={() => setScope(k)}>{l}</button>
+            ))}
+          </div>
+        </Field>
+      )}
       {google && editing ? (
         <>
           <input type="hidden" name="target" value={`g:${google.sourceId}`} />
@@ -84,7 +103,7 @@ function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: Ev
         </Field>
       )}
       <div className="row">
-        <Field label={allDay ? "Von" : "Datum"}><input type="date" name="date" required defaultValue={ev?.date ?? today} /></Field>
+        <Field label={series && !one ? "Erster Termin" : allDay ? "Von" : "Datum"}><input key={scope} type="date" name="date" required defaultValue={(one || (asCopy && ev?.repeat !== "none") ? day : undefined) ?? ev?.date ?? today} /></Field>
         {allDay && <Field label="Bis"><input type="date" name="endDate" defaultValue={ev?.endDate ?? ""} /></Field>}
       </div>
       <label className="check"><input type="checkbox" name="allDay" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Ganztägig</label>
@@ -94,7 +113,7 @@ function EventFormInner({ people, ev: given, today, google, asCopy, onCopy }: Ev
           <Field label="Ende"><input type="time" name="endTime" required defaultValue={ev?.endTime ?? "10:00"} /></Field>
         </div>
       )}
-      {!google && <Field label="Wiederholung">
+      {!google && !one && <Field label="Wiederholung">
         <select name="repeat" defaultValue={ev?.repeat ?? "none"}>
           <option value="none">Einmalig</option>
           <option value="daily">Täglich</option>
@@ -159,13 +178,14 @@ function ChoreFormInner({ people, chore: given, today, defaultAssignee, defaultT
       extra={editing && chore && (
         <>
           <button type="button" className="btn" onClick={onCopy}>Duplizieren</button>
-          <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm="Diese Aufgabe löschen?">Löschen</ActionButton>
+          <ActionButton action={() => deleteChore(chore.id)} className="btn danger" confirm={chore.onceDate ? "Diese Aufgabe löschen?" : `„${chore.title}“ für alle Tage löschen?`}>Löschen</ActionButton>
           {chore.onceDate && <ActionButton action={() => returnToBacklog(chore.id)} className="btn">Zurück ins Backlog</ActionButton>}
         </>
       )}
     >
       {asCopy && <p className="hint" style={{ marginTop: 0 }}>Kopie von „{chore?.title}“. Ändere bei Bedarf Person, Tag oder Zeit.</p>}
       {editing && chore && <input type="hidden" name="id" value={chore.id} />}
+      {editing && !chore?.onceDate && <p className="hint" style={{ marginTop: 0 }}>Änderungen gelten für alle Tage, an denen die Aufgabe ansteht.</p>}
       <Field label="Titel"><input name="title" required defaultValue={chore?.title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={chore?.emoji ?? "🧹"} /></Field>
       <Field label="Wer" as="div" hint={editing ? undefined : rotating && !once ? "Beim Abwechseln gilt die Auswahl weiter unten." : "Mehrere möglich: Jede Person bekommt eine eigene Aufgabe."}>
@@ -371,11 +391,29 @@ export function UnlockForm() {
   );
 }
 
-export function RedeemForm({ rewardId, people, defaultPerson }: { rewardId: number; people: Person[]; defaultPerson: number | null }) {
+/** `free`: Punkte je Person, offene Anfragen schon abgezogen. */
+export function RedeemForm({ rewardId, cost, people, free, defaultPerson }: { rewardId: number; cost: number; people: Person[]; free: Record<number, number>; defaultPerson: number | null }) {
+  const missing = (id: number) => Math.max(0, cost - (free[id] ?? 0));
+  if (people.every((p) => missing(p.id) > 0)) return (
+    <>
+      <p className="lead">Dafür reichen die Punkte noch bei niemandem.</p>
+      <ul className="needlist">{people.map((p) => <li key={p.id}><Avatar p={p} size="sm" /><b>{p.name}</b><span>noch {missing(p.id)}</span></li>)}</ul>
+    </>
+  );
   return (
     <ActionForm action={(fd) => requestRedemption(rewardId, fd)} submitLabel="Einlösen anfragen">
       <p className="lead">Ein Elternteil bestätigt die Anfrage. Erst dann werden die Punkte abgezogen.</p>
-      <Field label="Wer löst ein?" as="div"><PersonPicker name="personId" people={people} defaultValue={String(defaultPerson ?? "")} /></Field>
+      <Field label="Wer löst ein?" as="div">
+        <div className="chips">
+          {people.map((p) => (
+            <label className={`opt${missing(p.id) ? " off" : ""}`} key={p.id} style={colorVars(p.colorKey)}>
+              <input type="radio" name="personId" value={p.id} required disabled={missing(p.id) > 0} defaultChecked={defaultPerson === p.id && !missing(p.id)} />
+              <Avatar p={p} size="sm" />
+              {p.name}{missing(p.id) > 0 && <small>noch {missing(p.id)}</small>}
+            </label>
+          ))}
+        </div>
+      </Field>
     </ActionForm>
   );
 }

@@ -1,7 +1,9 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
 import { dueOn } from "@/lib/due";
 import { audited } from "@/lib/audit";
+import { reopenChore } from "@/lib/chore-done";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -21,7 +23,6 @@ import { toggleChore } from "./actions";
 
 const ok = { ok: true } as const;
 const fail = (error: string) => ({ error });
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string, max = 200) => str(fd, k).slice(0, max) || null;
 const optDate = (fd: FormData, k: string) => (isDate(str(fd, k)) ? str(fd, k) : null);
@@ -202,7 +203,16 @@ export const undoPetLog = audited("undoPetLog", async (logId: number): Promise<R
   const l = getDb().select().from(petLogs).where(eq(petLogs.id, logId)).get();
   if (!l || !petOf(ctx, l.petId)) return fail("Eintrag nicht gefunden.");
   if (l.day !== nowIn(ctx.tz).date && !ctx.canEdit) return fail("Ältere Einträge kann nur ein Elternteil ändern.");
-  getDb().delete(petLogs).where(eq(petLogs.id, logId)).run();
+  // Hat der Eintrag eine Aufgabe miterledigt, wird auch sie wieder offen und die Punkte gehen zurück
+  const db = getDb();
+  const linked = db.select({ c: choreCompletions, title: chores.title, needsApproval: chores.needsApproval }).from(choreCompletions).innerJoin(chores, eq(choreCompletions.choreId, chores.id))
+    .where(and(eq(chores.familyId, ctx.family.id), eq(chores.petId, l.petId), eq(chores.petKind, l.kind), eq(choreCompletions.date, l.day))).all()
+    .find((r) => Math.abs(r.c.createdAt - l.at) < 2000);
+  if (linked?.needsApproval && linked.c.status === "approved" && !ctx.canEdit) return fail("Die Aufgabe dazu ist schon freigegeben. Zum Ändern bitte entsperren.");
+  db.transaction((tx) => {
+    if (linked) reopenChore(tx, linked.c, linked.title);
+    tx.delete(petLogs).where(eq(petLogs.id, logId)).run();
+  });
   refresh();
   return ok;
 });
