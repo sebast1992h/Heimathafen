@@ -89,7 +89,7 @@ export default async function TierPage({ params }: { params: Promise<{ id: strin
       {pet.active && (
         <section className="petblock">
           <h2 className="h3">Heute</h2>
-          <PetQuick petId={pet.id} items={quickItems(pet, today, ctx.tz, ctx.people)} asUserId={as} />
+          <PetQuick petId={pet.id} items={quickItems(pet, today, ctx.tz, ctx.people)} asUserId={as} people={ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }))} />
           {doses.length > 0 && <div className="doses" style={{ marginTop: ".6rem" }}>{doses.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={`${d.name}${d.dose ? ` · ${d.dose}` : ""}`} sub={d.given ? `Gegeben${d.byUserId ? ` · ${name(d.byUserId)}` : ""}` : `${d.time} Uhr`} given={d.given} asUserId={as} />)}</div>}
         </section>
       )}

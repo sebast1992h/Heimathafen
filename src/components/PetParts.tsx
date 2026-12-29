@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useSafeTransition } from "@/lib/use-safe-transition";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Field } from "./Forms";
+import { WhoDialog } from "./WhoDialog";
 import { ColorPicker, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
   addCost, addPetDoc, addPetTemplates, addWeight, archivePet, rainbowBridge, deleteAbsence, deleteCost, deleteHealth, deleteMed, deletePet, deletePetDoc, deleteWeight, foodLow, foodOpened,
@@ -14,14 +15,17 @@ import type { Person } from "@/lib/types";
 
 // ---- Schnelleintrag: gefüttert, Gassi … ----
 export type QuickItem = { kind: string; label: string; emoji: string; last: string | null; logId: number | null };
-export function PetQuick({ petId, items, asUserId }: { petId: number; items: QuickItem[]; asUserId?: number }) {
+export function PetQuick({ petId, items, asUserId, people }: { petId: number; items: QuickItem[]; asUserId?: number; people: Person[] }) {
   const [pending, start] = useSafeTransition();
   const [again, setAgain] = useState<{ kind: string; text: string } | null>(null);
   const [err, setErr] = useState("");
-  const run = (kind: string, force: boolean) => start(async () => {
-    const r = await logPet(petId, kind, asUserId, force);
+  const [ask, setAsk] = useState<{ kind: string; force: boolean; task: string; points: number } | null>(null);
+  const closeAsk = useCallback(() => setAsk(null), []);
+  const run = (kind: string, force: boolean, picked?: number) => start(async () => {
+    const r = await logPet(petId, kind, picked ?? asUserId, force, picked !== undefined);
     setErr(""); setAgain(null);
-    if ("again" in r) setAgain({ kind, text: r.again });
+    if ("ask" in r) setAsk({ kind, force, ...r.ask });
+    else if ("again" in r) setAgain({ kind, text: r.again });
     else if ("error" in r) setErr(r.error);
   });
   return (
@@ -43,6 +47,7 @@ export function PetQuick({ petId, items, asUserId }: { petId: number; items: Qui
           <button type="button" className="btn small" onClick={() => setAgain(null)}>Nein</button>
         </div>
       )}
+      {ask && <WhoDialog task={ask.task} points={ask.points} people={people} onClose={closeAsk} onPick={(id) => { setAsk(null); run(ask.kind, ask.force, id); }} />}
       {err && <p className="form-error">{err}</p>}
     </div>
   );

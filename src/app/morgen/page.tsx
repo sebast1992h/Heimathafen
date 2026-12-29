@@ -88,6 +88,8 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
     .map((t) => ({ id: s.card.id, text: `${s.card.emoji ?? "🗺️"} ${s.card.title}: noch ${s.card.days - t.streak} ${s.card.days - t.streak === 1 ? "Tag" : "Tage"}${s.paused ? " (pausiert)" : ""}` })));
   const familyEvents = events.filter((e) => e.personIds.length === 0 && !e.petId);
   const familyChores = morning.filter((c) => c.assigneeId == null);
+  const faces = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })); // nur, was der Browser braucht
+  const byName = (id: number) => { const c = comps.find((x) => x.choreId === id); return ctx.people.find((p) => p.id === (c?.pointsUserId ?? c?.doneBy))?.name; };
 
   const post = getNoteSettings();
   const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
@@ -101,7 +103,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           <div className="mdate">{dowLabel(today)}, {fmtDM(today)}</div>
         </div>
         <div className="mclock"><Clock tz={ctx.tz} initial={now.time} /></div>
-        {post.on && <Envelope notes={mail} people={ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }))} isDisplay={ctx.isDisplay} meId={ctx.user.id} canDelete={ctx.canEdit} />}
+        {post.on && <Envelope notes={mail} people={faces} isDisplay={ctx.isDisplay} meId={ctx.user.id} canDelete={ctx.canEdit} />}
         {weather && w && (
           <div className="mweather" title="Wetter heute">
             <span className="we">{w.emoji}</span>
@@ -151,7 +153,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           return (
             <section className="mcol mpet" key={`pet${pt.id}`} style={colorVars(pt.colorKey)} data-person={pt.name} data-pet-col={pt.name}>
               <div className="colhead"><Avatar p={{ name: pt.name, colorKey: pt.colorKey, emoji: pt.emoji, photoName: pt.photoName }} size="md" /><span>{pt.name}</span></div>
-              <PetQuick petId={pt.id} items={quickItems(pt, today, ctx.tz, ctx.people)} asUserId={ctx.filterId ?? undefined} />
+              <PetQuick petId={pt.id} items={quickItems(pt, today, ctx.tz, ctx.people)} asUserId={ctx.filterId ?? undefined} people={faces} />
               {ds.length > 0 && <div className="msect">💊 Medikamente</div>}
               {ds.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={`${d.name}${d.dose ? ` · ${d.dose}` : ""}`} sub={d.given ? "Gegeben" : `${d.time} Uhr`} given={d.given} asUserId={ctx.filterId ?? undefined} />)}
               {mine.length > 0 && <div className="msect">📅 Termine</div>}
@@ -166,7 +168,8 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
             {familyEvents.length > 0 && <div className="msect">📅 Termine</div>}
             {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.schoolHoliday ? "Schulferien" : e.holiday ? "Feiertag" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
             {familyChores.length > 0 && <div className="msect">☀️ Morgens</div>}
-            {familyChores.map((c) => <ChoreCard key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={today} sub={c.points ? `+${c.points}` : ""} state={stateOf(c.id) as "open" | "pending" | "done"} disabled={false} />)}
+            {familyChores.map((c) => <ChoreCard key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={today} sub={c.points ? `+${c.points}` : ""} state={stateOf(c.id) as "open" | "pending" | "done"} disabled={false}
+              ask={c.points > 0 ? { people: faces, points: c.points } : undefined} by={byName(c.id)} />)}
             {familyTrip}
           </section>
         )}

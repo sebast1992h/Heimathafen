@@ -822,6 +822,15 @@ a.btn { text-decoration: none; }
 .wholist button { display: flex; align-items: center; gap: .8rem; border: 2px solid var(--line); background: #fff; border-radius: 1.2rem; padding: .4rem .8rem; text-align: left; font-size: 1.1rem; }
 .wholist button.on { border-color: var(--ink); }
 .wholist small { margin-left: auto; color: var(--muted); font-weight: 700; }
+/* „Wer war’s?“: große Flächen, damit auch kleine Kinder am Wanddisplay treffen */
+.whotask { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; font-size: 1.2rem; }
+.whotask .coins { flex: none; }
+.whogrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .8rem; }
+.whogrid:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; } /* zu viert 2 × 2 statt 3 + 1 */
+.whogrid button { display: grid; justify-items: center; align-content: center; gap: .5rem; min-width: 0; min-height: 10rem; border: 3px solid var(--strong); background: var(--tint); border-radius: 1.4rem; padding: .8rem .5rem; font-size: 1.3rem; color: var(--ink); }
+.whogrid button b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.whogrid button:active { background: var(--strong); }
+.whogrid .avatar { --s: 5.2rem; }
 @media (max-width: 767px) {
   .top { flex-wrap: nowrap; gap: .35rem; padding-left: .7rem; padding-right: .7rem; }
   .top .title, .top .avatars { display: none; }
