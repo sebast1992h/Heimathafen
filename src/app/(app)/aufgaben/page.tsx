@@ -99,6 +99,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
     </section>
   );
 
+  const faces = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })); // nur, was der Browser braucht
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
 
@@ -139,7 +140,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
       {mp && (
         <MobileChores
           key={`${mp.id}-${date}`} person={{ id: mp.id, name: mp.name, colorKey: mp.colorKey, emoji: mp.emoji, photoName: mp.photoName }}
-          newChore={{ mode: ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied", today, people: ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })) }}
+          newChore={{ mode: ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied", today, people: faces }}
           balance={bal[mp.id] ?? 0} minutes={load[mp.id] ?? 0} items={mobileItems} date={date} disabled={date !== today && !ctx.canEdit}
           hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
           doses={mobileDoses} dosesLocked={date !== today} doseAs={ctx.filterId ?? undefined}
@@ -177,6 +178,8 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                             sub={subOf(c)}
                             state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
                             disabled={date !== today && !ctx.canEdit} href={packHref(c)}
+                            ask={col.id === null && c.points > 0 ? { people: faces, points: c.points } : undefined}
+                            by={col.id === null && comp ? nameOf(comp.pointsUserId ?? comp.doneBy) : undefined}
                           />
                         );
                       })}

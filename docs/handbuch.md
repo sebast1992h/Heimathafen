@@ -99,6 +99,8 @@ Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entspe
 erst dann werden Punkte gebucht. Einlösen von Schätzen funktioniert genauso (Anfrage, Bestätigung, Abzug).
 Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre eigenen Aufgaben keine Freigabe.
 
+**Allgemeine Aufgaben** gehören niemandem fest. Haben sie Punkte, erscheint beim Abhaken die Frage „Wer war’s?“, und die Punkte bekommt, wer dort angetippt wird. Das gilt für die Spaltenansicht der Aufgaben und die Morgenansicht, am Wanddisplay auch für die Pflege-Knöpfe bei den Tieren. Welche Person oben ausgewählt ist, spielt dabei keine Rolle. Danach steht der Name auf der Karte. In der Handy-Ansicht der Aufgaben wird nicht gefragt, dort zählt die angezeigte Person.
+
 Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. Wiederkehrende Aufgaben werden nicht mitgenommen. „Koffer packen“ aus einer Packliste bleibt nur bis zum Abreisetag stehen.
 
 **Mehrere auf einmal:** Beim Anlegen (und Duplizieren) kannst du mehrere Personen und Tageszeiten wählen, etwa zwei Kinder und „Morgens“ und „Abends“. Daraus entstehen einzelne Aufgaben, die du danach auch einzeln bearbeitest und löschst. Punkte gibt es je Aufgabe.

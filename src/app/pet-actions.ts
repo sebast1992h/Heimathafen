@@ -12,8 +12,8 @@ import { getContext } from "@/lib/auth";
 import { isColorKey } from "@/lib/colors";
 import { isDate, nowIn } from "@/lib/dates";
 import { removeImage, storeAvatar } from "@/lib/images";
-import { COST_CATEGORIES, KINDS, SPECIES, isKind, nextDue, parseEuro, parseKg, parseTimes, speciesOf } from "@/lib/pet-core";
-import { getPet, removePetDoc, writePetDoc } from "@/lib/pets";
+import { COST_CATEGORIES, KINDS, SPECIES, isKind, nextDue, parseEuro, parseKg, parseTimes, resolveAssignee, speciesOf } from "@/lib/pet-core";
+import { getAbsences, getPet, removePetDoc, writePetDoc } from "@/lib/pets";
 import { putOnShoppingList } from "@/lib/shopping";
 import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
@@ -153,12 +153,13 @@ export const addPetTemplates = audited("addPetTemplates", async (fd: FormData): 
 });
 
 // ============ Protokoll: gefüttert, Gassi, … ============
-export type LogResult = Result | { again: string };
+export type LogResult = Result | { again: string } | { ask: { task: string; points: number } };
 const hhmm = (ms: number, tz: string) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
 const SPAN = 4 * 3600_000; // so lange gilt "schon erledigt"
 
-/** Eintragen, dass etwas gemacht wurde. Ist es gerade erst eingetragen, wird nachgefragt (again), außer force. */
-export const logPet = audited("logPet", async (petId: number, kind: string, asUserId?: number, force?: boolean): Promise<LogResult> => {
+/** Eintragen, dass etwas gemacht wurde. Ist es gerade erst eingetragen, wird nachgefragt (again), außer force.
+ *  Erledigt es am Display eine allgemeine Aufgabe mit Punkten, wird gefragt, wer es war (ask), außer die Person ist schon ausgesucht (picked). */
+export const logPet = audited("logPet", async (petId: number, kind: string, asUserId?: number, force?: boolean, picked?: boolean): Promise<LogResult> => {
   const ctx = await needLogin();
   const pet = petOf(ctx, petId);
   if (!pet || !pet.active) return fail("Tier nicht gefunden.");
@@ -176,6 +177,8 @@ export const logPet = audited("logPet", async (petId: number, kind: string, asUs
   const hour = Number(nowIn(ctx.tz).time.slice(0, 2)), seg = hour < 11 ? "morning" : hour < 17 ? "day" : "evening";
   const open = openPetChores(ctx.family.id, petId, kind, today);
   const pick = open.find((c) => c.timeOfDay === seg) ?? open[0];
+  if (pick && ctx.isDisplay && !(picked && as) && pick.points > 0 && ctx.people.length > 1 && resolveAssignee(pick, today, getAbsences(ctx.family.id)) == null)
+    return { ask: { task: `${pick.emoji ?? ""} ${pick.title}`.trim(), points: pick.points } };
   if (pick) {
     const r = await toggleChore(pick.id, today, who ?? undefined); // wer es getippt hat, Punkte gehen an die Zuständigen
     if ("ok" in r) return ok;

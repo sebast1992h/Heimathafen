@@ -55,7 +55,7 @@ export default async function TierePage() {
                   </div>
                   <Link href={`/tiere/${p.id}`} className="btn small" style={{ marginLeft: "auto" }}>Details</Link>
                 </div>
-                <PetQuick petId={p.id} items={quickItems(p, today, ctx.tz, ctx.people)} asUserId={as} />
+                <PetQuick petId={p.id} items={quickItems(p, today, ctx.tz, ctx.people)} asUserId={as} people={ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }))} />
                 {my.length > 0 && (
                   <div className="petsec"><div className="sect">💊 Medikamente heute</div>
                     <div className="doses">{my.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={`${d.name}${d.dose ? ` · ${d.dose}` : ""}`} sub={d.given ? `Gegeben${d.byUserId ? ` · ${name(d.byUserId)}` : ""}` : `${d.time} Uhr`} given={d.given} asUserId={as} />)}</div>

@@ -4,6 +4,11 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+### Neu
+
+- **„Wer war’s?“:** Beim Abhaken einer allgemeinen Aufgabe mit Punkten fragt Heimathafen am Wanddisplay und überall, wo die Aufgaben aller zu sehen sind, wer sie erledigt hat. Bisher gingen die Punkte an die oben gewählte Person oder, ohne Auswahl, verloren.
+- Erledigte allgemeine Aufgaben zeigen, wer sie gemacht hat.
+
 ## 0.15.0 – 28.12.2026
 
 ### Neu
