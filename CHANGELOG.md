@@ -4,6 +4,16 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.17.0 – 29.12.2026
+
+### Neu
+
+- **Familien-Tafel:** neue Startansicht am Wanddisplay mit Terminen, Aufgaben je Person zum Abhaken und dem Essen von heute. Kehrt nach einer einstellbaren Zeit von selbst zurück und wechselt sich mit dem Fotorahmen ab.
+
+### Beim Update
+
+- Das Wanddisplay startet jetzt mit der Tafel. Abschalten unter Verwaltung → Anzeige.
+
 ## 0.16.0 – 29.12.2026
 
 ### Neu

@@ -7,7 +7,7 @@ import { colorVars } from "@/lib/colors";
 import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, MinutesInput, PersonChoice, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, returnToBacklog, saveBacklogItem, saveViewSettings, saveBoardSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption, saveChore, saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT, dowLabel, fmtDM } from "@/lib/dates";
 import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
@@ -15,6 +15,7 @@ import { STATES } from "@/lib/holidays";
 import type { ViewSettings } from "@/lib/view-settings";
 import type { MorningSettings } from "@/lib/morning-core";
 import type { FrameSettings } from "@/lib/frame-core";
+import type { BoardSettings } from "@/lib/board-core";
 import { useRouter } from "next/navigation";
 import { useExpeditions, usePets } from "./PetsContext";
 import { KINDS } from "@/lib/pet-core";
@@ -524,6 +525,20 @@ export function MorningSettingsForm({ settings }: { settings: MorningSettings })
 }
 
 /** Fotorahmen und Ruhemodus. */
+export function BoardSettingsForm({ settings }: { settings: BoardSettings }) {
+  return (
+    <ActionForm action={saveBoardSettings} submitLabel="Speichern">
+      <label className="check"><input type="checkbox" name="on" defaultChecked={settings.on} /> Familien-Tafel als Startansicht am Wanddisplay</label>
+      <Field label="Zurück zur Tafel nach (Minuten ohne Berührung, 0 = nie)"><input type="number" name="backMin" min={0} max={60} defaultValue={settings.backMin} /></Field>
+      <div className="row">
+        <Field label="Mit Fotorahmen: Fotos (Sekunden)"><input type="number" name="photoSec" min={10} max={600} defaultValue={settings.photoSec} /></Field>
+        <Field label="dann Tafel (Sekunden)"><input type="number" name="boardSec" min={10} max={600} defaultValue={settings.boardSec} /></Field>
+      </div>
+      <small className="hint">Ist der Fotorahmen eingeschaltet, wechseln sich nach dessen Ruhezeit Fotos und Tafel ab. Morgenansicht und Ruhemodus haben Vorrang.</small>
+    </ActionForm>
+  );
+}
+
 export function FrameSettingsForm({ settings }: { settings: FrameSettings }) {
   return (
     <ActionForm action={saveFrameSettings} submitLabel="Speichern">

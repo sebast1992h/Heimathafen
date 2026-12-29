@@ -21,6 +21,7 @@ const ICONS = {
   stundenplan: svg(<><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
   listen: svg(<><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>),
   tiere: svg(<><circle cx="6.5" cy="10" r="1.8" /><circle cx="10.5" cy="5.8" r="1.8" /><circle cx="15.5" cy="5.8" r="1.8" /><circle cx="19" cy="10" r="1.8" /><path d="M12.8 11c-2.7 0-5.6 3.2-5.6 5.6 0 1.7 1.3 2.5 2.7 2.5 1 0 1.9-.5 2.9-.5s1.9.5 2.9.5c1.4 0 2.7-.8 2.7-2.5 0-2.4-2.9-5.6-5.6-5.6z" /></>),
+  tafel: svg(<><rect x="3" y="3" width="8" height="10" rx="2" /><rect x="13" y="3" width="8" height="6" rx="2" /><rect x="13" y="11" width="8" height="10" rx="2" /><rect x="3" y="15" width="8" height="6" rx="2" /></>),
   verwaltung: svg(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>),
 };
 const ITEMS = [
@@ -33,11 +34,11 @@ const ITEMS = [
   { href: "/tiere", label: "Tiere", icon: ICONS.tiere },
 ];
 
-export function Nav({ showTimetable = true }: { showTimetable?: boolean }) {
+export function Nav({ showTimetable = true, showBoard = false }: { showTimetable?: boolean; showBoard?: boolean }) {
   const path = usePathname();
   return (
     <nav className="side" aria-label="Bereiche">
-      {ITEMS.filter((i) => showTimetable || i.href !== "/stundenplan").map((i) => (
+      {[...(showBoard ? [{ href: "/tafel", label: "Tafel", icon: ICONS.tafel }] : []), ...ITEMS.filter((i) => showTimetable || i.href !== "/stundenplan")].map((i) => (
         <Link key={i.href} href={i.href} className="nav" aria-current={path.startsWith(i.href) ? "page" : undefined}>
           {i.icon}
           <span>{i.label}</span>

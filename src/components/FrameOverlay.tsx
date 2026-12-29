@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { berlinNow } from "@/components/MorningParts";
+import { framePhase, type BoardSettings } from "@/lib/board-core";
 import { frameState, inSleep, type FrameSettings, type FrameState } from "@/lib/frame-core";
 import { inMorning, type MorningSettings } from "@/lib/morning-core";
 
@@ -8,12 +10,18 @@ const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 /** Fotorahmen und Ruhemodus fürs Wanddisplay: legt sich über die aktuelle Seite, die erste Berührung blendet nur aus. */
-export function FrameOverlay({ settings, morning, photos, tz, mail }: { settings: FrameSettings; morning: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; photos: string[]; tz: string; mail?: boolean }) {
+export function FrameOverlay({ settings, morning, photos, tz, mail, board }: { settings: FrameSettings; morning: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; photos: string[]; tz: string; mail?: boolean; board?: Pick<BoardSettings, "boardSec" | "photoSec"> | null }) {
+  // Mit Familien-Tafel wechseln sich Fotos und Tafel ab; während der Tafel-Phase liegt nichts darüber
+  const [showBoard, setShowBoard] = useState(false);
+  const router = useRouter();
+  const path = usePathname();
   const last = useRef(Date.now());
   const [state, setState] = useState<FrameState>("awake");
   const stateRef = useRef<FrameState>("awake");
   const swallowUntil = useRef(0);
-  useEffect(() => { stateRef.current = state; }, [state]);
+  const visible: FrameState = state === "frame" && showBoard ? "awake" : state;
+  useEffect(() => { stateRef.current = visible; }, [visible]);
+  useEffect(() => { if (board && state === "frame" && path !== "/tafel") router.replace("/tafel"); }, [board, state, path, router]);
   const [minute, setMinute] = useState(() => berlinNow(tz).min);
   const key = photos.join(",");
   const shuffled = useMemo(() => shuffle(photos), [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -30,11 +38,12 @@ export function FrameOverlay({ settings, morning, photos, tz, mail }: { settings
   const evaluate = useCallback(() => {
     const n = berlinNow(tz);
     setMinute(n.min);
+    if (board) setShowBoard(framePhase(Date.now() - last.current, settings.idleMin, board) === "board");
     setState(frameState({
       sleeping: inSleep(settings, n.min), morning: inMorning(morning, n.weekday, n.min), hasPhotos: photos.length > 0,
       frameOn: settings.frameOn, idleMs: Date.now() - last.current, idleMin: settings.idleMin, remote: remote.current !== null,
     }));
-  }, [settings, morning, photos.length, tz]);
+  }, [settings, morning, photos.length, tz, board?.boardSec, board?.photoSec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const endRemote = useCallback(() => {
     const since = remote.current;
@@ -78,19 +87,19 @@ export function FrameOverlay({ settings, morning, photos, tz, mail }: { settings
 
   // Diashow weiterschalten
   useEffect(() => {
-    if (state !== "frame" || order.length < 2) return;
+    if (visible !== "frame" || order.length < 2) return;
     const id = setInterval(() => setIdx((i) => { setPrev(i); return (i + 1) % order.length; }), settings.seconds * 1000);
     return () => clearInterval(id);
-  }, [state, order.length, settings.seconds]);
+  }, [visible, order.length, settings.seconds]);
   useEffect(() => { // nächstes Bild vorladen
-    if (state !== "frame" || order.length < 2) return;
+    if (visible !== "frame" || order.length < 2) return;
     const im = new Image(); const u = order[(idx + 1) % order.length]; im.onerror = () => skip(u); im.src = u;
-  }, [state, idx, order, skip]);
+  }, [visible, idx, order, skip]);
 
-  if (state === "awake") return null;
+  if (visible === "awake") return null;
   const wake = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); swallowUntil.current = Date.now() + 700; endRemote(); last.current = Date.now(); evaluate(); };
 
-  if (state === "sleep") {
+  if (visible === "sleep") {
     // Uhr wandert jede Minute an eine andere Stelle (schont das Display)
     const x = (minute * 37) % 61 + 10, y = (minute * 53) % 61 + 12;
     return (

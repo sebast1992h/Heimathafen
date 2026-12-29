@@ -37,6 +37,14 @@ Nur zum Testen, nie produktiv: `HOLIDAYS_API_BASE`.
 Geöffnete Seiten (Display, Handys) aktualisieren sich nach etwa einer Sekunde von selbst, sobald irgendwo etwas gespeichert wurde. Zur Sicherheit lädt jede Seite zusätzlich alle 60 Sekunden nach.
 Offene Formulare werden dabei nicht gestört. Der Proxy muss Server-Sent Events durchreichen, die mitgelieferte Caddy-Konfiguration tut das.
 
+## Familien-Tafel
+
+Die Startansicht des Wanddisplays (Anmeldung im Anzeigemodus), auf anderen Geräten gibt es sie nicht. Links die Termine von heute, morgen und den nächsten Tagen, daneben eine Karte für jeden, der heute Aufgaben hat (dazu „Allgemein“ und „Tiere“), unten Frühstück, Mittag und Abend von heute und das Essen von morgen. Aufgaben lassen sich direkt abhaken. Über „Tafel“ in der Navigation kommst du jederzeit zurück.
+
+- **Einstellen:** Verwaltung → Anzeige → Familien-Tafel. Eingeschaltet ist sie von Anfang an.
+- **Zurück zur Tafel:** nach 1 Minute ohne Berührung (0–60 Minuten einstellbar, 0 = nie). Ein offenes Formular oder die Verwaltung bleiben 10 Minuten stehen.
+- **Mit Fotorahmen:** Nach dessen Ruhezeit wechseln sich Fotos und Tafel ab (je 60 Sekunden, einstellbar). Morgenansicht und Ruhemodus haben weiterhin Vorrang.
+
 ## Morgenansicht
 
 Für das Wandtablet im Querformat: Eine Spalte pro Person (auch Eltern), dazu „Familie“ für Termine ohne Person, Feiertage und allgemeine Morgenaufgaben.

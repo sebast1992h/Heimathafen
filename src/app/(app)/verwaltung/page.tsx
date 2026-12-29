@@ -16,7 +16,7 @@ import { VersionSection } from "@/components/VersionSection";
 import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
 import { BringSection } from "@/components/BringSection";
 import { DevicePanel } from "@/components/DevicePanel";
-import { ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
+import { BoardSettingsForm, ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
 import { ModalButton } from "@/components/Modal";
@@ -24,6 +24,7 @@ import { requireCtx, type Ctx } from "@/lib/auth";
 import { backupDir, checkTarget, getBackupSettings, listBackups } from "@/lib/backup";
 import { dirResponds } from "@/lib/reach";
 import { nowIn } from "@/lib/dates";
+import { getBoardSettings } from "@/lib/board";
 import { framePhotoUrls, getFrameSettings, listFramePhotos } from "@/lib/frame";
 import { STATES } from "@/lib/holidays";
 import { getMorningSettings } from "@/lib/morning";
@@ -161,7 +162,7 @@ function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; peo
 
 async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
   const vs = getViewSettings(), ns = getNoteSettings();
-  const ms = getMorningSettings();
+  const ms = getMorningSettings(), bs = getBoardSettings();
   const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = await framePhotoUrls(ctx.family.id);
   const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : ""}`;
   const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
@@ -174,6 +175,15 @@ async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
           <span>{vs.weekMode === "rolling" ? `Wochenansicht rollierend (${vs.weekBack} zurück, heute, ${6 - vs.weekBack} voraus)` : "Wochenansicht Montag bis Sonntag"}</span>
           <small className="hint">{STATES[vs.state]}{vs.showHolidays ? ", Feiertage sichtbar" : ", Feiertage aus"}{vs.showSchoolHolidays ? `, Schulferien ${schoolStatus}` : ", Schulferien aus"}</small>
           {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Ansicht und Feiertage" className="btn small"><ViewSettingsForm settings={vs} /></ModalButton></span>}
+        </div>
+      </div>
+
+      <h2 className="h3">Familien-Tafel</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{bs.on ? "Startansicht am Wanddisplay" : "Aus"}</span>
+          <small className="hint">{bs.on ? (bs.backMin ? `Zurück nach ${bs.backMin} Min. ohne Berührung` : "Kein automatisches Zurück") : "Das Wanddisplay startet mit dem Kalender"}</small>
+          {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Familien-Tafel" className="btn small"><BoardSettingsForm settings={bs} /></ModalButton></span>}
         </div>
       </div>
 

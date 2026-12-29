@@ -84,7 +84,7 @@ export async function setup(fd: FormData): Promise<Result> {
   }).returning().get();
   db.insert(lists).values({ familyId: f.id, title: "Einkauf", emoji: "🛒" }).run();
   await createSession(u.id, false);
-  redirect("/kalender");
+  redirect("/");
 }
 
 export async function login(fd: FormData): Promise<Result> {
@@ -99,7 +99,7 @@ export async function login(fd: FormData): Promise<Result> {
   }
   clearAttempts(key);
   await createSession(user.id, fd.get("display") === "on");
-  redirect("/kalender");
+  redirect("/");
 }
 
 export async function logout(): Promise<Result> {
@@ -1138,6 +1138,18 @@ export const togglePack = audited("togglePack", async (personId: number, date: s
   return ok;
 });
 
+
+// ============ Familien-Tafel ============
+export const saveBoardSettings = audited("saveBoardSettings", async (fd: FormData): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  setSetting("board_on", fd.get("on") === "on" ? "1" : "0");
+  setSetting("board_back", String(clampInt(fd.get("backMin"), 0, 60, 1)));
+  setSetting("board_seconds", String(clampInt(fd.get("boardSec"), 10, 600, 60)));
+  setSetting("board_photo_seconds", String(clampInt(fd.get("photoSec"), 10, 600, 60)));
+  refresh();
+  return ok;
+});
 
 // ============ Fotorahmen und Ruhemodus ============
 export const saveFrameSettings = audited("saveFrameSettings", async (fd: FormData): Promise<Result> => {
