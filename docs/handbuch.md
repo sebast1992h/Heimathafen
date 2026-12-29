@@ -115,6 +115,7 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 
 ## Aufgaben anlegen, abwechseln, ordnen
 
+- **Tieraufgaben ohne Person** stehen beim Haustier (eigene Spalte in der Aufgabenansicht, Karte „Tiere“ auf der Tafel), zusammen mit den Medikamenten. Mit fester oder abwechselnder Person stehen sie bei der Person.
 - **Anlegen** geht in drei Schritten: Was (Titel, Symbol, Kategorie), Wer, Wann. Tageszeit, Punkte, Freigabe, Erinnerung, Dauer und Haustier stehen im letzten Schritt unter „Nach Bedarf“.
 - **Bearbeiten** geht auf einer Seite. Seltenes steht unter „Weitere Optionen“.
 - **Abwechseln:** Mindestens zwei Personen in der gewünschten Reihenfolge antippen und „Abwechselnd“ wählen. Die nächste Person ist erst dran, wenn die Aufgabe abgehakt wurde. Lehnen die Eltern die Erledigung ab, ist wieder dieselbe Person dran. Einmalige Aufgaben wechseln nicht ab.

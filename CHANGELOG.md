@@ -4,6 +4,12 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.20.0 – 29.12.2026
+
+### Geändert
+
+- Tieraufgaben ohne zuständige Person stehen jetzt beim Haustier statt unter „Allgemein“: in der Aufgabenansicht in der Spalte des Tiers (am Handy unter seinem Namen), auf der Familien-Tafel in der Karte „Tiere“. Aufgaben mit Person bleiben bei der Person.
+
 ## 0.19.0 – 29.12.2026
 
 ### Neu

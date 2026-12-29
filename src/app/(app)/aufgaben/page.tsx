@@ -17,7 +17,7 @@ import { isRhythm, nextDates, repeatLabel } from "@/lib/rules";
 import { dueOn } from "@/lib/due";
 import { withHistory } from "@/lib/turns";
 import { dayLoad, fmtMinutes } from "@/lib/backlog";
-import { applyAssignees, resolveAssignee, slotOfTime } from "@/lib/pet-core";
+import { applyAssignees, forPet, resolveAssignee, slotOfTime } from "@/lib/pet-core";
 import { dosesOn, getAbsences, listPets } from "@/lib/pets";
 import { DoseButton } from "@/components/PetParts";
 
@@ -60,26 +60,29 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const subOf = (c: (typeof list)[number]) =>
     `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate, stateOf(c.id) === "open" ? c.overdueSince ?? c.carriedSince : null, c)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
   const rawOf = (id: number) => all.find((c) => c.id === id); // in „list“ steht bei Tieren schon die Vertretung, bearbeitet wird das Original
+  // Tieraufgaben ohne Person stehen beim Tier statt unter „Allgemein“
+  const activePets = pets.filter((p) => p.active);
+  const petLabel = (id: number | null) => { const p = activePets.find((x) => x.id === id); return p ? `${p.emoji ?? "🐾"} ${p.name}` : ""; };
   const mobileItems = mp
     ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
         .map((c) => ({
-          id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id,
+          id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id, pet: forPet(c, activePets) ? petLabel(c.petId) : undefined,
           sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id), href: packHref(c), chore: ctx.canEdit ? rawOf(c.id) : undefined,
         }))
     : [];
 
   // Medikamentengaben der Tiere: keine Aufgaben, aber derselbe Abhak-Knopf wie bei den Tieren
   const doses = dosesOn(pets.filter((p) => p.active).map((p) => p.id), date);
-  const dosePets = pets.filter((p) => doses.some((d) => d.petId === p.id));
+  const petColumns = activePets.filter((p) => doses.some((d) => d.petId === p.id) || list.some((c) => c.petId === p.id && forPet(c, activePets)));
   const doseSub = (d: (typeof doses)[number]) => (d.given ? `Gegeben${d.byUserId ? ` · ${nameOf(d.byUserId) ?? ""}` : ""}` : `${d.time} Uhr`);
   const doseName = (d: (typeof doses)[number]) => `${d.name}${d.dose ? ` · ${d.dose}` : ""}`;
   const mobileDoses = doses.map((d) => ({
-    medId: d.medId, time: d.time, timeOfDay: slotOfTime(d.time), given: d.given, sub: doseSub(d),
-    label: `${pets.find((p) => p.id === d.petId)?.name}: ${doseName(d)}`,
+    medId: d.medId, time: d.time, timeOfDay: slotOfTime(d.time), given: d.given, sub: doseSub(d), pet: petLabel(d.petId),
+    label: doseName(d),
   }));
 
-  const load = dayLoad(list, date);
+  const load = dayLoad(list.filter((c) => !forPet(c, activePets)), date);
 
   // Demnächst: Termine größerer Abstände in den nächsten 14 Tagen (sonst sieht man sie erst am Tag selbst)
   const absences = getAbsences(ctx.family.id);
@@ -104,6 +107,22 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const faces = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })); // nur, was der Browser braucht
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
+
+  // Eine Karte in den Spalten; „shared“: ohne feste Person, beim Abhaken wird gefragt, wer es war
+  const card = (c: (typeof list)[number], shared: boolean) => {
+    const comp = comps.find((x) => x.choreId === c.id);
+    return (
+      <ChoreCard
+        key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={date}
+        sub={subOf(c)}
+        state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
+        disabled={date !== today && !ctx.canEdit} href={packHref(c)}
+        edit={ctx.canEdit ? { chore: rawOf(c.id)!, people: faces, today } : undefined}
+        ask={shared && c.points > 0 ? { people: faces, points: c.points } : undefined}
+        by={shared && comp ? nameOf(comp.pointsUserId ?? comp.doneBy) : undefined}
+      />
+    );
+  };
 
   return (
     <>
@@ -155,7 +174,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
       ) : (
         <div className="cols desk">
           {columns.map((col) => {
-            const mine = list.filter((c) => (c.assigneeId ?? null) === col.id);
+            const mine = list.filter((c) => (c.assigneeId ?? null) === col.id && !forPet(c, activePets));
             const done = mine.filter((c) => comps.some((x) => x.choreId === c.id)).length;
             return (
               <section className="col" key={col.id ?? "all"} style={colorVars(col.colorKey)}>
@@ -172,20 +191,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                   return (
                     <div key={s.key} style={{ display: "grid", gap: ".5rem" }}>
                       <div className="sect">{s.label}</div>
-                      {items.map((c) => {
-                        const comp = comps.find((x) => x.choreId === c.id);
-                        return (
-                          <ChoreCard
-                            key={c.id} choreId={c.id} emoji={c.emoji} title={c.title} date={date}
-                            sub={subOf(c)}
-                            state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
-                            disabled={date !== today && !ctx.canEdit} href={packHref(c)}
-                            edit={ctx.canEdit ? { chore: rawOf(c.id)!, people: faces, today } : undefined}
-                            ask={col.id === null && c.points > 0 ? { people: faces, points: c.points } : undefined}
-                            by={col.id === null && comp ? nameOf(comp.pointsUserId ?? comp.doneBy) : undefined}
-                          />
-                        );
-                      })}
+                      {items.map((c) => card(c, col.id === null))}
                     </div>
                   );
                 })}
@@ -193,22 +199,27 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
               </section>
             );
           })}
-          {dosePets.map((pet) => {
-            const mine = doses.filter((d) => d.petId === pet.id);
+          {petColumns.map((pet) => {
+            const mine = list.filter((c) => c.petId === pet.id && forPet(c, activePets));
+            const given = doses.filter((d) => d.petId === pet.id);
+            const done = mine.filter((c) => comps.some((x) => x.choreId === c.id)).length + given.filter((d) => d.given).length;
+            const minutes = Object.values(dayLoad(mine, date))[0] ?? 0;
             return (
               <section className="col" key={`pet${pet.id}`} style={colorVars(pet.colorKey)} data-pet-col={pet.name}>
                 <div className="colhead">
                   <Avatar p={{ name: pet.name, colorKey: pet.colorKey, emoji: pet.emoji, photoName: pet.photoName }} size="md" />
                   <span>{pet.name}</span>
-                  <small>{mine.filter((d) => d.given).length}/{mine.length}</small>
+                  <small>{done}/{mine.length + given.length}</small>
+                  {minutes > 0 && <small className="tchip" title="Geschätzte Zeit an diesem Tag">⏱ {fmtMinutes(minutes)}</small>}
                 </div>
                 {SECTIONS.map((s) => {
-                  const items = mine.filter((d) => slotOfTime(d.time) === s.key);
-                  if (!items.length) return null;
+                  const items = mine.filter((c) => c.timeOfDay === s.key), meds = given.filter((d) => slotOfTime(d.time) === s.key);
+                  if (!items.length && !meds.length) return null;
                   return (
                     <div key={s.key} style={{ display: "grid", gap: ".5rem" }}>
                       <div className="sect">{s.label}</div>
-                      {items.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={doseName(d)} sub={doseSub(d)} given={d.given} disabled={date !== today} asUserId={ctx.filterId ?? undefined} />)}
+                      {items.map((c) => card(c, true))}
+                      {meds.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={doseName(d)} sub={doseSub(d)} given={d.given} disabled={date !== today} asUserId={ctx.filterId ?? undefined} />)}
                     </div>
                   );
                 })}

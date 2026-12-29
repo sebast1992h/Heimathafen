@@ -15,7 +15,7 @@ import { colorVars } from "@/lib/colors";
 import { MAIN_COURSE, sortDishes } from "@/lib/courses";
 import { addDays, dowLabel, fmtDM, nowIn } from "@/lib/dates";
 import { dueOn } from "@/lib/due";
-import { applyAssignees } from "@/lib/pet-core";
+import { applyAssignees, forPet } from "@/lib/pet-core";
 import { dosesOn, getAbsences, listPets } from "@/lib/pets";
 import { occursOn } from "@/lib/rules";
 import { dishSymbol } from "@/lib/symbols";
@@ -64,8 +64,8 @@ export default async function TafelPage() {
 
   const cards = [
     ...ctx.people.map((p) => ({ key: `u${p.id}`, person: p as (typeof faces)[number] | null, name: p.name, colorKey: p.colorKey, tasks: list.filter((c) => c.assigneeId === p.id), doses: [] as typeof doses })),
-    { key: "all", person: null, name: "Allgemein", colorKey: "grey", tasks: list.filter((c) => c.assigneeId == null), doses: [] as typeof doses },
-    { key: "pets", person: null, name: "Tiere", colorKey: "mint", tasks: [] as typeof list, doses },
+    { key: "all", person: null, name: "Allgemein", colorKey: "grey", tasks: list.filter((c) => c.assigneeId == null && !forPet(c, pets)), doses: [] as typeof doses },
+    { key: "pets", person: null, name: "Tiere", colorKey: "mint", tasks: list.filter((c) => forPet(c, pets)), doses },
   ].filter((c) => c.tasks.length + c.doses.length > 0);
   const cols = cards.length <= 3 ? Math.max(cards.length, 1) : cards.length === 4 ? 2 : cards.length <= 6 ? 3 : 4;
 
@@ -110,7 +110,7 @@ export default async function TafelPage() {
         {cards.map((card) => {
           const total = card.tasks.length + card.doses.length;
           const done = card.tasks.filter((c) => comp(c.id)).length + card.doses.filter((d) => d.given).length;
-          const open = card.tasks.filter((c) => !comp(c.id)), finished = card.tasks.filter((c) => comp(c.id));
+          const open = card.tasks.filter((c) => !comp(c.id)), shared = !card.person, finished = card.tasks.filter((c) => comp(c.id));
           return (
             <div className="bcard" key={card.key} data-card={card.name} style={colorVars(card.colorKey)}>
               <div className="bhead">
@@ -127,8 +127,8 @@ export default async function TafelPage() {
                       sub={[pet && !c.title.includes(pet) ? pet : "", c.overdueSince || c.carriedSince ? "überfällig" : "", c.points ? `+${c.points}` : ""].filter(Boolean).join(" · ")}
                       state={!done ? "open" : done.status === "pending" ? "pending" : "done"}
                       href={c.tripId ? `/listen/packen/${c.tripId}${c.assigneeId ? `?p=u${c.assigneeId}` : ""}` : undefined}
-                      ask={card.key === "all" && c.points > 0 ? { people: faces, points: c.points } : undefined}
-                      by={card.key === "all" && done ? nameOf(done.pointsUserId ?? done.doneBy) : undefined}
+                      ask={shared && c.points > 0 ? { people: faces, points: c.points } : undefined}
+                      by={shared && done ? nameOf(done.pointsUserId ?? done.doneBy) : undefined}
                     />
                   );
                 })}
