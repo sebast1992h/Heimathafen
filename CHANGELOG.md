@@ -4,6 +4,8 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.16.0 – 29.12.2026
+
 ### Neu
 
 - **„Wer war’s?“:** Beim Abhaken einer allgemeinen Aufgabe mit Punkten fragt Heimathafen am Wanddisplay und überall, wo die Aufgaben aller zu sehen sind, wer sie erledigt hat. Bisher gingen die Punkte an die oben gewählte Person oder, ohne Auswahl, verloren.
@@ -20,6 +22,10 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 - Tiere: „Zurücknehmen“ öffnet auch die miterledigte Aufgabe wieder und bucht die Punkte zurück.
 - Familienpost: Vor und nach dem Senden steht, dass Zettel zwischen Erwachsenen nur auf dem Handy erscheinen.
 - Verwaltung: Die Aufgabenliste zeigt die Tageszeit.
+
+### Beim Update
+
+- Die Datenbank bekommt automatisch eine neue Spalte für Serientermine. Zurück auf eine ältere Version geht es nur mit einer Sicherung von vorher.
 
 ## 0.15.0 – 28.12.2026
 
