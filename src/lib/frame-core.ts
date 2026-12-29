@@ -3,7 +3,7 @@ import { isTime } from "./dates";
 export type FrameSettings = {
   frameOn: boolean; idleMin: number; seconds: number;
   sleepOn: boolean; sleepStart: string; sleepEnd: string; sleepMode: "clock" | "black";
-  source: "upload" | "folder"; folder: string; // folder: Unterordner im eingebundenen Bilderordner ("" = ganzer Ordner)
+  source: "upload" | "folder" | "immich"; folder: string; // folder: Unterordner im eingebundenen Bilderordner ("" = ganzer Ordner)
 };
 
 /** Unterordner im Bilderordner: nur relativ, ohne "..", ohne Sonderzeichen für andere Betriebssysteme. Gibt null zurück, wenn unzulässig. */

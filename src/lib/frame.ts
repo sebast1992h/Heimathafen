@@ -9,9 +9,10 @@ import { isTime } from "./dates";
 import { getSetting } from "./settings";
 import { within } from "./reach";
 import { explain } from "./errors";
+import { immichPhotos, immichState } from "./immich";
 
 export function getFrameSettings(): FrameSettings {
-  const st = getSetting("sleep_start"), en = getSetting("sleep_end");
+  const st = getSetting("sleep_start"), en = getSetting("sleep_end"), src = getSetting("frame_source");
   return {
     frameOn: getSetting("frame_on") === "1",
     idleMin: clampInt(getSetting("frame_idle"), 1, 120, 5),
@@ -20,7 +21,7 @@ export function getFrameSettings(): FrameSettings {
     sleepStart: st && isTime(st) ? st : "22:00",
     sleepEnd: en && isTime(en) ? en : "06:30",
     sleepMode: getSetting("sleep_mode") === "black" ? "black" : "clock",
-    source: getSetting("frame_source") === "folder" ? "folder" : "upload",
+    source: src === "folder" || src === "immich" ? src : "upload",
     folder: safeSubfolder(getSetting("frame_folder") ?? "") ?? "",
   };
 }
@@ -87,5 +88,6 @@ export async function framePhotoUrls(familyId: number): Promise<{ urls: string[]
     const sc = await folderScan(s.folder);
     return { urls: [...sc.files.keys()].map((id) => `/api/frame/${id}`), error: sc.error };
   }
+  if (s.source === "immich") return { urls: immichPhotos().map((k) => `/api/frame/immich/${k}`), error: immichState().error };
   return { urls: listFramePhotos(familyId).map((p) => `/api/img/${p.image}`), error: null };
 }

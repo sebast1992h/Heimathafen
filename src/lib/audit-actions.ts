@@ -71,6 +71,8 @@ export const ACTIONS = {
   linkBringList: a("verbindungen", "Liste mit Bring! verknüpft", { blocked: "Bring!-Verknüpfungen bitte unter Verbindungen ändern." }),
   unlinkBringList: a("verbindungen", "Bring!-Verknüpfung gelöst", { always: SECRET, blocked: "Bring!-Verknüpfungen bitte unter Verbindungen ändern." }),
   saveMealieSettings: a("verbindungen", "Mealie verbunden", { always: SECRET, blocked: SECRET }), disconnectMealie: a("verbindungen", "Mealie getrennt", { always: SECRET, blocked: SECRET }),
+  saveImmichSettings: a("verbindungen", "Immich verbunden", { always: SECRET, blocked: SECRET }), disconnectImmich: a("verbindungen", "Immich getrennt", { always: SECRET, blocked: SECRET }),
+  saveImmichPhotos: a("einstellungen", "Fotos aus Immich ausgewählt", { blocked: "Die Auswahl bitte unter Anzeige neu treffen." }),
   applyCapture: a("einstellungen", "Aus Foto oder Text übernommen"),
   applyGoogleCapture: a("kalender", "Termine aus Foto oder Text nach Google", { always: "Google-Termine lassen sich hier nicht zurücknehmen.", blocked: "Google-Termine lassen sich hier nicht zurücknehmen." }),
   saveAiSettings: a("verbindungen", "KI-Zugang gespeichert", { always: SECRET, blocked: SECRET }),
@@ -88,5 +90,5 @@ export const metaOf = (name: string): ActionMeta => (ACTIONS as Record<string, A
 export const NOT_AUDITED = [
   "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
-  "shoppingSuggestions", "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote",
+  "shoppingSuggestions", "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote", "immichChoices", "previewImmichPhotos", "syncImmichNow",
 ];

@@ -207,7 +207,7 @@ input:not([type=checkbox]):not([type=radio]), select { border: 2px solid var(--l
 a.btn { text-decoration: none; }
 .howto { background: var(--side); border-radius: 1.2rem; padding: .8rem 1rem; }
 .howto summary { font-weight: 800; cursor: pointer; }
-.howto ol { margin: .6rem 0 0; padding-left: 1.3rem; display: grid; gap: .5rem; line-height: 1.4; }
+.howto ol { margin: .6rem 0 0; padding-left: 1.3rem; list-style: decimal; display: grid; gap: .5rem; line-height: 1.4; }
 .howto code, .lead code { background: #fff; border-radius: .4rem; padding: .1rem .4rem; user-select: all; word-break: break-all; }
 .srcrow { border: 2px solid var(--line); border-radius: 1rem; padding: .6rem .9rem; margin-bottom: .6rem; display: grid; gap: .5rem; }
 .srcrow .check { margin: 0; }
@@ -1116,3 +1116,30 @@ a.btn { text-decoration: none; }
   .bmeal .sym { width: 2.4rem; height: 2.4rem; font-size: 2rem; }
   .bmeal b { font-size: 1.05rem; }
 }
+
+/* ---------- Fotos aus Immich auswählen ---------- */
+.immich h3 { margin: 1.2rem 0 .5rem; font-size: 1.1rem; font-weight: 800; }
+.im-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .7rem; max-height: 21rem; overflow: auto; padding: .25rem; }
+.im-tiles.person { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); max-height: 16rem; text-align: center; }
+.im-tile { position: relative; display: grid; gap: .15rem; align-content: start; cursor: pointer; line-height: 1.25; }
+.im-tile input { position: absolute; opacity: 0; pointer-events: none; }
+.im-tile b { overflow-wrap: anywhere; font-size: .95rem; }
+.im-tile small { color: var(--muted); }
+.im-pic { position: relative; display: block; aspect-ratio: 1; border-radius: 1rem; background: var(--tint); }
+.im-pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.im-pic img[hidden] { display: none; }
+.person .im-pic { border-radius: 50%; }
+.im-tile:has(input:checked) .im-pic { outline: .25rem solid var(--blue); outline-offset: -.02rem; }
+.im-tile:has(input:checked) .im-pic::after { content: "✓"; position: absolute; top: .3rem; right: .3rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; display: grid; place-items: center; }
+.im-tile:has(input:focus-visible) .im-pic { outline: 3px solid var(--blue); outline-offset: 3px; }
+.im-search { width: 100%; margin-bottom: .6rem; }
+.immich .howto { margin: 1rem 0; }
+.im-not { margin-top: .7rem; }
+.im-not .chips { max-height: 11rem; overflow: auto; margin-top: .3rem; padding: .2rem; }
+.im-row > * { flex: 1; min-width: 0; }
+.im-prev { background: var(--side); border-radius: 1.2rem; padding: .8rem 1rem; }
+.im-prev p { margin: 0; }
+.im-prev[aria-busy=true] { opacity: .55; }
+.im-thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: .35rem; margin-top: .6rem; }
+.im-thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .5rem; display: block; }
+@media (max-width: 699px) { .im-tiles, .im-tiles.person { grid-template-columns: repeat(3, 1fr); } }

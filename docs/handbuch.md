@@ -69,7 +69,7 @@ Nur für das Wanddisplay (Anmeldung im Anzeigemodus). Einrichten unter **Verwalt
 
 ### Woher die Fotos kommen
 
-Zwei Quellen, umschaltbar unter „Ändern“:
+Drei Quellen, umschaltbar unter „Ändern“:
 
 1. **Hochgeladene Fotos** („Fotos“-Knopf): mehrere auf einmal, JPG, PNG oder WebP, bis 8 MB je Foto, höchstens 300.
 2. **Bilderordner** (z. B. ein Netzwerkordner auf dem NAS). Der Ordner muss auf dem **Rechner, auf dem Docker läuft**, eingebunden sein. Heimathafen bekommt ihn nur lesend und kann nichts daran ändern.
@@ -83,7 +83,19 @@ Zwei Quellen, umschaltbar unter „Ändern“:
 
    Es werden JPG, PNG und WebP gefunden, in Unterordnern bis 5 Ebenen tief, höchstens 1000 Bilder. Versteckte Dateien und Verknüpfungen werden ignoriert. Neue Bilder erscheinen nach spätestens einer Minute. Beschädigte Dateien werden in der Diashow übersprungen.
 
-In beiden Fällen werden die Bilder auf 1920×1200 verkleinert und alle Metadaten (auch Ortsangaben) entfernt. Verkleinerte Ordnerbilder liegen im Datenordner (`frame-cache`), damit der Raspberry Pi sie nicht jedes Mal neu berechnen muss. Alle Bilder sind nur nach der Anmeldung abrufbar. Ohne eingebundenen Ordner zeigt die Verwaltung einen Hinweis.
+3. **Immich** (ab Version 3.2): Alben, Favoriten oder Personen aus deinem eigenen Immich.
+
+   1. In Immich im Browser einen API-Schlüssel erzeugen (Profilbild → Kontoeinstellungen → API-Schlüssel) und nur `album.read`, `asset.read`, `asset.view` und `person.read` anhaken. Damit kann Heimathafen nichts ändern oder löschen.
+   2. In Heimathafen unter **Verwaltung → Verbindungen → Immich** Adresse (z. B. `192.168.1.20:2283`) und Schlüssel eintragen.
+   3. Unter **Verwaltung → Anzeige → Fotorahmen** auf „Fotos aus Immich“ tippen und auswählen. Speichern macht Immich zur Quelle.
+
+   - **Einzelne Fotos aussuchen:** in Immich ein Album anlegen (z. B. „Wanddisplay“), hier auswählen und am Handy füllen. In ein geteiltes Album können mehrere Personen Fotos legen.
+   - Alben, Favoriten und Personen ergänzen sich. „Nie zeigen“ und der Zeitraum gelten immer. Ohne Auswahl wird nichts gezeigt, nie die ganze Mediathek. Videos werden ausgelassen, Archiviertes erscheint nur, wenn es in einem gewählten Album liegt.
+   - Passen mehr Fotos als „Fotos pro Tag“ (20–500, Standard 200), wird jeden Tag neu ausgelost. Berücksichtigt werden die neuesten 20.000.
+   - Abgeglichen wird stündlich und über „Jetzt abgleichen“. Was in Immich aus der Auswahl verschwindet, verschwindet dabei auch hier.
+   - Die Fotos liegen verkleinert im Datenordner (`frame-cache/immich`, nicht in der Datensicherung). Ist Immich aus, läuft der Fotorahmen damit weiter.
+
+In allen Fällen werden die Bilder auf 1920×1200 verkleinert und alle Metadaten (auch Ortsangaben) entfernt. Verkleinerte Ordnerbilder liegen im Datenordner (`frame-cache`), damit der Raspberry Pi sie nicht jedes Mal neu berechnen muss. Alle Bilder sind nur nach der Anmeldung abrufbar. Ohne eingebundenen Ordner zeigt die Verwaltung einen Hinweis.
 
 ## Haustiere
 

@@ -1,4 +1,6 @@
 import { pruneHistory } from "./audit";
+import { getFrameSettings } from "./frame";
+import { syncImmich } from "./immich";
 import { syncAllBring } from "./bring-sync";
 import { syncAll } from "./google";
 import { backupTick } from "./backup";
@@ -35,6 +37,9 @@ export function startScheduler() {
     bring();
     setInterval(bring, 60_000);
   }, 25_000);
+  // Fotos aus Immich stündlich abgleichen, wenn der Fotorahmen sie zeigt
+  const immich = () => { if (getFrameSettings().source === "immich") syncImmich().catch((e) => console.error("Immich-Abgleich fehlgeschlagen:", e)); };
+  setTimeout(() => { immich(); setInterval(immich, 3_600_000); }, 35_000);
   // Erinnerungen: alle 30 Sekunden prüfen, was fällig ist
   const tick = Number(process.env.REMINDER_TICK_MS) || 30_000;
   const remind = () => runReminders().then(dispatchPending).catch((e) => console.error("Erinnerungen fehlgeschlagen:", e));

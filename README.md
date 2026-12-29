@@ -46,7 +46,7 @@ Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede 
 - **Familienpost**: kurze Zettel füreinander, am Board nur als Umschlag
 - **Erinnerungen** aufs Handy (dafür ist HTTPS nötig)
 - **Aus Foto oder Text erfassen:** Elternbrief fotografieren, Vorschläge prüfen, übernehmen (freiwillig, mit eigenem KI-Zugang)
-- **Anbindungen:** Google-Kalender, Bring!, Mealie, Home Assistant
+- **Anbindungen:** Google-Kalender, Bring!, Mealie, Immich, Home Assistant
 - **Automatische Datensicherung**, auch auf ein Netzlaufwerk
 
 *Alle Bilder zeigen eine erfundene Beispielfamilie.*

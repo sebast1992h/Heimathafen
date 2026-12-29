@@ -4,6 +4,16 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.18.0 – 29.12.2026
+
+### Neu
+
+- **Fotos aus Immich im Fotorahmen:** Alben, Favoriten oder Personen auswählen, einzelne Alben und Personen ausschließen, auf Wunsch nur ein Zeitraum. Einrichten unter Verwaltung → Verbindungen, auswählen unter Verwaltung → Anzeige. Braucht Immich 3.2 oder neuer.
+
+### Behoben
+
+- Fotorahmen: Beim Unterordner steht jetzt, dass nur der Teil innerhalb des Bilderordners gemeint ist.
+
 ## 0.17.0 – 29.12.2026
 
 ### Neu
