@@ -21,6 +21,8 @@ import { choreProgress } from "@/lib/queries";
 import { nowIn } from "@/lib/dates";
 import { getUpcomingBirthdays } from "@/lib/birthdays";
 import { MorningWatcher } from "@/components/MorningParts";
+import { BoardReturn } from "@/components/BoardReturn";
+import { getBoardSettings } from "@/lib/board";
 import { FrameOverlay } from "@/components/FrameOverlay";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { getMorningSettings } from "@/lib/morning";
@@ -44,13 +46,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const unread = Number(getDb().select({ n: sql<number>`count(*)` }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))).get()?.n ?? 0);
   const post = getNoteSettings();
   const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
+  const board = ctx.isDisplay ? getBoardSettings() : null, tafel = board?.on ? board : null; // Familien-Tafel nur am Wanddisplay
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   return (
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
     <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
     <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
     <div className="app">
-      <Nav showTimetable={ctx.people.some((p) => p.inSchool)} />
+      <Nav showTimetable={ctx.people.some((p) => p.inSchool)} showBoard={!!tafel} />
       <header className="top">
         <div className="title">
           <Clock tz={ctx.tz} initial={now.time} />
@@ -75,7 +78,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <FailToast />
       <AutoRefresh />
       {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
-      {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={morning} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
+      {tafel && <BoardReturn backMin={tafel.backMin} except={departing[0] && `/listen/packen/${departing[0].id}`} />}
+      {ctx.isDisplay && <FrameOverlay board={tafel} settings={getFrameSettings()} morning={morning} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
     </PetsProvider>
     </ExpeditionsProvider>

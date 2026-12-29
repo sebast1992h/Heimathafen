@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
   if (!hasFamily()) redirect("/setup");
-  if (await getContext()) redirect("/kalender");
+  if (await getContext()) redirect("/");
   return (
     <main className="auth">
       <div className="authcard">

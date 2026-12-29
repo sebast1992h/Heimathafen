@@ -26,7 +26,7 @@ export function MorningWatcher({ settings, tz, mode, except }: { settings: Pick<
       try { dismissed = localStorage.getItem(OFF_KEY) === n.date; } catch { /* Speicher gesperrt */ }
       if (mode === "enter") {
         if (active && !dismissed && path !== except && path !== "/morgen" && !path.startsWith("/verwaltung") && path !== "/konto" && !document.querySelector("[data-modal]")) router.replace("/morgen");
-      } else if (!active || dismissed) router.replace("/kalender");
+      } else if (!active || dismissed) router.replace("/");
     };
     check();
     const id = setInterval(check, 15_000);
@@ -41,7 +41,7 @@ export function MorningEnd({ tz, preview }: { tz: string; preview: boolean }) {
   return (
     <button type="button" className="btn" onClick={() => {
       if (!preview) { try { localStorage.setItem(OFF_KEY, berlinNow(tz).date); } catch { /* ignorieren */ } }
-      router.replace("/kalender");
+      router.replace("/");
     }}>Morgenansicht beenden</button>
   );
 }
