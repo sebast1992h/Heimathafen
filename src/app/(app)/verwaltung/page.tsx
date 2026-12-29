@@ -19,6 +19,9 @@ import { DevicePanel } from "@/components/DevicePanel";
 import { BoardSettingsForm, ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
+import { ImmichPhotosForm } from "@/components/ImmichPhotos";
+import { ImmichSection } from "@/components/ImmichSection";
+import { immichConfig, immichState } from "@/lib/immich";
 import { ModalButton } from "@/components/Modal";
 import { requireCtx, type Ctx } from "@/lib/auth";
 import { backupDir, checkTarget, getBackupSettings, listBackups } from "@/lib/backup";
@@ -101,6 +104,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
             <GoogleSection ctx={ctx} flash={{ ok: q.google === "ok", error: q.google_error }} />
             <BringSection ctx={ctx} />
             <MealieSection ctx={ctx} />
+            <ImmichSection ctx={ctx} />
             <ApiSection tz={ctx.tz} />
           </>
         )}
@@ -164,7 +168,8 @@ async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
   const vs = getViewSettings(), ns = getNoteSettings();
   const ms = getMorningSettings(), bs = getBoardSettings();
   const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = await framePhotoUrls(ctx.family.id);
-  const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : ""}`;
+  const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : fs.source === "immich" ? " aus Immich" : ""}`;
+  const imm = !!immichConfig(), ist = immichState();
   const shAt = schoolFetchedAt(vs.state), shErr = getSetting(`sh_error_${vs.state}`);
   const schoolStatus = shErr ? "nicht geladen (wird erneut versucht)" : shAt && schoolHolidayRows("0000-01-01", "9999-12-31", vs.state).length ? "sichtbar" : "noch nicht geladen";
   return (
@@ -204,11 +209,15 @@ async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
         <div className="row-item">
           <span>{fs.frameOn ? `Fotorahmen nach ${fs.idleMin} Min. Ruhe, ${photoWord}` : `Fotorahmen aus (${photoWord})`}</span>
           {fsrc.error && <small className="hint" style={{ color: "var(--danger, #b3261e)" }}>{fsrc.error}</small>}
+          {fs.source === "immich" && (ist.todo > 0 || ist.at) && (
+            <small className="hint">{ist.todo > 0 ? `Lädt Fotos, ${ist.done} von ${ist.todo}` : `${ist.total.toLocaleString("de-DE")} passen zur Auswahl, abgeglichen ${ist.at} Uhr`}</small>
+          )}
           <small className="hint">{fs.sleepOn ? `Ruhemodus ${fs.sleepStart}–${fs.sleepEnd} Uhr` : "Ruhemodus aus"}</small>
           {ctx.canEdit && (
-            <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
-              <ModalButton label="Fotos" title="Fotos für den Fotorahmen" className="btn small"><FramePhotos folderMode={fs.source === "folder"} photos={fphotos.map((p) => ({ id: p.id, image: p.image }))} /></ModalButton>
-              <ModalButton label="Ändern" title="Fotorahmen und Ruhemodus" className="btn small"><FrameSettingsForm settings={fs} /></ModalButton>
+            <span className="rowbtns">
+              {imm && <ModalButton label={fs.source === "immich" ? "Fotos" : "Fotos aus Immich"} title="Fotos aus Immich" className="btn small"><ImmichPhotosForm active={fs.source === "immich"} /></ModalButton>}
+              {fs.source !== "immich" && <ModalButton label="Fotos" title="Fotos für den Fotorahmen" className="btn small"><FramePhotos folderMode={fs.source === "folder"} photos={fphotos.map((p) => ({ id: p.id, image: p.image }))} /></ModalButton>}
+              <ModalButton label="Ändern" title="Fotorahmen und Ruhemodus" className="btn small"><FrameSettingsForm settings={fs} immich={imm} /></ModalButton>
             </span>
           )}
         </div>

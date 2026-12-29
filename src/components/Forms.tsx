@@ -539,17 +539,23 @@ export function BoardSettingsForm({ settings }: { settings: BoardSettings }) {
   );
 }
 
-export function FrameSettingsForm({ settings }: { settings: FrameSettings }) {
+export function FrameSettingsForm({ settings, immich }: { settings: FrameSettings; immich: boolean }) {
+  const [source, setSource] = useState(settings.source);
   return (
     <ActionForm action={saveFrameSettings} submitLabel="Speichern">
       <label className="check"><input type="checkbox" name="frameOn" defaultChecked={settings.frameOn} /> Fotorahmen am Wanddisplay zeigen, wenn niemand es benutzt</label>
       <Field label="Woher kommen die Fotos?">
-        <select name="source" defaultValue={settings.source}>
+        <select name="source" value={source} onChange={(e) => setSource(e.target.value as FrameSettings["source"])}>
           <option value="upload">Hochgeladene Fotos</option>
           <option value="folder">Bilderordner (z. B. Netzwerkordner)</option>
+          <option value="immich" disabled={!immich}>{immich ? "Immich" : "Immich (zuerst unter „Verbindungen“ einrichten)"}</option>
         </select>
       </Field>
-      <Field label="Unterordner im Bilderordner (optional)"><input name="folder" defaultValue={settings.folder} placeholder="z. B. Familie/2025" maxLength={200} /></Field>
+      <div hidden={source !== "folder"}>
+        <Field label="Unterordner im Bilderordner (optional)"><input name="folder" defaultValue={settings.folder} placeholder="z. B. Familie/2025" maxLength={200} /></Field>
+        <small className="hint">Nur der Teil innerhalb des Bilderordners, nicht der ganze Pfad auf dem Server. Leer lassen für alle Bilder.</small>
+      </div>
+      {source === "immich" && <p className="hint">Welche Fotos gezeigt werden, wählst du nach dem Speichern über „Fotos“ aus.</p>}
       <div className="row">
         <Field label="Nach (Minuten)"><input type="number" name="idleMin" min={1} max={120} defaultValue={settings.idleMin} /></Field>
         <Field label="Foto wechselt alle (Sekunden)"><input type="number" name="seconds" min={5} max={300} defaultValue={settings.seconds} /></Field>
