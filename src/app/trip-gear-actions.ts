@@ -1,5 +1,6 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
 import { listPets } from "@/lib/pets";
 import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
@@ -26,7 +27,6 @@ async function needEdit() {
   if (!ctx) redirect("/login");
   return ctx.canEdit ? ctx : null;
 }
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 
 // ============ Vorlagen ============
 /** Erster Start: Startvorlage übernehmen oder nur Reisearten und Kategorien anlegen. Auch später, um Fehlendes zu ergänzen. */

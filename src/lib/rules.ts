@@ -1,10 +1,11 @@
 import { addDays, dayIndex, isoWeekday } from "./dates";
 
-type Ev = { date: string; endDate: string | null; repeat: string };
+type Ev = { date: string; endDate: string | null; repeat: string; skipDates?: string };
 
 /** Liegt der Termin (inkl. Wiederholung) auf diesem Tag? */
 export function occursOn(ev: Ev, d: string): boolean {
   if (d < ev.date) return false;
+  if (ev.repeat !== "none" && ev.skipDates?.includes(d)) return false; // dieser eine Termin wurde gelöscht oder einzeln geändert
   switch (ev.repeat) {
     case "daily":
       return true;

@@ -1,5 +1,7 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
+import { freePoints } from "@/lib/queries";
 import { withCarry } from "@/lib/due";
 import { parseRhythm } from "@/lib/rhythm";
 import { audited } from "@/lib/audit";
@@ -43,14 +45,13 @@ import { bringLogin, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
 import { explain } from "@/lib/errors";
-import { finishChore, tellParents } from "@/lib/chore-done";
+import { finishChore, reopenChore, tellParents } from "@/lib/chore-done";
 import { settleCards } from "@/lib/cards";
 import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
 const fail = (error: string) => ({ error });
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const refresh = () => revalidatePath("/", "layout");
 
@@ -286,7 +287,15 @@ export const saveEvent = audited("saveEvent", async (fd: FormData): Promise<Resu
     noSchool: allDay && fd.get("noSchool") === "on",
     petId: (Number(fd.get("petId")) || 0) && getPet(ctx.family.id, Number(fd.get("petId"))) ? Number(fd.get("petId")) : null,
   };
-  if (id) db.update(events).set(values).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
+  const day = str(fd, "onlyDay"); // nur ein Termin einer Serie: Serie lässt den Tag aus, dafür entsteht ein einzelner Termin
+  if (id && day) {
+    const done = db.transaction((tx) => {
+      if (!skipDay(tx, ctx.family.id, id, day)) return false;
+      tx.insert(events).values({ ...values, repeat: "none", familyId: ctx.family.id, createdBy: ctx.user.id }).run();
+      return true;
+    });
+    if (!done) return fail("Diesen Termin der Serie gibt es nicht mehr.");
+  } else if (id) db.update(events).set(values).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
   else db.insert(events).values({ ...values, familyId: ctx.family.id, createdBy: ctx.user.id }).run();
   refresh();
   return ok;
@@ -319,10 +328,21 @@ export const setWriteTarget = audited("setWriteTarget", async (fd: FormData): Pr
   return ok;
 });
 
-export const deleteEvent = audited("deleteEvent", async (id: number): Promise<Result> => {
+/** Eine Serie lässt diesen einen Tag aus. false, wenn dort (nicht mehr) nichts stattfindet. */
+function skipDay(tx: Pick<ReturnType<typeof getDb>, "select" | "update">, familyId: number, id: number, day: string): boolean {
+  const ev = tx.select().from(events).where(and(eq(events.id, id), eq(events.familyId, familyId))).get();
+  if (!ev || ev.repeat === "none" || !isDate(day) || !occursOn(ev, day)) return false;
+  tx.update(events).set({ skipDates: [...ev.skipDates.split(",").filter(Boolean), day].sort().join(",") }).where(eq(events.id, id)).run();
+  return true;
+}
+
+/** Mit `day` fällt nur dieser Termin der Serie aus, sonst wird der Termin (bei Serien: alle) gelöscht. */
+export const deleteEvent = audited("deleteEvent", async (id: number, day?: string): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
-  getDb().delete(events).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
+  if (day) {
+    if (!skipDay(getDb(), ctx.family.id, id, day)) return fail("Diesen Termin der Serie gibt es nicht mehr.");
+  } else getDb().delete(events).where(and(eq(events.id, id), eq(events.familyId, ctx.family.id))).run();
   refresh();
   return ok;
 });
@@ -503,12 +523,7 @@ export const toggleChore = audited("toggleChore", async (choreId: number, date: 
   if (existing) {
     if (existing.status === "approved" && !ctx.canEdit) return fail("Schon freigegeben. Zum Ändern bitte entsperren.");
     db.transaction((tx) => {
-      if (existing.status === "approved" && existing.pointsUserId && existing.points > 0)
-        tx.insert(pointLedger).values({
-          userId: existing.pointsUserId, delta: -existing.points, reason: `Zurückgenommen: ${chore.title}`,
-          refType: "completion", refId: existing.id,
-        }).run();
-      tx.delete(choreCompletions).where(eq(choreCompletions.id, existing.id)).run();
+      reopenChore(tx, existing, chore.title);
       if (chore.petId && chore.petKind) { // das Protokoll-Eintrag zur Aufgabe wieder entfernen (der neueste dieses Tages)
         const l = tx.select().from(petLogs).where(and(eq(petLogs.petId, chore.petId), eq(petLogs.kind, chore.petKind), eq(petLogs.day, date))).orderBy(sql`${petLogs.at} desc`).get();
         if (l) tx.delete(petLogs).where(eq(petLogs.id, l.id)).run();
@@ -590,6 +605,8 @@ export const requestRedemption = audited("requestRedemption", async (rewardId: n
   const reward = db.select().from(rewards)
     .where(and(eq(rewards.id, rewardId), eq(rewards.familyId, ctx.family.id), eq(rewards.active, true))).get();
   if (!reward) return fail("Diesen Schatz gibt es nicht mehr.");
+  const missing = reward.cost - (freePoints()[userId] ?? 0);
+  if (missing > 0) return fail(`Dafür fehlen noch ${missing} ${missing === 1 ? "Punkt" : "Punkte"}. Offene Anfragen sind schon abgezogen.`);
   const red = db.insert(redemptions).values({ rewardId, userId, cost: reward.cost }).returning().get();
   const kid = ctx.people.find((p) => p.id === userId)?.name ?? "Jemand";
   await tellParents(ctx, `redemption:${red.id}`, "Schatz-Anfrage", `${kid} möchte ${`${reward.emoji ?? ""} ${reward.title}`.trim()} einlösen (${reward.cost} ${reward.cost === 1 ? "Punkt" : "Punkte"})`, "/schaetze");

@@ -49,7 +49,7 @@ export function loadCalItems(ctx: Ctx, from: string, to: string): CalItem[] {
     const editable = ctx.canEdit && sourceWritable(s, a) && (parts.get(`${s.id}|${e.googleId}`) ?? 1) === 1;
     const row = editable ? ({
       id: e.id, familyId: ctx.family.id, title: parsed.title, emoji: null, personId: parsed.personIds[0] ?? null, personIds: parsed.personIds.join(","),
-      date: e.date, endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay, repeat: "none", location: e.location, createdBy: null, remindMin: null, noSchool: false,
+      date: e.date, endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay, repeat: "none", location: e.location, createdBy: null, remindMin: null, noSchool: false, skipDates: "",
     } as EventRow) : undefined;
     return {
       id: e.id, key: `g${e.id}`, readOnly: !editable, row, gcal: editable ? { sourceId: s.id, extId: e.id } : undefined, title: parsed.title, rawTitle: e.rawTitle, emoji: null,

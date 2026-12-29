@@ -1,5 +1,5 @@
-export type Result = { ok: true; note?: string; win?: string } | { error: string };
-export type Person = { id: number; name: string; colorKey: string; emoji: string | null; photoName?: string | null; role?: string };
+export type Result = { ok: true; note?: string; win?: string } | { error: string; locked?: true };
+export type Person = { id: number; name: string; colorKey: string; emoji: string | null; photoName?: string | null; role?: string; login?: boolean };
 import type { Ingredient } from "./ingredients";
 export type { Ingredient };
 export type RecipeInfo = {

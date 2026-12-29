@@ -9,12 +9,13 @@ import { ModalShell } from "./Modal";
 import { colorVars } from "@/lib/colors";
 import { addDays } from "@/lib/dates";
 import { fmtMinutes } from "@/lib/backlog";
+import type { Chore } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
 type Seg = "morning" | "day" | "evening";
 export type MobileItem = {
   id: number; title: string; emoji: string | null; timeOfDay: Seg; sub: string;
-  state: "open" | "pending" | "done"; own: boolean; byMe: boolean; href?: string; // byMe: von dieser Person erledigt
+  state: "open" | "pending" | "done"; own: boolean; byMe: boolean; href?: string; chore?: Chore; // byMe: von dieser Person erledigt
 };
 
 export type MobileDose = { medId: number; time: string; timeOfDay: Seg; given: boolean; label: string; sub: string };
@@ -119,6 +120,7 @@ export function MobileChores({
             <ChoreCard
               key={i.id} choreId={i.id} emoji={i.emoji} title={i.title} date={date} state={i.state} disabled={disabled}
               sub={i.own ? i.sub : `Für alle · ${i.sub}`} asUserId={person.id} href={i.href}
+              edit={i.chore ? { chore: i.chore, people: newChore.people, today: newChore.today } : undefined}
             />
           ))}
           {shownDoses.map((d) => <DoseButton key={`med${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={d.label} sub={d.sub} given={d.given} disabled={dosesLocked} asUserId={doseAs} />)}

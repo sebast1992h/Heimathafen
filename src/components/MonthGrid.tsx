@@ -29,7 +29,7 @@ export function MonthGrid({
             </Link>
             {shown.map((e) => (
               <EventItem
-                key={e.key} item={e} persons={personsOf(e, people)} people={people} canEdit={canEdit} today={today}
+                key={e.key} item={e} day={d} persons={personsOf(e, people)} people={people} canEdit={canEdit} today={today}
                 variant="mini" time={e.allDay ? undefined : e.startTime ?? undefined}
               />
             ))}

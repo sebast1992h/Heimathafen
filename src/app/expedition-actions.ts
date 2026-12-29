@@ -1,5 +1,6 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
 import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -22,7 +23,6 @@ async function needEdit() {
   if (!ctx) redirect("/login");
   return ctx.canEdit ? ctx : null;
 }
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 
 export const saveExpedition = audited("saveExpedition", async (fd: FormData): Promise<Result> => {
   const ctx = await needEdit();

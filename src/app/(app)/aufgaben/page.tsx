@@ -58,12 +58,13 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   const packHref = (c: { tripId: number | null; assigneeId: number | null }) => (c.tripId ? `/listen/packen/${c.tripId}${c.assigneeId ? `?p=u${c.assigneeId}` : ""}` : undefined);
   const subOf = (c: (typeof list)[number]) =>
     `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate, stateOf(c.id) === "open" ? c.overdueSince ?? c.carriedSince : null, c)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
+  const rawOf = (id: number) => all.find((c) => c.id === id); // in „list“ steht bei Tieren schon die Vertretung, bearbeitet wird das Original
   const mobileItems = mp
     ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
         .map((c) => ({
           id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id,
-          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id), href: packHref(c),
+          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id), href: packHref(c), chore: ctx.canEdit ? rawOf(c.id) : undefined,
         }))
     : [];
 
@@ -116,7 +117,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         {ctx.canEdit && <Link className="btn" href="/aufgaben/backlog">Backlog{backlogCount ? ` (${backlogCount})` : ""}</Link>}
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
           {pending.length === 0 && <p className="lead">Nichts offen.</p>}
-          {!ctx.canEdit && pending.length > 0 && <p className="lead">Zum Freigeben bitte erst entsperren (Schloss oben rechts).</p>}
+          {!ctx.canEdit && pending.length > 0 && <p className="lead">Zum Freigeben bitte erst entsperren: oben auf das Schloss 🔒 tippen.</p>}
           <div className="list" style={{ padding: 0 }}>
             {pending.map((p) => {
               const c = all.find((x) => x.id === p.choreId)!;
@@ -178,6 +179,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
                             sub={subOf(c)}
                             state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
                             disabled={date !== today && !ctx.canEdit} href={packHref(c)}
+                            edit={ctx.canEdit ? { chore: rawOf(c.id)!, people: faces, today } : undefined}
                             ask={col.id === null && c.points > 0 ? { people: faces, points: c.points } : undefined}
                             by={col.id === null && comp ? nameOf(comp.pointsUserId ?? comp.doneBy) : undefined}
                           />

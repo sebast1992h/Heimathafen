@@ -7,8 +7,8 @@ import type { Person } from "@/lib/types";
 
 /** "+N": die Einträge, die in der Ansicht keinen Platz mehr haben, in einer Liste. */
 export function Overflow({
-  items, people, canEdit, today, title, style, className = "plusn",
-}: { items: CalItem[]; people: Person[]; canEdit: boolean; today: string; title: string; style?: CSSProperties; className?: string }) {
+  items, day, people, canEdit, today, title, style, className = "plusn",
+}: { items: CalItem[]; day: string; people: Person[]; canEdit: boolean; today: string; title: string; style?: CSSProperties; className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -17,7 +17,7 @@ export function Overflow({
         <ModalShell title={title} onClose={() => setOpen(false)}>
           <div className="ovlist">
             {items.map((e) => (
-              <EventItem key={e.key} item={e} persons={personsOf(e, people)} people={people} canEdit={canEdit} today={today} variant="chip"
+              <EventItem key={e.key} item={e} day={day} persons={personsOf(e, people)} people={people} canEdit={canEdit} today={today} variant="chip"
                 time={e.allDay ? undefined : `${e.startTime} – ${e.endTime}`} />
             ))}
           </div>

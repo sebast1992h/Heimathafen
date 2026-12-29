@@ -138,7 +138,7 @@ export function Fab({ mode, people, today, capture, post }: { mode: "edit" | "un
     const last = new WeakMap<Element, number>();
     const onScroll = (e: Event) => {
       const el = e.target;
-      if (!(el instanceof Element)) return;
+      if (!(el instanceof Element) || el.closest("[data-modal]")) return; // Scrollen im Dialog zählt nicht
       const before = last.get(el) ?? 0, now = el.scrollTop;
       if (Math.abs(now - before) < 8) return;
       last.set(el, now);

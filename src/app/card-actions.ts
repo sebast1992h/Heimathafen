@@ -1,5 +1,6 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -15,7 +16,6 @@ import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
 const fail = (error: string) => ({ error });
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 const refresh = () => revalidatePath("/", "layout");
 
 async function needLogin() {

@@ -9,7 +9,7 @@ type User = { id: number; remEventMin: number };
 
 type Ev = {
   title: string; emoji: string | null; date: string; endDate: string | null; startTime: string | null; endTime: string | null; allDay: boolean;
-  repeat: string; location: string | null; personIds: number[]; remindMin?: number | null;
+  repeat: string; skipDates?: string; location: string | null; personIds: number[]; remindMin?: number | null;
 };
 
 const GRACE = 5; // so viele Minuten nach Beginn wird eine Erinnerung noch zugestellt

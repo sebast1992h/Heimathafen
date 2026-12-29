@@ -1,7 +1,7 @@
 import { dueOn } from "./due";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { choreCompletions, chores, pointLedger } from "@/db/schema";
+import { choreCompletions, chores, pointLedger, redemptions } from "@/db/schema";
 import { applyAssignees } from "./pet-core";
 import { getAbsences } from "./pets";
 
@@ -13,6 +13,13 @@ export function balances(): Record<number, number> {
     .groupBy(pointLedger.userId)
     .all();
   return Object.fromEntries(rows.map((r) => [r.userId, Number(r.total)]));
+}
+
+/** Punkte, die noch frei sind: Stand abzüglich offener Schatz-Anfragen. */
+export function freePoints(): Record<number, number> {
+  const out = balances();
+  for (const r of getDb().select().from(redemptions).where(eq(redemptions.status, "requested")).all()) out[r.userId] = (out[r.userId] ?? 0) - r.cost;
+  return out;
 }
 
 export type Progress = Record<number, { done: number; total: number }>;

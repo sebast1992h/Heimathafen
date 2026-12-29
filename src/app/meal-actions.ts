@@ -1,5 +1,6 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
 import { explain } from "@/lib/errors";
 import { audited } from "@/lib/audit";
 import { auditOff } from "@/lib/audit-context";
@@ -28,7 +29,6 @@ import { redirect } from "next/navigation";
 
 const ok = { ok: true } as const;
 const fail = (error: string) => ({ error });
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 const refresh = () => revalidatePath("/", "layout");
 
 async function needLogin() {

@@ -35,6 +35,9 @@ export const sendNote = audited("sendNote", async (fd: FormData): Promise<Result
   if (!text) return fail("Der Zettel ist noch leer.");
   if (noteLength(text) > NOTE_MAX) return fail(`Höchstens ${NOTE_MAX} Zeichen.`);
   const n = { fromId: from.id, toId };
+  // Zwischen Erwachsenen erscheint der Zettel nur auf dem Handy: ohne Anmeldung könnte ihn niemand lesen
+  const only = !onBoard(n, ctx.people) ? ctx.people.find((p) => p.id === toId) : undefined;
+  if (only && !only.email) return fail(`${only.name} hat keine Anmeldung für das Handy und könnte den Zettel nicht lesen.`);
   if (openNotes(ctx.family.id, ctx.people).filter((x) => x.fromId === from.id && x.toId === toId).length >= NOTE_PER_PAIR)
     return fail(`Da warten schon ${NOTE_PER_PAIR} ungelesene Zettel. Erst lesen lassen, dann geht wieder einer.`);
   const id = getDb().insert(notes).values({ ...n, familyId: ctx.family.id, text }).returning().get().id;

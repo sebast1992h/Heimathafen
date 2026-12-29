@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { removeNote, readNote, sendNote } from "@/app/note-actions";
-import { NOTE_MAX, noteLength, type NoteView } from "@/lib/note-core";
+import { NOTE_MAX, noteLength, onBoard, type NoteView } from "@/lib/note-core";
 import type { Person } from "@/lib/types";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
-import { ModalShell } from "./Modal";
+import { ModalShell, useModalClose } from "./Modal";
 
 /** Der eine Umschlag: nur da, wenn Post wartet. Auf dem Board steht nie Text offen. */
 export function Envelope({ notes, people, isDisplay, meId, canDelete }: { notes: NoteView[]; people: Person[]; isDisplay: boolean; meId: number; canDelete: boolean }) {
@@ -66,9 +66,22 @@ export function Envelope({ notes, people, isDisplay, meId, canDelete }: { notes:
 
 /** Zettel schreiben: an wen, was, senden. Am Wanddisplay zuerst: von wem. */
 export function NoteForm({ people, meId, isDisplay, phrases }: { people: Person[]; meId: number; isDisplay: boolean; phrases: string[] }) {
+  const close = useModalClose();
   const [from, setFrom] = useState<number | null>(isDisplay ? null : meId);
   const [to, setTo] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const [sent, setSent] = useState(false);
+  const target = people.find((p) => String(p.id) === to);
+  // Zettel zwischen Erwachsenen bleiben auf dem Handy, das muss man vor und nach dem Senden wissen
+  const phoneOnly = from !== null && !!target && !onBoard({ fromId: from, toId: target.id }, people.map((p) => ({ id: p.id, role: p.role ?? "" })));
+  if (sent && target) return (
+    <div className="donebox">
+      <div className="big" aria-hidden>📱</div>
+      <h3>Gesendet</h3>
+      <p className="lead">{target.name} findet den Zettel auf dem Handy: oben am Umschlag ✉️. Am Wanddisplay erscheint er nicht.</p>
+      <div className="actions" style={{ justifyContent: "center" }}><button type="button" className="btn primary" onClick={close}>Fertig</button></div>
+    </div>
+  );
   const faces = (list: Person[], value: string | null, pick: (v: string) => void, all?: boolean) => (
     <div className="whopick">
       {list.map((p) => <button key={p.id} type="button" aria-pressed={value === String(p.id)} onClick={() => pick(String(p.id))}><Avatar p={p} size="lg" /><span>{p.name}</span></button>)}
@@ -76,7 +89,7 @@ export function NoteForm({ people, meId, isDisplay, phrases }: { people: Person[
     </div>
   );
   return (
-    <ActionForm className="noteform" submitLabel="Senden" action={sendNote}>
+    <ActionForm className="noteform" submitLabel="Senden" action={sendNote} onDone={phoneOnly && isDisplay ? () => setSent(true) : undefined}>
       {isDisplay && (
         <div className="field"><span className="lbl">Wer bist du?</span>
           {faces(people, from === null ? null : String(from), (v) => { setFrom(Number(v)); if (to === v) setTo(null); })}
@@ -87,6 +100,9 @@ export function NoteForm({ people, meId, isDisplay, phrases }: { people: Person[
           {faces(people.filter((p) => p.id !== from), to, setTo, true)}
         </div>
       )}
+      {phoneOnly && (target.login === false
+        ? <p className="form-error" role="status">{target.name} hat keine Anmeldung für das Handy und könnte den Zettel nicht lesen.</p>
+        : <p className="noteinfo" role="status">📱 Zettel zwischen Erwachsenen erscheinen nur auf dem Handy, nicht am Wanddisplay.</p>)}
       <input type="hidden" name="fromId" value={from ?? ""} />
       <input type="hidden" name="toId" value={to ?? ""} />
       {phrases.length > 0 && (
@@ -96,7 +112,7 @@ export function NoteForm({ people, meId, isDisplay, phrases }: { people: Person[
       )}
       <label className="field"><span className="lbl">Dein Zettel</span>
         <textarea name="text" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Viel Glück bei der Mathearbeit! 🍀" />
-        <small className="hint">{noteLength(text)} von {NOTE_MAX} Zeichen. Am Wanddisplay kann jeder die Post öffnen.</small>
+        <small className="hint">{noteLength(text)} von {NOTE_MAX} Zeichen.{to && !phoneOnly && " Am Wanddisplay kann jeder die Post öffnen."}</small>
       </label>
     </ActionForm>
   );

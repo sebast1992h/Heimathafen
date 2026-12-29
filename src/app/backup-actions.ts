@@ -1,5 +1,6 @@
 "use server";
 
+import { LOCKED } from "@/lib/locked";
 import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/auth";
@@ -10,7 +11,6 @@ import type { Result } from "@/lib/types";
 
 const ok = { ok: true } as const;
 const fail = (error: string) => ({ error });
-const LOCKED = fail("Zum Bearbeiten bitte erst entsperren (Schloss oben rechts).");
 
 /** Nur Eltern, am Display nur entsperrt. */
 async function need() {

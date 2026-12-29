@@ -64,7 +64,7 @@ Für ein Wanddisplay den Kiosk-Start mit der https-Adresse aufrufen.
 1. Auf dem Display-Gerät mit einem Elternkonto anmelden und **„Dieses Gerät ist das Wanddisplay“** ankreuzen
    (oder später unter Verwaltung → Benachrichtigungen und Gerät).
 2. Das Gerät bleibt ein Jahr angemeldet. Ansehen und Abhaken ist frei, Bearbeiten und Freigeben braucht die PIN
-   eines Elternteils (Schloss oben rechts, 2 Minuten gültig).
+   eines Elternteils (Schloss in der Kopfzeile, 2 Minuten gültig; läuft sie bei offenem Formular ab, fragt Heimathafen nach).
 3. Kiosk-Start auf dem Pi, zum Beispiel:
    `chromium-browser --kiosk --noerrdialogs --disable-infobars http://<server>:3010`
 4. Tippen auf ein Profilbild filtert die Ansicht. Punkte für „Allgemein“-Aufgaben gehen an das gewählte Profil.

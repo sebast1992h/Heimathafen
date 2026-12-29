@@ -15,7 +15,7 @@ const TOD: Record<string, string> = { morning: "Morgens", day: "Tagsüber", even
 /** Druckfreundliche Übersicht für den Tiersitter: nur das Tier, keine anderen Familiendaten, keine Kosten, keine Dokumente. */
 export default async function SitterPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requireCtx();
-  if (!ctx.canEdit) return <main className="sitter"><p>Bitte zuerst entsperren (Schloss oben rechts) und die Seite neu laden.</p></main>;
+  if (!ctx.canEdit) return <main className="sitter"><p>Bitte zuerst entsperren (Schloss 🔒 in der Kopfzeile) und die Seite neu laden.</p></main>;
   const pet = getPet(ctx.family.id, Number((await params).id));
   if (!pet) notFound();
   const db = getDb(), today = nowIn(ctx.tz).date;

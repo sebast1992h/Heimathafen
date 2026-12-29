@@ -83,7 +83,7 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 
 - **Profil:** Name, Tierart, Rasse, Foto, Farbe, Geburtstag und „Zuhause seit“ (beides erscheint als jährlicher Eintrag im Kalender), Chip, Versicherung, Tierarzt, Futter, Notizen und Hinweise für den Tiersitter. Archivieren statt Löschen bewahrt alles auf und schaltet die Aufgaben ab. **Regenbogenbrücke:** Beim Abschied „🌈 Regenbogenbrücke“ wählen (mit Datum). Das Profil bleibt mit Fotos und Verlauf als Erinnerung in einem eigenen Bereich auf der Tiere-Seite, Aufgaben, Medikamente und Erinnerungen enden. „Wieder aktivieren“ nimmt es zurück.
 - **Pflege-Routinen:** „Aufgaben aus Vorlage“ legt je nach Tierart die üblichen Aufgaben an (Hund: Gassi, Füttern, Fell; Katze: Füttern, Katzenklo, Spielen; Kleintiere, Vögel, Fische, Pferde ebenso). Person fest oder **wöchentlich abwechselnd**, mit Punkten und optionaler Freigabe wie jede Aufgabe. Normale Aufgaben können auch einem Tier und einer Pflegeart zugeordnet werden (Aufgabenformular).
-- **„Schon gefüttert?“:** Ein Tipp trägt Pflege mit Uhrzeit und Person ein und erledigt die passende offene Aufgabe gleich mit. Wurde dasselbe in den letzten 4 Stunden schon eingetragen, wird nachgefragt. Umgekehrt trägt das Abhaken einer Tieraufgabe automatisch ins Protokoll ein. Die Tageskarte und der Verlauf der letzten 7 Tage stehen beim Tier.
+- **„Schon gefüttert?“:** Ein Tipp trägt Pflege mit Uhrzeit und Person ein und erledigt die passende offene Aufgabe gleich mit. Wurde dasselbe in den letzten 4 Stunden schon eingetragen, wird nachgefragt. „↩“ nimmt den Eintrag zurück, öffnet die Aufgabe wieder und bucht ihre Punkte zurück. Umgekehrt trägt das Abhaken einer Tieraufgabe automatisch ins Protokoll ein. Die Tageskarte und der Verlauf der letzten 7 Tage stehen beim Tier.
 - **Medikamente:** Dosis, Uhrzeiten, Zeitraum, optional ein Vorrat, der bei jeder Gabe heruntergezählt wird. Abhaken auf der Tierkarte, in der Morgenansicht und unter **Aufgaben**: Am großen Bildschirm hat jedes Tier mit Gaben dort eine eigene Spalte, am Handy stehen sie unter der Liste der gewählten Person. Abhaken geht nur für den heutigen Tag. Punkte gibt es dafür nicht.
 - **Gesundheit (nur Eltern):** Impfung, Entwurmung, Zeckenschutz und eigene Einträge mit Abstand in Tagen. „Erledigt“ setzt die nächste Fälligkeit. Dazu Gewichtsverlauf, Kosten (Jahressumme) und Dokumente (Impfpass als PDF oder Foto, nur für entsperrte Eltern abrufbar und nie zwischengespeichert).
 - **Erinnerungen:** Die Eltern bekommen in der Glocke (und per Push) eine Meldung 14 Tage, 3 Tage vor und am Tag der Fälligkeit, wenn eine Medikamentengabe nach der Uhrzeit offen ist, und wenn das Futter nur noch 5 Tage reicht.
@@ -100,6 +100,10 @@ erst dann werden Punkte gebucht. Einlösen von Schätzen funktioniert genauso (A
 Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre eigenen Aufgaben keine Freigabe.
 
 **Allgemeine Aufgaben** gehören niemandem fest. Haben sie Punkte, erscheint beim Abhaken die Frage „Wer war’s?“, und die Punkte bekommt, wer dort angetippt wird. Das gilt für die Spaltenansicht der Aufgaben und die Morgenansicht, am Wanddisplay auch für die Pflege-Knöpfe bei den Tieren. Welche Person oben ausgewählt ist, spielt dabei keine Rolle. Danach steht der Name auf der Karte. In der Handy-Ansicht der Aufgaben wird nicht gefragt, dort zählt die angezeigte Person.
+
+**Aufgaben ändern:** Eltern tippen auf der Aufgabenseite auf den Stift neben der Karte (am Wanddisplay nach der PIN). Bei wiederkehrenden Aufgaben gilt die Änderung für alle Tage. Alle Aufgaben auf einmal stehen unter Verwaltung → Aufgaben.
+
+**Schätze:** Fehlen noch Punkte, zeigt die Karte „Noch 37 Punkte“ für das angemeldete Kind oder die oben gewählte Person. Offene Anfragen sind schon abgezogen, derselbe Punkt lässt sich also nicht zweimal ausgeben.
 
 Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. Wiederkehrende Aufgaben werden nicht mitgenommen. „Koffer packen“ aus einer Packliste bleibt nur bis zum Abreisetag stehen.
 
@@ -273,6 +277,7 @@ Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Ki
 - **Feiertage** werden ohne Internet berechnet und als ganztägige Einträge angezeigt. Teilfeiertage einzelner Gemeinden fehlen bewusst.
 - **Terminsuche:** Lupe in der Kalenderleiste. Sucht in Titel, Ort, Google-Originaltitel, Personen und Feiertagen (90 Tage zurück, gut ein Jahr voraus). Serien zeigen den nächsten Termin.
 - **Duplizieren:** In Termin und Aufgabe gibt es „Duplizieren“ (auch bei beschreibbaren Google-Terminen, die Kopie wird im selben Google-Kalender angelegt).
+- **Serien:** Beim Antippen eines wiederkehrenden Termins wählst du „Nur …“ (dieser eine Tag) oder „Alle Termine“. Ein einzeln geänderter Termin löst sich aus der Serie, ein einzeln gelöschter fällt nur an diesem Tag aus. Google-Serien ändern sich weiterhin nur für den angetippten Termin.
 - **„+N“:** Überlappen mehr Termine als nebeneinander passen (Woche 2, Tag 4), zeigt „+N“ eine Liste der übrigen. Das gilt auch für ganztägige Einträge.
 - **Stundenplan** (eigener Bereich, manuell je Person): Fach, Wochentage, Zeit, Raum, Notiz. Eltern legen an und ändern, alle sehen. Mehrere Wochentage lassen sich auf einmal anlegen.
 - **Listen:** Sortierung je Liste „Neueste zuerst“, „A–Z“ oder „Eigene Reihenfolge“ (Ziehen am Griff ⠿). **Versteckte Liste** (🎁): nur Eltern sehen sie, Kinder weder in der Liste noch per Link, und am Wanddisplay nur nach PIN.
@@ -343,7 +348,7 @@ Kurze Zettel (höchstens 140 Zeichen) an ein Familienmitglied oder an alle. Es i
 
 **Verschwinden:** Ein Zettel wird gelöscht, sobald ihn alle Empfänger gelesen haben, sonst nach der eingestellten Zeit (Standard 3 Tage). Höchstens drei ungelesene Zettel je Absender und Empfänger.
 
-**Privat:** Zettel zwischen Erwachsenen erscheinen nur auf dem Handy. Alles andere kann am Wanddisplay jeder öffnen, Vertrauliches gehört also nicht hinein. Der Verlauf vermerkt das Senden ohne den Text.
+**Privat:** Zettel zwischen Erwachsenen erscheinen nur auf dem Handy, darauf weist das Formular hin. Wer keine Anmeldung hat, kann sie nicht bekommen. Alles andere kann am Wanddisplay jeder öffnen, Vertrauliches gehört also nicht hinein. Der Verlauf vermerkt das Senden ohne den Text.
 
 **Einstellen** (Eltern): Verwaltung → Anzeige → Familienpost. Ein- und ausschalten, Dauer (1 bis 14 Tage), eigene fertige Sätze (einer pro Zeile). Eltern können einzelne Zettel auch „Entfernen“. Ein Zettel lässt sich nicht über den Verlauf zurückholen.
 
