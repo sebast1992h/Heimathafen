@@ -48,7 +48,8 @@ import { bringLogin, loadBringLists } from "@/lib/bring";
 import { syncLink, syncListSoon } from "@/lib/bring-sync";
 import { encrypt } from "@/lib/secret";
 import { explain } from "@/lib/errors";
-import { finishChore, reopenChore, tellParents } from "@/lib/chore-done";
+import type { Ctx } from "@/lib/auth";
+import { finishChore, reopenChore, tellParents, tellRejected } from "@/lib/chore-done";
 import { settleCards } from "@/lib/cards";
 import { dropTraveler } from "@/lib/trips";
 import type { Result } from "@/lib/types";
@@ -254,12 +255,14 @@ export const saveEvent = audited("saveEvent", async (fd: FormData): Promise<Resu
     startTime = str(fd, "startTime");
     endTime = str(fd, "endTime");
     if (!isTime(startTime) || !isTime(endTime)) return fail("Bitte Start- und Endzeit angeben.");
-    if (toMin(endTime) <= toMin(startTime)) return fail("Das Ende muss nach dem Start liegen.");
+    if (toMin(endTime) === toMin(startTime)) return fail("Das Ende muss nach dem Start liegen.");
+    if (toMin(endTime) < toMin(startTime)) endDate = addDays(date, 1); // über Nacht
   }
   const ids = [...new Set(fd.getAll("personId").map(Number).filter((id) => ctx.people.some((p) => p.id === id)))].sort((a, b) => a - b);
   const repeatRaw = str(fd, "repeat");
   const repeat: "none" | "daily" | "weekly" | "monthly" | "yearly" =
     (["daily", "weekly", "monthly", "yearly"] as const).find((r) => r === repeatRaw) ?? "none";
+  if (!allDay && endDate && repeat !== "none") return fail("Termine über Nacht lassen sich nicht wiederholen. Lege sie einzeln an.");
   const target = str(fd, "target") || "local";
   if (target.startsWith("g:")) {
     const sourceId = Number(target.slice(2));
@@ -275,6 +278,9 @@ export const saveEvent = audited("saveEvent", async (fd: FormData): Promise<Resu
       if (extId) {
         const ext = db.select().from(extEvents).where(and(eq(extEvents.id, extId), eq(extEvents.sourceId, sourceId))).get();
         if (!ext) return fail("Der Termin wurde nicht gefunden. Bitte abgleichen.");
+        // Termine über mehrere Tage liegen tageweise vor: ein Teilstück zu speichern, würde den Rest abschneiden
+        if (!ext.allDay && db.select().from(extEvents).where(and(eq(extEvents.sourceId, sourceId), eq(extEvents.googleId, ext.googleId))).all().length > 1)
+          return fail("Dieser Termin geht über mehrere Tage. Bitte im Google-Kalender ändern.");
         await updateGoogleEvent(sourceId, ext.googleId, buildGoogleEvent(input, ctx.tz, { patch: true }));
       } else await createGoogleEvent(sourceId, buildGoogleEvent(input, ctx.tz));
     } catch (e) {
@@ -575,7 +581,10 @@ export const toggleChore = audited("toggleChore", async (choreId: number, date: 
     .where(and(eq(choreCompletions.choreId, choreId), eq(choreCompletions.date, date))).get();
 
   if (existing) {
-    if (existing.status === "approved" && !ctx.canEdit) return fail("Schon freigegeben. Zum Ändern bitte entsperren.");
+    // Ohne Freigabe verbucht: ein Fehltipp lässt sich ein paar Minuten lang selbst zurücknehmen
+    const slip = !chore.needsApproval && Date.now() - existing.createdAt < 10 * 60_000;
+    if (existing.status === "approved" && !ctx.canEdit && !slip)
+      return fail(!chore.needsApproval ? "Schon verbucht. Zurücknehmen können es jetzt nur die Eltern." : "Schon freigegeben. Zurücknehmen können es nur die Eltern.");
     db.transaction((tx) => {
       reopenChore(tx, existing, chore.title);
       if (chore.petId && chore.petKind) { // das Protokoll-Eintrag zur Aufgabe wieder entfernen (der neueste dieses Tages)
@@ -594,9 +603,7 @@ export const toggleChore = audited("toggleChore", async (choreId: number, date: 
   return ok;
 });
 
-export const approveCompletion = audited("approveCompletion", async (id: number): Promise<Result> => {
-  const ctx = await needEdit();
-  if (!ctx) return LOCKED;
+async function approveOne(ctx: Ctx, id: number): Promise<Result> {
   const db = getDb();
   const c = db.select().from(choreCompletions).where(eq(choreCompletions.id, id)).get();
   if (!c || c.status !== "pending") return fail("Diese Freigabe gibt es nicht mehr.");
@@ -616,12 +623,32 @@ export const approveCompletion = audited("approveCompletion", async (id: number)
   await settleCards(ctx.family.id);
   refresh();
   return ok;
+}
+
+export const approveCompletion = audited("approveCompletion", async (id: number): Promise<Result> => {
+  const ctx = await needEdit();
+  return ctx ? approveOne(ctx, id) : LOCKED;
+});
+
+export const approveAll = audited("approveAll", async (): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const pending = getDb().select({ id: choreCompletions.id }).from(choreCompletions).innerJoin(chores, eq(chores.id, choreCompletions.choreId))
+    .where(and(eq(chores.familyId, ctx.family.id), eq(choreCompletions.status, "pending"))).all();
+  for (const p of pending) await approveOne(ctx, p.id);
+  return ok;
 });
 
 export const rejectCompletion = audited("rejectCompletion", async (id: number): Promise<Result> => {
   const ctx = await needEdit();
   if (!ctx) return LOCKED;
-  getDb().delete(choreCompletions).where(and(eq(choreCompletions.id, id), eq(choreCompletions.status, "pending"))).run();
+  const db = getDb();
+  const c = db.select().from(choreCompletions).where(and(eq(choreCompletions.id, id), eq(choreCompletions.status, "pending"))).get();
+  const chore = c && db.select().from(chores).where(and(eq(chores.id, c.choreId), eq(chores.familyId, ctx.family.id))).get();
+  if (c && chore) {
+    db.delete(choreCompletions).where(eq(choreCompletions.id, id)).run();
+    await tellRejected(ctx, chore, c);
+  }
   refresh();
   return ok;
 });

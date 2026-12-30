@@ -17,7 +17,7 @@ import { addDays, dowLabel, fmtDM, nowIn } from "@/lib/dates";
 import { dueOn } from "@/lib/due";
 import { applyAssignees, forPet } from "@/lib/pet-core";
 import { dosesOn, getAbsences, listPets } from "@/lib/pets";
-import { occursOn } from "@/lib/rules";
+import { daySpan, occursOn, startLabel } from "@/lib/rules";
 import { dishSymbol } from "@/lib/symbols";
 import { getViewSettings } from "@/lib/view-settings";
 
@@ -28,7 +28,8 @@ const SLOTS = [
   { key: "lunch", label: "🍽️ Mittag" },
   { key: "dinner", label: "🌙 Abend" },
 ] as const;
-const byStart = (a: CalItem, b: CalItem) => (a.allDay ? "" : a.startTime ?? "").localeCompare(b.allDay ? "" : b.startTime ?? "");
+// Was über Nacht vom Vortag kommt, sortiert nach ganz vorne
+const byStart = (d: string) => { const k = (e: CalItem) => (e.allDay || !e.startTime ? "" : daySpan(e, d).from); return (a: CalItem, b: CalItem) => k(a).localeCompare(k(b)); };
 const TIME_ORDER = { morning: 0, day: 1, evening: 2 } as const;
 
 /** Familien-Tafel: alles für heute auf einen Blick. Nur am Wanddisplay. */
@@ -43,7 +44,7 @@ export default async function TafelPage() {
   // ---- Termine ----
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const items = [...loadCalItems(ctx, days[0], days[6]), ...allHolidayItems(days[0], days[6], getViewSettings())];
-  const on = (d: string) => items.filter((e) => occursOn(e, d)).sort(byStart);
+  const on = (d: string) => items.filter((e) => occursOn(e, d)).sort(byStart(d));
   const todays = on(today), tomorrow = on(days[1]);
   // Die Tage danach: höchstens sechs Zeilen, laufende mehrtägige Termine nur einmal
   const seen = new Set([...todays, ...tomorrow].map((e) => e.key));
@@ -51,7 +52,7 @@ export default async function TafelPage() {
   const who = (e: CalItem) => ctx.people.filter((p) => e.personIds.includes(p.id));
   const tint = (e: CalItem) => colorVars(who(e)[0]?.colorKey ?? e.colorKey ?? "grey");
   const label = (e: CalItem) => `${e.emoji ? `${e.emoji} ` : ""}${e.title}`;
-  const past = (e: CalItem) => !e.allDay && !!e.startTime && (e.endTime ?? e.startTime) <= now.time;
+  const past = (e: CalItem) => !e.allDay && !!e.startTime && daySpan(e, today).to <= now.time;
 
   // ---- Aufgaben: eine Karte für jeden, der heute etwas hat ----
   const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
@@ -85,7 +86,7 @@ export default async function TafelPage() {
           {todays.length === 0 && <p className="bnone">Keine Termine</p>}
           {todays.map((e) => (
             <div key={e.key} className={`bev${past(e) ? " past" : ""}`} style={tint(e)}>
-              <b>{e.allDay || !e.startTime ? "ganztägig" : e.startTime}</b>
+              <b>{e.allDay || !e.startTime ? "ganztägig" : startLabel(e, today)}</b>
               <span>{label(e)}</span>
               <i>{who(e).map((p) => <Avatar key={p.id} p={p} size="sm" />)}</i>
             </div>
@@ -94,7 +95,7 @@ export default async function TafelPage() {
         {tomorrow.length > 0 && (
           <Link href={`/kalender?v=day&d=${days[1]}`} className="bsec">
             <h2>Morgen</h2>
-            {tomorrow.map((e) => <div key={e.key} className="bline"><b>{e.allDay || !e.startTime ? "ganztägig" : e.startTime}</b><span>{label(e)}</span></div>)}
+            {tomorrow.map((e) => <div key={e.key} className="bline"><b>{e.allDay || !e.startTime ? "ganztägig" : startLabel(e, addDays(today, 1))}</b><span>{label(e)}</span></div>)}
           </Link>
         )}
         {later.length > 0 && (

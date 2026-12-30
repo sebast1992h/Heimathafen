@@ -13,7 +13,7 @@ import { announcement } from "./overview-core";
 import { applyAssignees } from "./pet-core";
 import { quickItems } from "./pet-view";
 import { dosesOn, getAbsences, listPets } from "./pets";
-import { occursOn } from "./rules";
+import { daySpan, occursOn } from "./rules";
 import { listTrips } from "./trips";
 import { getViewSettings } from "./view-settings";
 import type { CalItem } from "./cal";
@@ -32,7 +32,7 @@ export function dayOverview(family: typeof families.$inferSelect) {
   const items = loadCalItems({ people, family: { id: family.id }, canEdit: false }, today, tomorrow);
   const day = (d: string) => {
     const own = items.filter((e) => occursOn(e, d));
-    const events = [...own, ...allHolidayItems(d, d, vs)].sort((a, b) => (a.allDay ? "" : a.startTime ?? "").localeCompare(b.allDay ? "" : b.startTime ?? ""));
+    const events = [...own, ...allHolidayItems(d, d, vs)].sort((a, b) => (a.allDay || !a.startTime ? "" : daySpan(a, d).from).localeCompare(b.allDay || !b.startTime ? "" : daySpan(b, d).from));
     const groupOff = holidaysBetween(d, d, vs.state)[0]?.name ?? events.find((e) => e.schoolHoliday)?.title ?? null;
     const lessons = db.select().from(timetable).where(and(eq(timetable.familyId, family.id), eq(timetable.weekday, isoWeekday(d)))).all();
     const school = (personId: number) => {
@@ -45,8 +45,8 @@ export function dayOverview(family: typeof families.$inferSelect) {
     return { events, school };
   };
   const t = day(today), m = day(tomorrow);
-  const event = (e: CalItem) => ({
-    titel: e.title, von: e.allDay ? null : e.startTime, bis: e.allDay ? null : e.endTime, ganztaegig: e.allDay || !e.startTime,
+  const event = (d: string) => (e: CalItem) => ({
+    titel: e.title, von: e.allDay || !e.startTime ? null : daySpan(e, d).from, bis: e.allDay || !e.startTime ? null : daySpan(e, d).to, ganztaegig: e.allDay || !e.startTime,
     ort: e.location, personen: e.personIds.map(nameOf).filter((n): n is string => !!n), tier: e.petName ?? null,
   });
 
@@ -101,8 +101,8 @@ export function dayOverview(family: typeof families.$inferSelect) {
     schultag_morgen: persons.some((p) => p.schule_morgen?.beginn),
     aufgaben: count(active),
     personen: persons,
-    termine: t.events.map(event),
-    termine_morgen: m.events.map(event),
+    termine: t.events.map(event(today)),
+    termine_morgen: m.events.map(event(tomorrow)),
     essen, tiere, reise,
   };
   return { ...out, version: VERSION, ansage: announcement({ wochentag: out.wochentag, termine: out.termine, personen: persons, essen, abreise: reise.abreise_heute }) };

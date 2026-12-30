@@ -4,6 +4,8 @@ import { choreCompletions, petLogs, pointLedger, type Chore } from "@/db/schema"
 import type { Ctx } from "./auth";
 import { isKind } from "./pet-core";
 import { notify } from "./push";
+import { auditOff } from "./audit-context";
+import { deleteSetting, getSetting, setSetting } from "./settings";
 import { cardNote, settleCards } from "./cards";
 
 /** Was zum Eintragen gebraucht wird; die Schnittstelle hat keine angemeldete Person. */
@@ -15,6 +17,18 @@ export async function tellParents(ctx: Pick<Actor, "family" | "people">, key: st
   await notify(parents.map((p) => ({ familyId: ctx.family.id, userId: p.id, kind: key.split(":")[0], title, body, url, dedupeKey: key })));
 }
 
+const rejectedKey = (choreId: number, date: string) => `rejected:${choreId}:${date}`;
+/** Wurde die Erledigung dieses Tages abgelehnt (und seither nicht neu eingetragen)? */
+export const wasRejected = (choreId: number, date: string) => getSetting(rejectedKey(choreId, date)) === "1";
+
+/** Ablehnen ist nicht stumm: Die Aufgabe trägt einen Vermerk, und wer sich anmelden kann, bekommt eine Meldung. */
+export async function tellRejected(ctx: Pick<Actor, "family" | "people">, chore: Chore, c: typeof choreCompletions.$inferSelect) {
+  auditOff(() => setSetting(rejectedKey(chore.id, c.date), "1"));
+  const kid = ctx.people.find((p) => p.id === (c.pointsUserId ?? c.doneBy));
+  if (kid?.email)
+    await notify([{ familyId: ctx.family.id, userId: kid.id, kind: "rejected", title: "Noch nicht freigegeben", body: `${`${chore.emoji ?? ""} ${chore.title}`.trim()}: bitte noch einmal ansehen.`, url: "/aufgaben", dedupeKey: `rejected:${c.id}` }]);
+}
+
 /** Erledigung zurücknehmen: schon gebuchte Punkte werden gegengebucht. */
 export function reopenChore(tx: Pick<ReturnType<typeof getDb>, "insert" | "delete">, c: typeof choreCompletions.$inferSelect, title: string) {
   if (c.status === "approved" && c.pointsUserId && c.points > 0)
@@ -24,6 +38,7 @@ export function reopenChore(tx: Pick<ReturnType<typeof getDb>, "insert" | "delet
 
 /** Aufgabe als erledigt eintragen: Freigabe oder Punkte, Tier-Protokoll, Meldung an die Eltern. Ob der Tag erlaubt ist, prüft der Aufrufer. */
 export async function finishChore(ctx: Actor, chore: Chore, date: string, who: { doneBy: number | null; pointsUserId: number | null }): Promise<{ note?: string; win?: string }> {
+  auditOff(() => deleteSetting(rejectedKey(chore.id, date)));
   // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
   const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
   const created = getDb().transaction((tx) => {

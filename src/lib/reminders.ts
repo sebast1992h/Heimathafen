@@ -26,7 +26,7 @@ export function planEventReminders(items: Ev[], users: User[], today: string, no
   const out: Plan[] = [];
   for (const d of [today, addDays(today, 1)]) {
     for (const e of items) {
-      if (e.allDay || !e.startTime || !occursOn(e, d)) continue;
+      if (e.allDay || !e.startTime || !occursOn(e, d) || (e.endDate && e.repeat === "none" && d !== e.date)) continue; // über Nacht: nur zum Beginn
       const start = wallMin(d, e.startTime);
       if (nowMin >= start + GRACE) continue;
       const targets = e.personIds.length ? users.filter((u) => e.personIds.includes(u.id)) : users;

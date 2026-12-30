@@ -1,4 +1,5 @@
 "use client";
+import { overNight } from "@/lib/rules";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { ModalShell } from "./Modal";
@@ -20,6 +21,7 @@ export function EventItem({
   const [open, setOpen] = useState(false);
   const when = item.allDay
     ? item.repeat !== "none" ? `${fmtDM(day)} ganztägig` : item.endDate ? `${fmtDM(item.date)} bis ${fmtDM(item.endDate)}` : `${fmtDM(item.date)} ganztägig`
+    : overNight(item) ? `${fmtDM(item.date)}, ${item.startTime} Uhr bis ${fmtDM(item.endDate!)}, ${item.endTime} Uhr`
     : `${fmtDM(item.repeat !== "none" ? day : item.date)}, ${item.startTime}–${item.endTime} Uhr`;
   const badge = persons.map((p) => p.name.slice(0, 1).toUpperCase()).join("");
   const label = `${item.title}${item.emoji ? ` ${item.emoji}` : ""}`;

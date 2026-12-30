@@ -33,6 +33,7 @@ export function ActionForm({
   return (
     <>
     <form
+      data-guard
       className={className}
       onSubmit={(e) => {
         e.preventDefault();

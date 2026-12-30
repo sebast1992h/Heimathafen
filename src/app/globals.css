@@ -1188,3 +1188,20 @@ button.opt.on, .catbar .opt.on { border-color: var(--strong); background: var(--
 .newsold .list { padding-bottom: .4rem; }
 .newsitem a { color: inherit; font-weight: 800; text-decoration: underline; }
 .tabbody > .list:has([data-version]) { padding-bottom: .6rem; }
+
+.forgot { margin-top: 1rem; font-size: .92rem; color: var(--ink2); }
+.forgot summary { cursor: pointer; font-weight: 700; padding: .5rem 0; }
+.forgot code { display: block; overflow-wrap: anywhere; background: #f1f2f6; border-radius: .7rem; padding: .6rem .8rem; user-select: all; }
+
+/* Speichern bleibt in langen Dialogen sichtbar */
+.sheet form[data-guard] > .actions { position: sticky; bottom: -1.5rem; z-index: 3; background: #fff; margin: 1rem -1.5rem -1.5rem; padding: .7rem 1.5rem 1rem; }
+.emojipick { display: flex; align-items: center; gap: .8rem; }
+.emojinow { font-size: 1.8rem; min-width: 2.6rem; text-align: center; }
+.pagehint { margin: 0; padding: 0 1.5rem .6rem; }
+.startcard { flex: none; margin: .5rem .8rem 0; padding: .8rem 1rem; border-radius: 1rem; background: #f1f2f6; }
+.startcard ol { list-style: none; margin: .4rem 0 .6rem; padding: 0; display: grid; gap: .3rem; }
+.startcard li { display: flex; gap: .6rem; }
+.startcard li.done { color: var(--muted); }
+.startcard a { font-weight: 800; color: inherit; }
+/* Im Dialog scrollen die Reiter mit, sonst liegt Inhalt darüber */
+.sheet .tabs { position: static; }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EventItem } from "./EventItem";
 import { DAY_SHORT, MONTH_SHORT, dayNum, monthGrid } from "@/lib/dates";
 import { personsOf, type CalItem } from "@/lib/cal";
-import { occursOn } from "@/lib/rules";
+import { occursOn, startLabel } from "@/lib/rules";
 import type { Person } from "@/lib/types";
 
 const MAX = 3;
@@ -30,7 +30,7 @@ export function MonthGrid({
             {shown.map((e) => (
               <EventItem
                 key={e.key} item={e} day={d} persons={personsOf(e, people)} people={people} canEdit={canEdit} today={today}
-                variant="mini" time={e.allDay ? undefined : e.startTime ?? undefined}
+                variant="mini" time={e.allDay || !e.startTime ? undefined : startLabel(e, d)}
               />
             ))}
             {more > 0 && <Link href={dayHref(d)} className="more">+{more}</Link>}

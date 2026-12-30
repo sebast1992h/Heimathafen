@@ -11,9 +11,17 @@ const EMOJIS = [
 ];
 
 /** `first`: passende Symbole für den Bereich, stehen vor der allgemeinen Auswahl. */
-export function EmojiPicker({ name, defaultValue = "", allowNone = false, first = [], onPick }: { name: string; defaultValue?: string; allowNone?: boolean; first?: string[]; onPick?: (emoji: string) => void }) {
+export function EmojiPicker({ name, defaultValue = "", allowNone = false, first = [], inline = false, onPick }: { name: string; defaultValue?: string; allowNone?: boolean; first?: string[]; inline?: boolean; onPick?: (emoji: string) => void }) {
   const [v, setValue] = useState(defaultValue);
-  const setV = (e: string) => { setValue(e); onPick?.(e); };
+  const [open, setOpen] = useState(inline); // die lange Auswahl erst auf Wunsch; inline: der Aufrufer klappt selbst
+  const setV = (e: string) => { setValue(e); onPick?.(e); if (!inline) setOpen(false); };
+  if (!open) return (
+    <div className="emojipick">
+      <input type="hidden" name={name} value={v} />
+      <span className="emojinow" aria-hidden>{v || "Aa"}</span>
+      <button type="button" className="btn small" aria-expanded={false} onClick={() => setOpen(true)}>Symbol wählen</button>
+    </div>
+  );
   return (
     <div className="emojis">
       <input type="hidden" name={name} value={v} />

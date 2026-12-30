@@ -23,7 +23,7 @@ export const ACTIONS = {
   saveChore: a("aufgaben", "Aufgabe gespeichert"), deleteChore: a("aufgaben", "Aufgabe gelöscht"), toggleChore: a("aufgaben", "Aufgabe abgehakt oder geöffnet"),
   saveBacklogItem: a("aufgaben", "Backlog-Aufgabe gespeichert"), reorderBacklog: a("aufgaben", "Backlog sortiert", { minor: true }),
   assignBacklog: a("aufgaben", "Aus dem Backlog verteilt"), returnToBacklog: a("aufgaben", "Zurück ins Backlog"),
-  approveCompletion: a("aufgaben", "Aufgabe freigegeben"), rejectCompletion: a("aufgaben", "Aufgabe abgelehnt"),
+  approveAll: a("aufgaben", "Alle Erledigungen freigegeben"), approveCompletion: a("aufgaben", "Aufgabe freigegeben"), rejectCompletion: a("aufgaben", "Aufgabe abgelehnt"),
   saveChoreCategory: a("aufgaben", "Kategorie gespeichert"), deleteChoreCategory: a("aufgaben", "Kategorie gelöscht"),
   saveReward: a("aufgaben", "Schatz gespeichert"), deleteReward: a("aufgaben", "Schatz gelöscht"),
   requestRedemption: a("aufgaben", "Schatz angefragt"), resolveRedemption: a("aufgaben", "Schatz-Anfrage beantwortet"),
@@ -89,7 +89,7 @@ export const metaOf = (name: string): ActionMeta => (ACTIONS as Record<string, A
 
 /** Serveraktionen, die bewusst nicht im Verlauf stehen: nur lesend, Anmeldung, Gerät oder reiner Abgleich. */
 export const NOT_AUDITED = [
-  "dismissNews", "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
+  "dismissNews", "hideStart", "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
   "shoppingSuggestions", "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote", "immichChoices", "previewImmichPhotos", "syncImmichNow",
 ];

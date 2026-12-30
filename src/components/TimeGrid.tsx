@@ -3,7 +3,7 @@ import { Overflow } from "./Overflow";
 import { WeekScroll } from "./WeekScroll";
 import { dayNum, dowLabel, toMin } from "@/lib/dates";
 import { personsOf, type CalItem } from "@/lib/cal";
-import { layoutDay, occursOn } from "@/lib/rules";
+import { daySpan, layoutDay, occursOn, startLabel } from "@/lib/rules";
 import type { Person } from "@/lib/types";
 
 const FIRST = 360; // Raster beginnt um 6 Uhr
@@ -42,8 +42,8 @@ export function TimeGrid({
           const items = rows
             .filter((e) => !e.allDay && e.startTime && e.endTime && occursOn(e, d))
             .map((ev) => {
-              const s = Math.max(FIRST, toMin(ev.startTime!));
-              return { ev, s, e: Math.min(1440, Math.max(toMin(ev.endTime!), s + 30)) };
+              const { from, to } = daySpan(ev, d), s = Math.max(FIRST, toMin(from));
+              return { ev, s, e: Math.min(1440, Math.max(toMin(to), s + 30)) };
             });
           const placed = layoutDay(items);
           const clusters = [...new Set(placed.map((x) => x.cluster))]
@@ -60,7 +60,7 @@ export function TimeGrid({
                 return (
                   <EventItem
                     key={x.ev.key} item={x.ev} day={d} persons={personsOf(x.ev, people)} people={people} canEdit={canEdit} today={today}
-                    variant="block" short={x.e - x.s < TWO_LINES ? x.ev.startTime! : undefined} time={`${x.ev.startTime} – ${x.ev.endTime}${single && x.ev.location ? ` · ${x.ev.location}` : ""}`}
+                    variant="block" short={x.e - x.s < TWO_LINES ? startLabel(x.ev, d) : undefined} time={`${x.ev.startTime} – ${x.ev.endTime}${single && x.ev.location ? ` · ${x.ev.location}` : ""}`}
                     style={{
                       top: `calc(${(x.s - FIRST) / 60} * var(--hh))`,
                       height: `calc(${(x.e - x.s) / 60} * var(--hh))`,

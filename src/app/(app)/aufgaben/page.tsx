@@ -1,3 +1,4 @@
+import { wasRejected } from "@/lib/chore-done";
 import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -8,7 +9,7 @@ import { ChoreCard } from "@/components/ChoreCard";
 import { More } from "@/components/Compact";
 import { MobileChores } from "@/components/MobileChores";
 import { ModalButton } from "@/components/Modal";
-import { approveCompletion, rejectCompletion } from "@/app/actions";
+import { approveAll, approveCompletion, rejectCompletion } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
 import { colorVars } from "@/lib/colors";
 import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
@@ -58,7 +59,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
 
   const packHref = (c: { tripId: number | null; assigneeId: number | null }) => (c.tripId ? `/listen/packen/${c.tripId}${c.assigneeId ? `?p=u${c.assigneeId}` : ""}` : undefined);
   const subOf = (c: (typeof list)[number]) =>
-    `${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate, stateOf(c.id) === "open" ? c.overdueSince ?? c.carriedSince : null, c)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
+    `${stateOf(c.id) === "open" && wasRejected(c.id, date) ? "↩ Bitte noch einmal ansehen · " : ""}${c.petId && !c.title.includes(pets.find((p) => p.id === c.petId)?.name ?? "\u0000") ? `${pets.find((p) => p.id === c.petId)?.name ?? "Tier"} · ` : ""}${repeatLabel(c.days, c.onceDate, stateOf(c.id) === "open" ? c.overdueSince ?? c.carriedSince : null, c)}${c.points ? ` · +${c.points}` : ""}${c.estimateMinutes ? ` · ⏱\u00a0${fmtMinutes(c.estimateMinutes).replace(/ /g, "\u00a0")}` : ""}`;
   const rawOf = (id: number) => all.find((c) => c.id === id); // in „list“ steht bei Tieren schon die Vertretung, bearbeitet wird das Original
   // Tieraufgaben ohne Person stehen beim Tier statt unter „Allgemein“
   const activePets = pets.filter((p) => p.active);
@@ -138,6 +139,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
           {pending.length === 0 && <p className="lead">Nichts offen.</p>}
           {!ctx.canEdit && pending.length > 0 && <p className="lead">Zum Freigeben bitte erst entsperren: oben auf das Schloss 🔒 tippen.</p>}
+          {ctx.canEdit && pending.length > 1 && <p><ActionButton action={approveAll} className="btn primary" keepOpen>Alle {pending.length} freigeben</ActionButton></p>}
           <div className="list" style={{ padding: 0 }}>
             {pending.map((p) => {
               const c = all.find((x) => x.id === p.choreId)!;

@@ -31,6 +31,9 @@ export function Field({ label, hint, as = "label", children }: { label: string; 
   );
 }
 
+const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const clock = (n: number) => { const m = ((n % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+
 /** `day`: der angetippte Tag, bei Serien nicht unbedingt der erste */
 type EventFormProps = { people: Person[]; ev?: EventRow; day?: string; today: string; google?: { sourceId: number; extId: number } };
 
@@ -49,6 +52,10 @@ function EventFormInner({ people, ev: given, day, today, google, asCopy, onCopy 
   const one = series && scope === "one";
   const dayText = day ? `${dowLabel(day)}, ${fmtDM(day)}` : "";
   const [allDay, setAllDay] = useState(ev?.allDay ?? false);
+  const [start, setStart] = useState(ev?.startTime ?? "09:00");
+  const [end, setEnd] = useState(ev?.endTime ?? "10:00");
+  // Das Ende wandert mit dem Beginn, die Dauer bleibt
+  const moveStart = (v: string) => { if (v && start && end) setEnd(clock(mins(end) + mins(v) - mins(start))); setStart(v); };
   const { targets, defaultTarget } = useWriteTargets();
   const [target, setTarget] = useState(defaultTarget);
   return (
@@ -108,8 +115,8 @@ function EventFormInner({ people, ev: given, day, today, google, asCopy, onCopy 
       <label className="check"><input type="checkbox" name="allDay" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Ganztägig</label>
       {!allDay && (
         <div className="row">
-          <Field label="Beginn"><input type="time" name="startTime" required defaultValue={ev?.startTime ?? "09:00"} /></Field>
-          <Field label="Ende"><input type="time" name="endTime" required defaultValue={ev?.endTime ?? "10:00"} /></Field>
+          <Field label="Beginn"><input type="time" name="startTime" required value={start} onChange={(e) => moveStart(e.target.value)} /></Field>
+          <Field label="Ende" hint={start && end && end < start ? "Am nächsten Tag" : undefined}><input type="time" name="endTime" required value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
         </div>
       )}
       {!google && !one && <Field label="Wiederholung">
@@ -203,7 +210,7 @@ export function RewardForm({ reward }: { reward?: Reward }) {
 /** Nur diese Felder gehen an den Browser, nie die ganze Zeile (sie enthält die Hashes von Passwort und PIN). */
 export type UserFormData = Pick<User, "id" | "name" | "role" | "colorKey" | "emoji" | "photoName" | "aliases" | "email" | "inSchool" | "birthday">;
 
-export function UserForm({ user, canDelete }: { user?: UserFormData; canDelete?: boolean }) {
+export function UserForm({ user, canDelete, defaultColor = "teal" }: { user?: UserFormData; canDelete?: boolean; defaultColor?: string }) {
   return (
     <ActionForm
       action={saveUser}
@@ -212,7 +219,7 @@ export function UserForm({ user, canDelete }: { user?: UserFormData; canDelete?:
     >
       {user && <input type="hidden" name="id" value={user.id} />}
       <Field label="Name"><input name="name" required defaultValue={user?.name} /></Field>
-      <Field label="Farbe" as="div"><ColorPicker name="colorKey" defaultValue={user?.colorKey ?? "teal"} /></Field>
+      <Field label="Farbe" as="div"><ColorPicker name="colorKey" defaultValue={user?.colorKey ?? defaultColor} /></Field>
       <Field label="Symbol statt Initiale" as="div"><EmojiPicker name="emoji" defaultValue={user?.emoji ?? ""} allowNone /></Field>
       <Field label="Foto (optional)" hint="Ersetzt Symbol und Initiale. Am besten JPG oder PNG, es wird quadratisch zugeschnitten.">
         <input type="file" name="photo" accept="image/*" />

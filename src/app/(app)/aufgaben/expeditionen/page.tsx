@@ -37,6 +37,7 @@ export default async function ExpeditionenPage() {
         <div className="grow" />
         <ModalButton label={`+ ${EXP.one} anlegen`} title={`Neue ${EXP.one}`} className="btn primary"><ExpeditionForm /></ModalButton>
       </div>
+      {all.length > 0 && <p className="hint pagehint">Eine {EXP.one} ist ein größeres Vorhaben aus vielen kleinen Aufgaben.</p>}
       {all.length === 0 && <p className="empty">Noch keine {EXP.one}. Eine {EXP.one} bündelt viele kleine Aufgaben zu einem größeren Vorhaben, zum Beispiel „Kinderzimmer umgestalten“.</p>}
       {open.length > 0 && <div className="expgrid">{open.map(card)}</div>}
       {done.length > 0 && <><h3 className="sect">Geschafft 🎉</h3><div className="expgrid">{done.map(card)}</div></>}
