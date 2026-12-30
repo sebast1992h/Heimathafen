@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
@@ -193,7 +194,7 @@ export function BacklogForm({ people, chore }: { people: Person[]; chore?: Chore
   );
 }
 
-export function RewardForm({ reward }: { reward?: Reward }) {
+export function RewardForm({ reward, preset }: { reward?: Reward; preset?: { title: string; emoji: string; cost: number } }) {
   return (
     <ActionForm
       action={saveReward}
@@ -201,9 +202,9 @@ export function RewardForm({ reward }: { reward?: Reward }) {
       extra={reward && <ActionButton action={() => deleteReward(reward.id)} className="btn danger" confirm="Diesen Schatz löschen?">Löschen</ActionButton>}
     >
       {reward && <input type="hidden" name="id" value={reward.id} />}
-      <Field label="Titel"><input name="title" required defaultValue={reward?.title} /></Field>
-      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={reward?.emoji ?? "🍦"} /></Field>
-      <Field label="Preis in Punkten"><input type="number" name="cost" min={1} required defaultValue={reward?.cost ?? 10} /></Field>
+      <Field label="Titel"><input name="title" required defaultValue={reward?.title ?? preset?.title} /></Field>
+      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={reward?.emoji ?? preset?.emoji ?? "🍦"} /></Field>
+      <Field label="Preis in Punkten"><input type="number" name="cost" min={1} required defaultValue={reward?.cost ?? preset?.cost ?? 10} /></Field>
     </ActionForm>
   );
 }
@@ -256,7 +257,7 @@ export function UserForm({ user, canDelete, defaultColor = "teal" }: { user?: Us
   );
 }
 
-export function ListForm({ list }: { list?: typeof lists.$inferSelect }) {
+export function ListForm({ list, title }: { list?: typeof lists.$inferSelect; title?: string }) {
   return (
     <ActionForm
       action={saveList}
@@ -264,7 +265,7 @@ export function ListForm({ list }: { list?: typeof lists.$inferSelect }) {
       extra={list && <ActionButton action={() => deleteList(list.id)} className="btn danger" confirm="Diese Liste mit allen Einträgen löschen?">Löschen</ActionButton>}
     >
       {list && <input type="hidden" name="id" value={list.id} />}
-      <Field label="Name"><input name="title" required defaultValue={list?.title} /></Field>
+      <Field label="Name"><input name="title" required defaultValue={list?.title ?? title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={list?.emoji ?? "🛒"} /></Field>
       <label className="check"><input type="checkbox" name="grouped" defaultChecked={list?.grouped ?? true} /> Nach Kategorien gruppieren (Obst, Milch, Vorrat …)</label>
       <Field label="Sortierung" as="div" hint="Bei „Eigene Reihenfolge“ ziehst du die Einträge am Griff ⠿ an die richtige Stelle.">
@@ -481,7 +482,7 @@ export function FrameSettingsForm({ settings, immich }: { settings: FrameSetting
           <option value="black">Ganz schwarz</option>
         </select>
       </Field>
-      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an, außer Home Assistant schaltet die Ruhe ein (siehe Anleitung). Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
+      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an, außer Home Assistant schaltet die Ruhe ein . Der Browser kann die Hintergrundbeleuchtung nicht ausschalten. <Link href="/hilfe?t=nachts">Mehr dazu</Link></small>
     </ActionForm>
   );
 }

@@ -1,6 +1,6 @@
 # Handbuch
 
-[Zurück zur Übersicht](../README.md)
+[Zurück zur Übersicht](../README.md) · Kurze Antworten: [Häufige Fragen](hilfe.md)
 
 - [Schulferien und freie Tage](#schulferien-und-freie-tage)
 - [Live-Aktualisierung](#live-aktualisierung)

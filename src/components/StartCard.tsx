@@ -16,6 +16,7 @@ export function StartCard({ steps }: { steps: Step[] }) {
           </li>
         ))}
       </ol>
+      <Link className="btn small" href="/hilfe">Hilfe öffnen</Link>
       <ActionButton action={hideStart} className="btn small">Ausblenden</ActionButton>
     </section>
   );

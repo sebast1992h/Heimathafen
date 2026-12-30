@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ModalButton } from "@/components/Modal";
@@ -32,7 +33,10 @@ export default async function TierePage() {
         {ctx.canEdit && <ModalButton label="+ Tier anlegen" title="Neues Tier" className="btn primary"><PetForm today={today} /></ModalButton>}
       </div>
       {pets.length === 0 ? (
-        <p className="empty">Noch kein Haustier angelegt.{ctx.canEdit ? " Mit „Tier anlegen“ geht es los." : " Zum Anlegen bitte oben rechts entsperren."}</p>
+        <EmptyState emoji="🐾" title="Noch kein Haustier" help="tier"
+          text={<>Trag euer Tier ein, dann sehen alle, ob es schon gefüttert wurde. Medikamente, Impfungen und Futter haben hier auch ihren Platz.{!ctx.canEdit && (ctx.isDisplay ? " Zum Anlegen oben auf das Schloss 🔒 tippen." : " Ein Elternteil kann es anlegen.")}</>}>
+          {ctx.canEdit && <ModalButton label="+ Tier anlegen" title="Neues Tier" className="btn primary small"><PetForm today={today} /></ModalButton>}
+        </EmptyState>
       ) : (
         <div className="petgrid">
           {pets.map((p) => {

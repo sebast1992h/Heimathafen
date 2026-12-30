@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/EmptyState";
+import { getAiSettings } from "@/lib/ai";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -44,9 +46,17 @@ export default async function StundenplanPage({ searchParams }: { searchParams: 
         )}
       </div>
       {!person ? (
-        <p className="empty">Noch keine Person angelegt.</p>
+        <EmptyState emoji="🎒" title="Noch kein Schulkind" help="stundenplan" text="Der Stundenplan gehört zu einem Schulkind. Kreuze das im Profil des Kindes an, dann geht es hier weiter.">
+          {ctx.canEdit && <Link className="btn primary small" href="/verwaltung?tab=profile">Zu den Profilen</Link>}
+        </EmptyState>
       ) : mine.length === 0 ? (
-        <p className="empty">Für {person.name} gibt es noch keinen Stundenplan.{ctx.canEdit ? " Mit „+ Stunde“ legst du die erste an." : " Ein Elternteil kann Stunden anlegen."}</p>
+        <EmptyState emoji="📚" title={`Noch kein Stundenplan für ${person.name}`} help="stundenplan"
+          text={ctx.canEdit ? "Eine Stunde lässt sich für mehrere Wochentage auf einmal anlegen. Was unter „Mitnehmen“ steht, erscheint morgens als Liste für die Schultasche." : "Ein Elternteil kann die Stunden eintragen. Dann siehst du hier deine Woche."}>
+          {ctx.canEdit && <>
+            <ModalButton label="Erste Stunde anlegen" title="Neue Stunde" className="btn primary small"><LessonForm people={people} personId={person.id} /></ModalButton>
+            {!ctx.isDisplay && getAiSettings().on && <Link className="btn small" href="/erfassen">✨ Vom Foto übernehmen</Link>}
+          </>}
+        </EmptyState>
       ) : null}
       {person && (
         <div className="cols tt" style={colorVars(person.colorKey)}>

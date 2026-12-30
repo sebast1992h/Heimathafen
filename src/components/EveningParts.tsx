@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { EVENING_IDLE_MS, inEvening, type EveningSettings } from "@/lib/evening-core";
+import { slowPage } from "@/lib/board-core";
 import { berlinNow } from "./MorningParts";
 
 const OFF_KEY = "hh_evening_off";
@@ -29,7 +30,7 @@ export function EveningWatcher({ settings, tz, mode, except }: { settings: Eveni
     const check = () => {
       const active = eveningActive(settings, tz);
       if (mode === "stay") { if (!active) router.replace("/"); return; }
-      const busy = path === except || path.startsWith("/verwaltung") || path === "/konto" || !!document.querySelector("[data-modal]");
+      const busy = path === except || slowPage(path) || path === "/konto" || !!document.querySelector("[data-modal]");
       if (active && !busy && Date.now() - last.current >= EVENING_IDLE_MS) router.replace("/abend");
     };
     if (mode === "stay") check();

@@ -40,7 +40,7 @@ async function scanFolder(sub: string): Promise<Scan> {
   const files = new Map<string, string>();
   const done = (error: string | null): Scan => ({ key: sub, at: Date.now(), files, error });
   let root: string, start: string;
-  try { root = await fs.promises.realpath(/*turbopackIgnore: true*/ FRAME_DIR()); } catch { return done("Der Bilderordner ist nicht eingebunden (siehe README, Fotorahmen)."); }
+  try { root = await fs.promises.realpath(/*turbopackIgnore: true*/ FRAME_DIR()); } catch { return done("Der Bilderordner ist nicht eingebunden (siehe Hilfe, Stichwort „Bilderordner“)."); }
   try { start = await fs.promises.realpath(/*turbopackIgnore: true*/ path.join(root, sub)); } catch { return done(`Der Unterordner „${sub}“ wurde nicht gefunden.`); }
   if (start !== root && !start.startsWith(root + path.sep)) return done("Der Unterordner liegt außerhalb des Bilderordners.");
   const found: string[] = [];

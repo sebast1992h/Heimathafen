@@ -8,6 +8,7 @@ import { BoardReturn } from "@/components/BoardReturn";
 import { ChoreCard, type SkipInfo } from "@/components/ChoreCard";
 import { EveningEnd, EveningWatcher } from "@/components/EveningParts";
 import { FrameOverlay } from "@/components/FrameOverlay";
+import { HelpButton } from "@/components/HelpParts";
 import { PackItem } from "@/components/MorningParts";
 import { DoseButton } from "@/components/PetParts";
 import { Envelope } from "@/components/Post";
@@ -134,6 +135,7 @@ export default async function AbendPage({ searchParams }: { searchParams: Promis
           </div>
         )}
         <div className="grow" />
+        {!ctx.isDisplay && <HelpButton viewer={{ kid: ctx.user.role === "child", canEdit: ctx.canEdit }} />}
         <EveningEnd tz={ctx.tz} auto={auto} />
       </header>
       <div className={`emissing${missing.length ? "" : " ok"}`} role="status">

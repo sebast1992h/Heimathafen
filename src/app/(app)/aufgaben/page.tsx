@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/EmptyState";
+import { ChoreForm } from "@/components/ChoreForm";
 import { wasRejected } from "@/lib/chore-done";
 import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
@@ -132,6 +134,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   };
 
   const faces = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })); // nur, was der Browser braucht
+  const none = !all.some((c) => c.active) && doses.length === 0; // ganz am Anfang: noch nie etwas angelegt
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
 
@@ -187,7 +190,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         </ModalButton>
         </More>
       </div>
-      {mp && (
+      {mp && !none && (
         <MobileChores
           key={`${mp.id}-${date}`} person={{ id: mp.id, name: mp.name, colorKey: mp.colorKey, emoji: mp.emoji, photoName: mp.photoName }}
           newChore={{ mode: ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied", today, people: faces }}
@@ -199,7 +202,13 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           {soon("mob")}
         </MobileChores>
       )}
-      {list.length === 0 && doses.length === 0 ? (
+      {none && (
+        <EmptyState emoji="✅" title="Noch keine Aufgaben" help="aufgabe"
+          text={ctx.canEdit ? "Was wiederholt sich bei euch, und wer macht es? Fang mit einer Sache an, zum Beispiel Tisch decken oder Zähne putzen. Für Erledigtes gibt es Punkte." : "Hier stehen bald deine Aufgaben. Ein Elternteil legt sie an."}>
+          {ctx.canEdit && <ModalButton label="Erste Aufgabe anlegen" title="Neue Aufgabe" className="btn primary small"><ChoreForm people={faces} today={today} /></ModalButton>}
+        </EmptyState>
+      )}
+      {none ? null : list.length === 0 && doses.length === 0 ? (
         <p className="empty desk">Für diesen Tag gibt es keine Aufgaben. Mit dem Plus legst du eine an.</p>
       ) : (
         <div className="cols desk">

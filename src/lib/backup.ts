@@ -55,7 +55,7 @@ export function checkTarget(): { ok: boolean; message: string; sameDisk: boolean
     fs.writeFileSync(/*turbopackIgnore: true*/ probe, "ok");
     fs.rmSync(/*turbopackIgnore: true*/ probe, { force: true });
   } catch {
-    return { ok: false, sameDisk: false, message: "In den Sicherungsordner kann nicht geschrieben werden. Bei einem Netzlaufwerk muss der Benutzer mit der Nummer 1000 schreiben dürfen (siehe README)." };
+    return { ok: false, sameDisk: false, message: "In den Sicherungsordner kann nicht geschrieben werden. Bei einem Netzlaufwerk muss der Benutzer mit der Nummer 1000 schreiben dürfen (siehe Hilfe, Stichwort „Netzlaufwerk“)." };
   }
   let sameDisk = false;
   try { sameDisk = fs.statSync(/*turbopackIgnore: true*/ dir).dev === fs.statSync(/*turbopackIgnore: true*/ DATA_DIR).dev; } catch {}

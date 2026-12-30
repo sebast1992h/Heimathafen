@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -48,7 +49,13 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
         </SwipeRow>
       </div>
       {!sel ? (
-        <p className="empty">Noch keine Liste. {ctx.canEdit ? "Mit „+ Neue Liste“ legst du eine an." : "Ein Elternteil kann eine Liste anlegen."}</p>
+        <EmptyState emoji="🛒" title="Noch keine Liste" help="liste"
+          text={ctx.canEdit ? "Eine Einkaufsliste ist der beste Anfang: Jeder schreibt dazu, was fehlt, und der Essensplan füllt sie mit." : "Hier schreibt ihr auf, was fehlt. Ein Elternteil kann eine Liste anlegen."}>
+          {ctx.canEdit && <>
+            <ModalButton label="🛒 Einkaufsliste anlegen" title="Neue Liste" className="btn primary small"><ListForm title="Einkauf" /></ModalButton>
+            <Link className="btn small" href="/verwaltung?tab=verbindungen">Mit Bring! verbinden</Link>
+          </>}
+        </EmptyState>
       ) : (
         <div className="scroll listpane">
           <div className="listhead">
@@ -64,7 +71,7 @@ export default async function ListenPage({ searchParams }: { searchParams: Promi
           </div>
           {link?.lastError && <p className="form-error">{link.lastError}</p>}
           <AddItem listId={sel.id} />
-          {items.length === 0 && <p className="hint" style={{ padding: "1rem 0" }}>Die Liste ist leer.</p>}
+          {items.length === 0 && <p className="hint" style={{ padding: "1rem 0" }}>Die Liste ist leer. Schreib oben hinein, was fehlt.</p>}
           {sel.grouped ? (
             CATEGORIES.map((c) => {
               const rows = items.filter((i) => !i.checked && (isCategory(i.category) ? i.category : "sonstiges") === c.key);

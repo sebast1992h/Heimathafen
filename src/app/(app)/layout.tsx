@@ -32,6 +32,7 @@ import { getMorningSettings } from "@/lib/morning";
 import { departingToday, nextTrip } from "@/lib/trips";
 import { getProblems } from "@/lib/health";
 import { ProblemNotice } from "@/components/ProblemNotice";
+import { HelpButton } from "@/components/HelpParts";
 import { FailToast } from "@/components/FailToast";
 import { NewsNotice } from "@/components/NewsNotice";
 import { newsNotice } from "@/lib/news-state";
@@ -61,7 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <CategoriesProvider categories={listCategories(ctx.family.id)}>
     <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
     <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
-    <div className="app">
+    <div className="app" data-display={ctx.isDisplay || undefined}>
       <Nav showTimetable={ctx.people.some((p) => p.inSchool)} showBoard={!!tafel} />
       <header className="top">
         <div className="title">
@@ -75,6 +76,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
         <NotifyBell unread={unread} items={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, url: n.url, kind: n.kind, at: n.createdAt, read: n.readAt !== null }))} />
+        {/* Das Wanddisplay bleibt ruhig: Hilfe gibt es nur an eigenen Geräten */}
+        {!ctx.isDisplay && <Suspense fallback={null}><HelpButton viewer={{ kid: ctx.user.role === "child", canEdit: ctx.canEdit }} /></Suspense>}
         {ctx.canEdit
           ? <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
           : !ctx.isDisplay && <Link href="/konto" className="iconbtn" aria-label="Mein Gerät" title="Mein Gerät">👤</Link>}

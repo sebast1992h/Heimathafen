@@ -4,6 +4,7 @@ import { useSafeTransition } from "@/lib/use-safe-transition";
 import { usePathname, useRouter } from "next/navigation";
 import { togglePack } from "@/app/actions";
 import { checkTripItem } from "@/app/trip-actions";
+import { slowPage } from "@/lib/board-core";
 import { inMorning, type MorningSettings } from "@/lib/morning-core";
 
 const OFF_KEY = "hh_morning_off";
@@ -25,7 +26,7 @@ export function MorningWatcher({ settings, tz, mode, except }: { settings: Pick<
       let dismissed = false;
       try { dismissed = localStorage.getItem(OFF_KEY) === n.date; } catch { /* Speicher gesperrt */ }
       if (mode === "enter") {
-        if (active && !dismissed && path !== except && path !== "/morgen" && !path.startsWith("/verwaltung") && path !== "/konto" && !document.querySelector("[data-modal]")) router.replace("/morgen");
+        if (active && !dismissed && path !== except && path !== "/morgen" && !slowPage(path) && path !== "/konto" && !document.querySelector("[data-modal]")) router.replace("/morgen");
       } else if (!active || dismissed) router.replace("/");
     };
     check();

@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { WeatherSource } from "@/components/WeatherSource";
 import { ChoreCard } from "@/components/ChoreCard";
 import { FrameOverlay } from "@/components/FrameOverlay";
+import { HelpButton } from "@/components/HelpParts";
 import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { MorningEnd, MorningWatcher, PackItem, TripPackItem } from "@/components/MorningParts";
 import { requireCtx } from "@/lib/auth";
@@ -137,6 +138,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           </Link>
         ); })}
         <div className="grow" />
+        {!ctx.isDisplay && <HelpButton viewer={{ kid: ctx.user.role === "child", canEdit: ctx.canEdit }} />}
         <MorningEnd tz={ctx.tz} preview={preview} />
       </header>
       <div className="mcols">

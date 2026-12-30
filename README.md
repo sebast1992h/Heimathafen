@@ -77,6 +77,7 @@ Für Push-Mitteilungen und die Installation als App auf dem iPhone braucht es HT
 | Du möchtest … | Hier steht es |
 | --- | --- |
 | HTTPS, Wanddisplay, Datensicherung, Benachrichtigungen einrichten | [Installation und Betrieb](docs/installation.md) |
+| schnelle Antworten auf häufige Fragen (auch in der App unter „?“) | [Häufige Fragen](docs/hilfe.md) |
 | wissen, wie Morgenansicht, Fotorahmen, Haustiere, Packlisten, Bring! oder Mealie funktionieren | [Handbuch](docs/handbuch.md) |
 | Home Assistant oder Google-Kalender anbinden | [Anbindungen](docs/home-assistant.md) |
 | am Code mitarbeiten | [Entwicklung](docs/entwicklung.md) |

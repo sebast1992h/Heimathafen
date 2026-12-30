@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSafeTransition } from "@/lib/use-safe-transition";
 import { ActionForm } from "./ActionForm";
@@ -71,7 +72,7 @@ export function NotifySettings({ remEventMin, remApprovals, isParent, devices }:
       <div className="row-item" style={{ display: "grid", gap: ".6rem" }}>
         <b>Push auf diesem Gerät</b>
         {env === null ? <small className="hint">Prüfe …</small> : !env.secure ? (
-          <small className="hint">Dieses Gerät erreicht Heimathafen über eine Adresse ohne HTTPS. Push funktioniert dann nicht, die Glocke oben aber schon. Wie du HTTPS einrichtest, steht in der README unter „Benachrichtigungen“.</small>
+          <small className="hint">Dieses Gerät erreicht Heimathafen über eine Adresse ohne HTTPS. Push funktioniert dann nicht, die Glocke oben aber schon. <Link href="/hilfe?t=mitteilungen">Mehr dazu</Link></small>
         ) : !env.supported || (env.ios && !env.standalone) ? (
           <small className="hint">{env.ios && !env.standalone ? "Auf dem iPhone und iPad: zuerst im Safari-Menü „Zum Home-Bildschirm“ wählen, dann die App vom Home-Bildschirm öffnen und hier aktivieren." : "Dieser Browser kann keine Push-Benachrichtigungen. Die Glocke oben funktioniert trotzdem."}</small>
         ) : (

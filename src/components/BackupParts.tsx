@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useSafeTransition } from "@/lib/use-safe-transition";
 import { backupNow, restoreBackup, saveBackupSettings } from "@/app/backup-actions";
@@ -11,7 +12,7 @@ export function BackupSettingsForm({ enabled, at, keep }: { enabled: boolean; at
       <label className="check"><input type="checkbox" name="enabled" defaultChecked={enabled} /> Jeden Tag automatisch sichern</label>
       <Field label="Uhrzeit"><input type="time" name="at" required defaultValue={at} /></Field>
       <Field label="Wie viele Sicherungen bleiben erhalten?" hint="Ist eine neue Sicherung fertig, werden die ältesten darüber hinaus gelöscht."><input type="number" name="keep" min={1} max={100} defaultValue={keep} /></Field>
-      <p className="hint">Der Zielordner (zum Beispiel ein Netzlaufwerk) wird in der Datei <code>.env</code> mit <code>BACKUP_DIR</code> festgelegt, siehe README.</p>
+      <p className="hint">Der Zielordner (zum Beispiel ein Netzlaufwerk) wird in der Datei <code>.env</code> mit <code>BACKUP_DIR</code> festgelegt. <Link href="/hilfe?t=sicherungsordner">So geht’s</Link></p>
     </ActionForm>
   );
 }

@@ -8,9 +8,11 @@ import { visibleStates, visibleVouchers, type CardState, type Track } from "@/li
 import { colorVars } from "@/lib/colors";
 import { nowIn } from "@/lib/dates";
 import { repeatLabel } from "@/lib/rules";
+import Link from "next/link";
 import { ActionButton } from "./ActionForm";
+import { EmptyState } from "./EmptyState";
 import { Avatar } from "./Avatar";
-import { EditCardButton, NewCardButton, type CardPerson } from "./CardForm";
+import { CardTemplateButtons, EditCardButton, NewCardButton, type CardPerson } from "./CardForm";
 import { Confetti } from "./Confetti";
 
 const TIMES = { morning: "morgens", day: "tagsüber", evening: "abends" } as const;
@@ -77,7 +79,12 @@ export function CardSection({ ctx }: { ctx: Ctx }) {
               <span style={{ marginLeft: "auto" }}><ActionButton action={redeemVoucher.bind(null, v.id)} className="btn primary small" keepOpen>Einlösen</ActionButton></span>
             </div>
           ))}
-          {states.length === 0 && ctx.canEdit && <p className="hint">Noch keine Schatzkarte. Zum Beispiel: 10 Tage lang morgens und abends Zähne putzen.</p>}
+          {states.length === 0 && ctx.canEdit && (
+            <EmptyState emoji="🗺️" title="Noch keine Schatzkarte" help="schatzkarte" className="left"
+              text={people.some((p) => p.chores.length) ? "Ein Ziel über mehrere Tage am Stück, zum Beispiel 10 Tage lang Zähne putzen. Am Ende wartet ein Schatz. Beginne mit einer Vorlage:" : "Ein Ziel über mehrere Tage am Stück, zum Beispiel 10 Tage lang Zähne putzen. Am Ende wartet ein Schatz. Lege zuerst eine Aufgabe an, die sich wiederholt. Sie zählt dann für die Karte."}>
+              {people.some((p) => p.chores.length) ? <CardTemplateButtons people={people} rewards={rewardList} today={today} /> : <Link className="btn small" href="/aufgaben">Zu den Aufgaben</Link>}
+            </EmptyState>
+          )}
           {states.map((s) => (
             <section className="tcard" key={s.card.id} aria-label={s.card.title}>
               <div className="tcard-head">
