@@ -9,7 +9,7 @@ import type { ListOpt, RecipeInfo } from "@/lib/types";
 export type Dish = { id: number; title: string; emoji: string | null; leftover: boolean; course: string; recipe: RecipeInfo | null };
 
 /** Dialog einer Mahlzeit: bei einem Gericht direkt dessen Ansicht, bei mehreren die Übersicht der Gänge. */
-export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: string; dishes: Dish[]; canEdit: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string> }) {
+export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: string; dishes: Dish[]; canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string> }) {
   const [at, setAt] = useState<number | "add" | null>(null); // null = Übersicht
   // Beim ersten Gericht bleibt der Dialog auf seiner Abschlussmeldung, auch wenn die Seite neu lädt.
   const [fresh, setFresh] = useState(dishes.length === 0);
@@ -34,10 +34,15 @@ export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: str
     <div>
       <div className="menulist">
         {dishes.map((d) => (
-          <button type="button" key={d.id} className="pickrow" onClick={() => setAt(d.id)}>
-            <Thumb imageName={d.recipe?.imageName ?? null} emoji={d.leftover ? "♻️" : d.recipe?.emoji ?? d.emoji} size="sm" />
-            <span className="pt"><b>{d.title}</b><small>{d.course}</small></span>
-          </button>
+          <div key={d.id} className="dishrow">
+            <button type="button" className="pickrow" onClick={() => setAt(d.id)}>
+              <Thumb imageName={d.recipe?.imageName ?? null} emoji={d.leftover ? "♻️" : d.recipe?.emoji ?? d.emoji} size="sm" />
+              <span className="pt"><b>{d.title}</b><small>{d.course}</small></span>
+            </button>
+            {d.recipe?.sourceUrl && !c.isDisplay && (
+              <a className="btn small" href={d.recipe.sourceUrl} target="_blank" rel="noreferrer" aria-label={`Rezept öffnen: ${d.title}`}>Rezept ↗</a>
+            )}
+          </div>
         ))}
       </div>
       {c.canEdit && dishes.length > 0 && (

@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { choreCompletions, chores, trips } from "@/db/schema";
 import { getSetting } from "./settings";
 import { auditOff } from "./audit-context";
+import { syncPackTasks } from "./pack-tasks";
 
 /**
  * Offene einmalige Aufgaben wandern auf den heutigen Tag mit, bis sie erledigt oder gelöscht werden.
@@ -11,6 +12,7 @@ import { auditOff } from "./audit-context";
  * Ohne passende Aufgaben wird nichts geschrieben.
  */
 export function rollOverChores(familyId: number, today: string) {
+  syncPackTasks(familyId, today); // erst die Pack-Aufgaben aus den Terminregeln, dann der Übertrag
   auditOff(() => getDb().update(chores)
     .set({ overdueSince: sql`coalesce(${chores.overdueSince}, ${chores.onceDate})`, onceDate: today })
     .where(and(

@@ -50,7 +50,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
     if (m.id) times.set(m.id, (times.get(m.id) ?? 0) + 1);
   }
   const common = {
-    canEdit: ctx.canEdit, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null,
+    canEdit: ctx.canEdit, isDisplay: ctx.isDisplay, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null,
     tiles: [...recs].sort((a, b) => (times.get(b.id) ?? 0) - (times.get(a.id) ?? 0)).slice(0, 8).map(info),
     symbols: Object.fromEntries(db.select().from(itemSymbols).where(eq(itemSymbols.familyId, ctx.family.id)).all().map((s) => [s.name, s.symbol])),
   };

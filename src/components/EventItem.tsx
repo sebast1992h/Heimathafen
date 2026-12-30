@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { ModalShell } from "./Modal";
 import { EventForm } from "./Forms";
-import { colorVars } from "@/lib/colors";
+import { colorVars, markVars } from "@/lib/colors";
 import { fmtDM } from "@/lib/dates";
 import type { CalItem } from "@/lib/cal";
 import type { Person } from "@/lib/types";
@@ -27,7 +27,7 @@ export function EventItem({
   const label = `${item.title}${item.emoji ? ` ${item.emoji}` : ""}`;
   return (
     <>
-      <button type="button" className={`ev ${variant}${short ? " short" : ""}${item.holiday ? " holiday" : ""}`} style={{ ...colorVars(persons[0]?.colorKey ?? item.colorKey), ...style }} onClick={() => setOpen(true)}>
+      <button type="button" className={`ev ${variant}${short ? " short" : ""}${item.holiday ? " holiday" : ""}${item.mark ? " marked" : ""}${item.hidden ? " hiddenev" : ""}`} style={{ ...colorVars(persons[0]?.colorKey ?? item.colorKey), ...markVars(item.mark), ...style }} onClick={() => setOpen(true)}>
         {short && <small>{short}</small>}
         <b>{label}</b>
         {!short && time && <small>{time}</small>}

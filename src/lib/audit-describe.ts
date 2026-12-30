@@ -8,7 +8,7 @@ export function changesOf(sqlite: Database.Database, token: string): Change[] {
 }
 
 // Welche der Änderungen benennt die Handlung am besten?
-const MAIN = ["chore_completions", "redemptions", "users", "pets", "trips", "trip_gear", "expeditions", "lists", "rewards", "treasure_cards", "chores", "events", "timetable", "meal_plan", "recipes", "list_items", "trip_items"];
+const MAIN = ["event_rules", "chore_completions", "redemptions", "users", "pets", "trips", "trip_gear", "expeditions", "lists", "rewards", "treasure_cards", "chores", "events", "timetable", "meal_plan", "recipes", "list_items", "trip_items"];
 const rank = (t: string) => { const i = MAIN.indexOf(t); return i < 0 ? MAIN.length : i; };
 
 /** Kurzer Gegenstand der Handlung, z. B. der Titel der Aufgabe. */

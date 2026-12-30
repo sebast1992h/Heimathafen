@@ -211,6 +211,13 @@
       "when": 1798575458243,
       "tag": "0029_kategorien",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798630714034,
+      "tag": "0030_terminregeln",
+      "breakpoints": true
     }
   ]
 }
