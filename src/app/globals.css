@@ -1221,3 +1221,5 @@ a.bigrow { text-decoration: none; }
 .ev.hiddenev { opacity: .45; border-style: dashed; }
 .rulesym { font-size: 1.3rem; }
 .rulehits { margin: -.4rem 0 .6rem; }
+.ruletask { border: 2px solid var(--line); border-radius: 1rem; padding: .7rem; margin: 0 0 .6rem; min-width: 0; }
+[data-modal] form h3.h3 { padding-left: 0; }

@@ -26,7 +26,7 @@ export async function runReminders(at: Date = new Date()) {
     const plans = [];
 
     const items = loadCalItems({ people, family: { id: fam.id }, canEdit: false }, now.date, addDays(now.date, 1));
-    plans.push(...planEventReminders(items, login.map((u) => ({ id: u.id, remEventMin: u.remEventMin })), now.date, nowMin));
+    plans.push(...planEventReminders(items, login.map((u) => ({ id: u.id, remEventMin: u.remEventMin, role: u.role })), now.date, nowMin));
 
     rollOverChores(fam.id, now.date); // auch ohne geöffnete Seite, damit die Erinnerung kommt
     const all = applyAssignees(withHistory(db.select().from(chores).where(and(eq(chores.familyId, fam.id), eq(chores.active, true), eq(chores.backlog, false))).all()), now.date, getAbsences(fam.id))

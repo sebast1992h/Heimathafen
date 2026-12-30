@@ -744,6 +744,8 @@ export const noteReads = sqliteTable(
 export type ChoreCategory = typeof choreCategories.$inferSelect;
 
 // Terminregeln: Stichwörter im Titel bestimmen Symbol, Hervorhebung, Tageshinweis und Pack-Aufgabe.
+export type RuleTask = { id: number; title: string; after: boolean; days: number; time: "morning" | "day" | "evening"; assigneeId: number | null; points: number; approval: boolean };
+
 export const eventRules = sqliteTable("event_rules", {
   id: pk(),
   familyId: integer("family_id").notNull(),
@@ -752,12 +754,12 @@ export const eventRules = sqliteTable("event_rules", {
   colorKey: text("color_key"), // leer = nicht hervorheben
   hint: text("hint"), // Tageshinweis, z. B. „im Büro“
   personId: integer("person_id"), // gilt, wenn der Termin keine Person hat
-  packTitle: text("pack_title"), // leer = keine Pack-Aufgabe
-  packDaysBefore: integer("pack_days_before").notNull().default(1),
-  packTime: text("pack_time", { enum: ["morning", "day", "evening"] }).notNull().default("evening"),
-  packAssigneeId: integer("pack_assignee_id"), // leer = Person des Termins
-  packPoints: integer("pack_points").notNull().default(0),
-  packApproval: integer("pack_approval", { mode: "boolean" }).notNull().default(false),
   hideEvent: integer("hide_event", { mode: "boolean" }).notNull().default(false),
+  onlyPersons: text("only_persons").notNull().default(""), // „1,2“: gilt nur für Termine dieser Personen
+  partial: integer("partial", { mode: "boolean" }).notNull().default(false), // Stichwort darf auch Teil eines Worts sein
+  noSchool: integer("no_school", { mode: "boolean" }).notNull().default(false),
+  remindMin: integer("remind_min"),
+  remindWho: text("remind_who").notNull().default("event"), // „event“, „parents“ oder eine Person
+  tasks: text("tasks", { mode: "json" }).$type<RuleTask[]>().notNull().default([]),
 });
 export type EventRule = typeof eventRules.$inferSelect;

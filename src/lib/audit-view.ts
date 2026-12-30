@@ -47,7 +47,7 @@ const TABLES: Record<string, string> = {
   treasure_cards: "Schatzkarte", card_members: "Teilnahme", card_pauses: "Pause", card_wins: "Gewinn",
 };
 const FIELDS: Record<string, string> = {
-  keywords: "Stichwörter", hint: "Tageshinweis", color_key: "Farbe", pack_title: "Pack-Aufgabe", pack_days_before: "Tage vorher", pack_time: "Tageszeit", pack_assignee_id: "Wer packt", pack_points: "Schätze", pack_approval: "Freigabe nötig", hide_event: "Termin ausgeblendet",
+  keywords: "Stichwörter", hint: "Tageshinweis", color_key: "Farbe", hide_event: "Termin ausgeblendet", only_persons: "Gilt nur für", partial: "Auch als Wortteil", remind_min: "Erinnerung (Minuten)", remind_who: "Erinnerung an", tasks: "Aufgaben",
   name: "Name", title: "Titel", text: "Text", spec: "Menge", subject: "Fach", item: "Gegenstand", date: "Datum", end_date: "Ende", start_time: "Beginn", end_time: "Ende",
   points: "Schätze", delta: "Schätze", cost: "Preis", reason: "Grund", status: "Stand", active: "Aktiv", checked: "Abgehakt", emoji: "Symbol", role: "Rolle",
   email: "E-Mail", birthday: "Geburtstag", assignee_id: "Wer", user_id: "Person", person_id: "Person", done_by: "Erledigt von", points_user_id: "Schätze an",
@@ -61,7 +61,7 @@ const WORDS: Record<string, string> = {
   morning: "morgens", day: "tagsüber", evening: "abends", admin: "Admin", parent: "Elternteil", child: "Kind",
 };
 const PERSON = new Set(["assignee_id", "user_id", "person_id", "done_by", "points_user_id", "approved_by", "checked_by", "substitute_id", "owner_user_id", "created_by"]);
-const FLAG = new Set(["active", "checked", "needs_approval", "backlog", "hidden", "grouped", "all_day", "in_school", "deleted", "dismissed", "no_school", "leftover", "enabled", "always", "overnight", "per_day", "unused", "by_child", "edited", "rem_approvals"]);
+const FLAG = new Set(["active", "checked", "needs_approval", "backlog", "hidden", "grouped", "all_day", "in_school", "deleted", "dismissed", "no_school", "leftover", "enabled", "always", "overnight", "per_day", "unused", "by_child", "edited", "rem_approvals", "hide_event", "partial"]);
 
 export type Detail = { head: string; fields: { name: string; before: string | null; after: string | null }[] };
 
@@ -71,6 +71,9 @@ export function details(token: string, people: { id: number; name: string }[]): 
     if (PERSON.has(col)) return people.find((p) => p.id === v)?.name ?? "frühere Person";
     if (col === "category_id") return (getDb().$client.prepare("select name from chore_categories where id = ?").get(v) as { name: string } | undefined)?.name ?? "frühere Kategorie";
     if (col === "person_ids" || col === "rotate_ids") return String(v).split(",").map((n) => text("user_id", Number(n))).join(", ");
+    if (col === "only_persons") return String(v).split(",").map((n) => text("user_id", Number(n))).join(", ");
+    if (col === "remind_who") return v === "event" ? "Person des Termins" : v === "parents" ? "Eltern" : text("user_id", Number(v));
+    if (col === "tasks") return (JSON.parse(String(v)) as { title: string }[]).map((t) => t.title).join(", ") || "keine";
     if (FLAG.has(col)) return v ? "ja" : "nein";
     if (col.endsWith("_at") && typeof v === "number") return new Date(v).toLocaleDateString("de-DE");
     return WORDS[String(v)] ?? String(v).slice(0, 200);

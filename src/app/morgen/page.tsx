@@ -55,7 +55,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const hintsOf = (pid: number | null) => hints.filter((h) => h.personId === pid).map((h) => <div className="hintline" key={h.text}>{`${h.emoji ? `${h.emoji} ` : ""}${h.text}${h.time ? `, ${h.time}` : ""}`}</div>);
   // Kein Unterricht: Feiertag, Schulferien oder ein Termin mit „Kein Unterricht“ (gilt für die genannten Personen, sonst für alle)
   const groupOff = holidaysBetween(today, today, vs.state)[0]?.name ?? events.find((e) => e.schoolHoliday)?.title ?? null;
-  const offReason = (pid: number) => groupOff ?? own.find((e) => e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(pid)))?.title ?? null;
+  const offReason = (pid: number) => groupOff ?? own.find((e) => (e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(pid))) || (e.offFor && (e.offFor.length === 0 || e.offFor.includes(pid))))?.title ?? null;
 
   const all = db.select().from(chores).where(eq(chores.familyId, ctx.family.id)).all();
   const pets = listPets(ctx.family.id);

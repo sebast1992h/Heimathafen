@@ -4,6 +4,16 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.24.0 – 30.12.2026
+
+### Neu
+
+- **Terminregeln – mehr Möglichkeiten:** nur für bestimmte Personen, auf Wunsch auch Wortteile, mehrere Aufgaben davor und danach, Erinnerung aufs Handy, „kein Unterricht“, Beispielregeln und „Regel für solche Termine“ direkt am Termin.
+
+### Geändert
+
+- Aus der „Pack-Aufgabe“ der Terminregeln wird allgemein eine „Aufgabe“. Bestehende Regeln werden übernommen.
+
 ## 0.23.0 – 30.12.2026
 
 ### Neu

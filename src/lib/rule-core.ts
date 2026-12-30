@@ -2,31 +2,55 @@
 import type { CalItem } from "./cal";
 import { occursOn } from "./rules";
 import { addDays } from "./dates";
+import type { RuleTask } from "@/db/schema";
 
-export type RuleLike = { id: number; keywords: string; emoji: string | null; colorKey: string | null; hint: string | null; personId: number | null; hideEvent?: boolean };
-export type PackRule = RuleLike & { packTitle: string | null; packDaysBefore: number; packTime: "morning" | "day" | "evening"; packAssigneeId: number | null; packPoints: number; packApproval: boolean };
+export type RuleLike = {
+  id: number; keywords: string; emoji: string | null; colorKey: string | null; hint: string | null; personId: number | null; hideEvent?: boolean;
+  onlyPersons?: string; partial?: boolean; noSchool?: boolean; remindMin?: number | null; remindWho?: string;
+};
+export type PackRule = RuleLike & { tasks: RuleTask[] };
+/** So lange rückwärts wird nach Terminen für Aufgaben „danach“ gesucht. */
+export const AFTER_LOOKBACK = 30;
 
+export const idList = (s: string | undefined) => (s ? s.split(",").map(Number).filter(Boolean) : []);
 export const splitKeywords = (s: string) => s.split(",").map((k) => k.trim()).filter(Boolean);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Nur ganze Wörter, ohne auf Groß und Klein zu achten: „Büro“ trifft nicht „Bürobedarf“. */
-export function matches(keywords: string, ...titles: (string | null | undefined)[]): boolean {
+/** Ganze Wörter (oder auf Wunsch Wortteile), ohne auf Groß und Klein zu achten: „Büro“ trifft sonst nicht „Bürobedarf“. */
+export function matches(keywords: string, titles: (string | null | undefined)[], partial = false): boolean {
   return splitKeywords(keywords).some((k) => {
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])${escape(k)}(?![\\p{L}\\p{N}])`, "iu");
+    const re = new RegExp(partial ? escape(k) : `(?<![\\p{L}\\p{N}])${escape(k)}(?![\\p{L}\\p{N}])`, "iu");
     return titles.some((t) => !!t && re.test(t));
   });
 }
 
-const personsFor = (rule: RuleLike, item: CalItem) => (item.personIds.length ? item.personIds : rule.personId ? [rule.personId] : []);
+/** Trifft die Regel den Termin? Dann die Personen, für die sie gilt (leer = keine bestimmte), sonst null. */
+export function hitPersons(rule: RuleLike, item: CalItem): number[] | null {
+  if (!matches(rule.keywords, [item.title, item.rawTitle], rule.partial)) return null;
+  const only = idList(rule.onlyPersons);
+  if (only.length) {
+    const both = item.personIds.filter((p) => only.includes(p));
+    return both.length ? both : null;
+  }
+  return item.personIds.length ? item.personIds : rule.personId ? [rule.personId] : [];
+}
 
-/** Symbol und Farbe kommen von der ersten passenden Regel (ein eigenes Symbol bleibt), Hinweise von allen. */
+/** Symbol und Farbe kommen von der ersten passenden Regel (ein eigenes Symbol bleibt), alles andere von allen. */
 export function applyRules(items: CalItem[], rules: RuleLike[]): CalItem[] {
   if (!rules.length) return items;
   return items.map((item) => {
-    const hit = rules.filter((r) => matches(r.keywords, item.title, item.rawTitle));
+    const hit = rules.flatMap((r) => { const persons = hitPersons(r, item); return persons ? [{ r, persons }] : []; });
     if (!hit.length) return item;
-    const hints = hit.filter((r) => r.hint).map((r) => ({ emoji: r.emoji, text: r.hint!, personIds: personsFor(r, item) }));
-    return { ...item, emoji: item.emoji ?? hit.find((r) => r.emoji)?.emoji ?? null, mark: hit.find((r) => r.colorKey)?.colorKey ?? undefined, hints, hidden: hit.some((r) => r.hideEvent) };
+    const off = hit.filter((h) => h.r.noSchool);
+    return {
+      ...item,
+      emoji: item.emoji ?? hit.find((h) => h.r.emoji)?.r.emoji ?? null,
+      mark: hit.find((h) => h.r.colorKey)?.r.colorKey ?? undefined,
+      hidden: hit.some((h) => h.r.hideEvent),
+      hints: hit.filter((h) => h.r.hint).map((h) => ({ emoji: h.r.emoji, text: h.r.hint!, personIds: h.persons })),
+      offFor: off.length ? (off.some((h) => !h.persons.length) ? [] : [...new Set(off.flatMap((h) => h.persons))]) : undefined,
+      reminds: hit.filter((h) => h.r.remindMin != null).map((h) => ({ min: h.r.remindMin!, who: h.r.remindWho ?? "event", personIds: h.persons })),
+    };
   });
 }
 
@@ -47,22 +71,30 @@ export function dayHints(items: CalItem[], day: string): { emoji: string | null;
   return [...seen.values()];
 }
 
-export type WantedPack = { key: string; ruleId: number; due: string; eventDate: string; assigneeId: number | null };
+export type WantedPack = { key: string; ruleId: number; task: RuleTask; due: string; eventDate: string; assigneeId: number | null };
 
-/** Welche Pack-Aufgaben es heute geben soll: ab dem Vortag der Fälligkeit bis zum Termintag. */
+/** Der erste Teil des Schlüssels; die Aufgabe 0 (aus 0.23) behält die alte Form. */
+export const keyHead = (ruleId: number, task: Pick<RuleTask, "id" | "after">) => `${ruleId}${task.id ? `.${task.id}` : ""}${task.after ? "a" : ""}`;
+
+/** Welche Aufgaben aus Regeln es heute geben soll. „Davor“ endet mit dem Termintag, „danach“ reicht zurück. */
 export function wantedPacks(items: CalItem[], rules: PackRule[], today: string): WantedPack[] {
   const out = new Map<string, WantedPack>();
   for (const r of rules) {
-    if (!r.packTitle) continue;
-    for (let i = 0; i <= r.packDaysBefore + 1; i++) {
-      const day = addDays(today, i), due = addDays(day, -r.packDaysBefore);
-      for (const e of items) {
-        // mehrtägige Termine zählen nur am ersten Tag
-        if (!occursOn(e, day) || (e.repeat === "none" && e.date !== day) || !matches(r.keywords, e.title, e.rawTitle)) continue;
-        const who = r.packAssigneeId ? [r.packAssigneeId] : personsFor(r, e);
-        for (const assigneeId of who.length ? who : [null]) {
-          const key = `${r.id}:${day}:${e.title.toLowerCase()}:${assigneeId ?? 0}`;
-          out.set(key, { key, ruleId: r.id, due, eventDate: day, assigneeId });
+    for (const task of r.tasks) {
+      const first = task.after ? -AFTER_LOOKBACK - task.days : 0, last = task.after ? 1 : task.days + 1;
+      for (let i = first; i <= last; i++) {
+        const day = addDays(today, i);
+        for (const e of items) {
+          // mehrtägige Termine zählen nur einmal: davor ab dem ersten, danach ab dem letzten Tag
+          if (!occursOn(e, day) || (e.repeat === "none" && e.date !== day)) continue;
+          const persons = hitPersons(r, e);
+          if (!persons) continue;
+          const due = task.after ? addDays(e.repeat === "none" ? e.endDate ?? day : day, task.days) : addDays(day, -task.days);
+          const who = task.assigneeId ? [task.assigneeId] : persons;
+          for (const assigneeId of who.length ? who : [null]) {
+            const key = `${keyHead(r.id, task)}:${day}:${e.title.toLowerCase()}:${assigneeId ?? 0}`;
+            out.set(key, { key, ruleId: r.id, task, due, eventDate: day, assigneeId });
+          }
         }
       }
     }

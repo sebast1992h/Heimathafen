@@ -41,6 +41,7 @@ export function EventItem({
           ) : canEdit && item.tripRef && (item.endDate ?? item.date) >= today && (
             <Link className="triplink new" href={`/listen/packen?neu=${encodeURIComponent(item.tripRef)}`}><span className="big">🧳</span><span><b>Packliste anlegen</b><small>Zeitraum, Ort und Personen werden übernommen</small></span><span aria-hidden>›</span></Link>
           )}
+          {canEdit && !item.holiday && !item.petBirthday && <p><Link className="btn small" href={`/verwaltung?tab=regeln&neu=${encodeURIComponent(item.title)}`}>🔤 Regel für solche Termine</Link></p>}
           {item.holiday ? (
             <div className="details">
               <p>{item.endDate ? `${fmtDM(item.date)} bis ${fmtDM(item.endDate)}` : fmtDM(item.date)} · {item.source}</p>
@@ -55,7 +56,7 @@ export function EventItem({
               <p>{persons.length ? persons.map((p) => p.name).join(", ") : item.petName ? "" : "Ganze Familie"}{item.petName ? `${persons.length ? " mit " : ""}🐾 ${item.petName}` : ""}</p>
               {item.repeat !== "none" && <p>Wiederholt sich: {REPEAT[item.repeat]}</p>}
               {item.location && <p>📍 {item.location}</p>}
-              {item.row?.noSchool && <p>🏖️ Kein Unterricht, Kita zu</p>}
+              {(item.row?.noSchool || item.offFor) && <p>🏖️ Kein Unterricht, Kita zu</p>}
               {item.source && (
                 <p className="hint">
                   Aus dem Google-Kalender „{item.source}“{item.rawTitle && item.rawTitle !== item.title ? `, Original: ${item.rawTitle}` : ""}. Änderungen bitte in Google vornehmen.

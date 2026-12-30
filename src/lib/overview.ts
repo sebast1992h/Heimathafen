@@ -38,7 +38,7 @@ export function dayOverview(family: typeof families.$inferSelect) {
     const school = (personId: number) => {
       const les = lessons.filter((l) => l.personId === personId).sort((a, b) => a.startTime.localeCompare(b.startTime));
       if (!les.length || !people.find((p) => p.id === personId)?.inSchool) return null;
-      const off = groupOff ?? own.find((e) => e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(personId)))?.title ?? null;
+      const off = groupOff ?? own.find((e) => (e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(personId))) || (e.offFor && (e.offFor.length === 0 || e.offFor.includes(personId))))?.title ?? null;
       if (off) return { frei_wegen: off, beginn: null, ende: null, faecher: [] as string[], tasche: [] as string[] };
       return { frei_wegen: null, beginn: les[0].startTime, ende: les.map((l) => l.endTime).sort().at(-1)!, faecher: les.map((l) => l.subject), tasche: packItems(les) };
     };
