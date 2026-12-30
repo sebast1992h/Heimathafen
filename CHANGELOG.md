@@ -4,6 +4,23 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.21.0 – 30.12.2026
+
+### Neu
+
+- **Neuigkeiten:** Verwaltung → Neuigkeiten erklärt neue Funktionen. Eltern bekommen nach einem Update einen Hinweis, ebenso bei einer neuen Version auf GitHub (wenn die Prüfung eingeschaltet ist).
+- **Abstände in Tagen:** Aufgaben lassen sich auch alle N Tage wiederholen (unter „Andere …“).
+- **Morgenansicht:** zeigt auch Überfälliges, egal zu welcher Tageszeit es gehört.
+
+### Behoben
+
+- Morgenansicht: Tieraufgaben ohne Person stehen nur noch beim Tier, nicht zusätzlich bei „Familie“; zu solchen Aufgaben entfällt der doppelte Schnellknopf.
+
+### Geändert
+
+- Erledigte einmalige Aufgaben verschwinden sofort aus Verwaltung → Aufgaben.
+- Der Reiter „Version“ heißt jetzt „Neuigkeiten“.
+
 ## 0.20.0 – 29.12.2026
 
 ### Geändert

@@ -89,7 +89,7 @@ export const metaOf = (name: string): ActionMeta => (ACTIONS as Record<string, A
 
 /** Serveraktionen, die bewusst nicht im Verlauf stehen: nur lesend, Anmeldung, Gerät oder reiner Abgleich. */
 export const NOT_AUDITED = [
-  "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
+  "dismissNews", "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
   "shoppingSuggestions", "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote", "immichChoices", "previewImmichPhotos", "syncImmichNow",
 ];

@@ -2,12 +2,12 @@
 import { useState } from "react";
 import { DAY_SHORT, dowLabel, fmtDM, isDate } from "@/lib/dates";
 import { nextDates } from "@/lib/rules";
-import { parseRhythm } from "@/lib/rhythm";
+import { MAX, parseRhythm } from "@/lib/rhythm";
 import { Field } from "./Forms";
 
 type Chore = { days: string; startsOn: string; repeatUnit?: string; repeatEvery?: number; monthRule?: string; onceDate?: string | null };
 
-/** Größere Abstände („Andere …“), mit Vorschau der nächsten Termine. Täglich und wöchentlich wählt das Aufgabenformular selbst. */
+/** Eigene Abstände („Andere …“), mit Vorschau der nächsten Termine. Täglich und wöchentlich wählt das Aufgabenformular selbst. */
 export function RhythmFields({ chore, today }: { chore?: Chore; today: string }) {
   const month = chore?.repeatUnit === "month";
   const every0 = chore?.repeatEvery ?? 1;
@@ -15,7 +15,7 @@ export function RhythmFields({ chore, today }: { chore?: Chore; today: string })
   const [kind, a, b] = (chore?.monthRule || `day:${Number(today.slice(8))}`).split(":");
   const [choice, setChoice] = useState(!rhythmic ? "w2" : month && every0 === 1 ? "m1" : !month && every0 === 2 ? "w2" : "custom");
   const [every, setEvery] = useState(String(rhythmic ? every0 : 3));
-  const [unit, setUnit] = useState(month ? "month" : "week");
+  const [unit, setUnit] = useState<keyof typeof MAX>(rhythmic ? ((chore?.repeatUnit ?? "week") as keyof typeof MAX) : "day");
   const [days, setDays] = useState<string[]>((chore?.days ?? "").split(",").filter(Boolean));
   const [mode, setMode] = useState(kind === "nth" ? "nth" : "day");
   const [monthDay, setMonthDay] = useState(kind === "day" ? a : String(Number(today.slice(8))));
@@ -28,7 +28,7 @@ export function RhythmFields({ chore, today }: { chore?: Chore; today: string })
   Object.entries({ rhythm: choice, every, unit, monthMode: mode, monthDay, nth, weekday, from }).forEach(([k, v]) => fd.set(k, v));
   const r = parseRhythm(fd, today);
   const next = r && typeof r !== "string" && isDate(from)
-    ? nextDates({ ...r, startsOn: r.from, days: r.repeatUnit === "month" ? "" : [...days].sort().join(",") }, r.from > today ? r.from : today, 3)
+    ? nextDates({ ...r, startsOn: r.from, days: r.repeatUnit !== "week" ? "" : [...days].sort().join(",") }, r.from > today ? r.from : today, 3)
     : [];
 
   return (
@@ -43,15 +43,16 @@ export function RhythmFields({ chore, today }: { chore?: Chore; today: string })
       {choice === "custom" && (
         <Field label="Alle" as="div">
           <div className="row">
-            <input type="number" name="every" min={1} max={unit === "month" ? 24 : 52} value={every} onChange={(e) => setEvery(e.target.value)} aria-label="Abstand" style={{ width: "6rem" }} />
-            <select name="unit" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Einheit">
+            <input type="number" name="every" min={1} max={MAX[unit][0]} value={every} onChange={(e) => setEvery(e.target.value)} aria-label="Abstand" style={{ width: "6rem" }} />
+            <select name="unit" value={unit} onChange={(e) => setUnit(e.target.value as keyof typeof MAX)} aria-label="Einheit">
+              <option value="day">Tage</option>
               <option value="week">Wochen</option>
               <option value="month">Monate</option>
             </select>
           </div>
         </Field>
       )}
-      {!monthly ? (
+      {choice === "custom" && unit === "day" ? null : !monthly ? (
         <Field label="An welchen Tagen" as="div" hint="Nichts gewählt: der Wochentag von „Ab wann“.">
           <div className="chips">
             {DAY_SHORT.map((d, i) => (

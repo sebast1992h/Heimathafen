@@ -14,7 +14,8 @@
 
 1. In `package.json` (und `package-lock.json`) die neue Nummer setzen: `npm version 1.0.0 --no-git-tag-version`.
 2. In `CHANGELOG.md` die Einträge unter „Unveröffentlicht“ in einen Abschnitt `## 1.0.0 – TT.MM.JJJJ` verschieben.
-3. Pull Request mergen. Der Image-Build sieht, dass es zu dieser Nummer noch keinen Tag gibt, veröffentlicht die Images samt `latest` und legt Tag und GitHub-Release an.
+3. Bei neuen Funktionen in `src/lib/news.ts` oben eine kurze Erklärung für die Familie ergänzen.
+4. Pull Request mergen. Der Image-Build sieht, dass es zu dieser Nummer noch keinen Tag gibt, veröffentlicht die Images samt `latest` und legt Tag und GitHub-Release an.
 
 Schlägt der Build fehl, entsteht kein Release; nach der Korrektur (oder „Re-run“) wird es nachgeholt.
 

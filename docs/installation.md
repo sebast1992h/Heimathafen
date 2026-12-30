@@ -107,4 +107,4 @@ Nur für Tests, **nie produktiv setzen:** `PUSH_MOCK_FILE` (statt zu senden in e
 
 ## Versionen
 
-Das fertige Image `latest` enthält immer das letzte Release. Welche Version läuft, steht unter **Verwaltung → Version**; dort lässt sich auch der Hinweis auf neue Versionen einschalten. Mehr unter [Versionen und Releases](releases.md).
+Das fertige Image `latest` enthält immer das letzte Release. Welche Version läuft, steht unter **Verwaltung → Neuigkeiten**; dort lässt sich auch der Hinweis auf neue Versionen einschalten. Mehr unter [Versionen und Releases](releases.md).

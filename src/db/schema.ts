@@ -89,8 +89,8 @@ export const chores = sqliteTable("chores", {
   petKind: text("pet_kind"), // Art der Pflege (fed, water, walk, …): erledigen trägt ins Tier-Protokoll ein
   rotateIds: text("rotate_ids").notNull().default(""), // "2,3": abwechselnd in dieser Reihenfolge, weiter erst nach Erledigung (ersetzt die feste Person)
   categoryId: integer("category_id"), // Kategorie für die Übersicht in der Verwaltung
-  repeatUnit: text("repeat_unit", { enum: ["week", "month"] }).notNull().default("week"),
-  repeatEvery: integer("repeat_every").notNull().default(1), // alle N Wochen oder Monate
+  repeatUnit: text("repeat_unit", { enum: ["day", "week", "month"] }).notNull().default("week"),
+  repeatEvery: integer("repeat_every").notNull().default(1), // alle N Tage, Wochen oder Monate
   monthRule: text("month_rule").notNull().default(""), // "day:15", "day:last", "nth:1:6" (1. Samstag), "nth:-1:5" (letzter Freitag)
   repeatSince: text("repeat_since"), // seit wann der größere Abstand gilt; Älteres wird nie als überfällig gezeigt
 });
