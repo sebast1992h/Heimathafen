@@ -4,12 +4,13 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.25.0 – 30.12.2026
+
 ### Neu
 
 - **Für heute auslassen:** Eltern nehmen eine Aufgabe für heute heraus, ohne Punkte und ohne dass sie überfällig wird, auf Wunsch alle offenen einer Person (z. B. bei Krankheit). Ausgelassenes steht unter den Aufgaben und lässt sich zurückholen. Schatzkarten schadet es nicht, beim Abwechseln bleibt dieselbe Person dran.
 - **Bereit für morgen?** Das Gegenstück zur Morgenansicht zeigt abends je Person, was morgen ansteht und was noch fehlt: Schultasche, offene Aufgaben, Medikamente der Tiere, Packliste und Essen. Am Wanddisplay auf Wunsch von selbst (Verwaltung → Anzeige), sonst über Aufgaben → ⋯ oder die Tafel.
 - Die Schultasche lässt sich schon am Vorabend abhaken. In der Morgenansicht ist sie dann schon gepackt.
-
 - **Hilfe in der App:** Am Handy und am Computer erklärt ein „?“ oben jede Seite in wenigen Sätzen. „Alle Fragen durchsuchen“ öffnet den Hilfebereich mit Suche. Er liegt in der App und braucht kein Internet. Kinder bekommen eigene, kürzere Texte. Das Wanddisplay bleibt ohne „?“.
 - **Leere Seiten erklären sich:** Schätze, Schatzkarten, Tiere, Packlisten, Rezepte und andere sagen, wozu sie gut sind, und bieten Beispiele zum Antippen.
 
