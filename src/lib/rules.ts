@@ -20,6 +20,14 @@ export function occursOn(ev: Ev, d: string): boolean {
   }
 }
 
+type Timed = { date: string; endDate: string | null; repeat: string; allDay: boolean; startTime: string | null; endTime: string | null };
+/** Geht der Termin über Mitternacht (einmalig, mit Uhrzeit)? */
+export const overNight = (e: Timed) => !e.allDay && e.repeat === "none" && !!e.endDate && e.endDate > e.date;
+/** Uhrzeiten eines Termins an diesem Tag: über Nacht bis 24 Uhr und am Folgetag ab 0 Uhr. */
+export const daySpan = (e: Timed, d: string) => ({ from: overNight(e) && d > e.date ? "00:00" : e.startTime!, to: overNight(e) && d < e.endDate! ? "24:00" : e.endTime! });
+/** Kurzangabe für Listen: am Folgetag „bis 10:00“ statt der Startzeit von gestern. */
+export const startLabel = (e: Timed, d: string) => (overNight(e) && d > e.date ? `bis ${e.endTime}` : e.startTime!);
+
 export type Rhythm = { days: string; startsOn: string; repeatUnit?: string; repeatEvery?: number; monthRule?: string };
 
 /** Eigener Abstand: alle N Tage oder Wochen (N > 1) oder monatlich. */

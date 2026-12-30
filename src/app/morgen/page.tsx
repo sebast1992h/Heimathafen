@@ -1,3 +1,4 @@
+import { wasRejected } from "@/lib/chore-done";
 import { dueOn } from "@/lib/due";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -21,7 +22,7 @@ import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { holidaysBetween } from "@/lib/holidays";
 import { dowLabel, fmtDM, isoWeekday, nowIn } from "@/lib/dates";
 import { clothingHint, getMorningSettings, packItems, weatherInfo } from "@/lib/morning";
-import { occursOn } from "@/lib/rules";
+import { daySpan, occursOn, overNight } from "@/lib/rules";
 import { getViewSettings } from "@/lib/view-settings";
 import { DoseButton, PetQuick } from "@/components/PetParts";
 import { applyAssignees, forPet } from "@/lib/pet-core";
@@ -33,8 +34,9 @@ import type { CalItem } from "@/lib/cal";
 
 export const dynamic = "force-dynamic";
 
-const byStart = (a: CalItem, b: CalItem) => (a.allDay ? "" : a.startTime ?? "").localeCompare(b.allDay ? "" : b.startTime ?? "");
-const when = (e: CalItem) => (e.allDay || !e.startTime ? "ganztägig" : `${e.startTime}${e.endTime ? `–${e.endTime}` : ""}`);
+// Was über Nacht vom Vortag kommt, sortiert nach ganz vorne
+const byStart = (d: string) => { const k = (e: CalItem) => (e.allDay || !e.startTime ? "" : daySpan(e, d).from); return (a: CalItem, b: CalItem) => k(a).localeCompare(k(b)); };
+const when = (e: CalItem, d: string) => (e.allDay || !e.startTime ? "ganztägig" : overNight(e) && d > e.date ? `bis ${e.endTime}` : `${e.startTime}${e.endTime ? `–${e.endTime}` : ""}`);
 
 export default async function MorgenPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
   const ctx = await requireCtx();
@@ -46,7 +48,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
 
   const weather = set.lat !== null && set.lon !== null ? await getWeather(set.lat, set.lon, ctx.tz) : null;
   const own = loadCalItems(ctx, today, today).filter((e) => occursOn(e, today));
-  const events = [...own, ...allHolidayItems(today, today, vs)].sort(byStart);
+  const events = [...own, ...allHolidayItems(today, today, vs)].sort(byStart(today));
   // Kein Unterricht: Feiertag, Schulferien oder ein Termin mit „Kein Unterricht“ (gilt für die genannten Personen, sonst für alle)
   const groupOff = holidaysBetween(today, today, vs.state)[0]?.name ?? events.find((e) => e.schoolHoliday)?.title ?? null;
   const offReason = (pid: number) => groupOff ?? own.find((e) => e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(pid)))?.title ?? null;
@@ -91,7 +93,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const familyEvents = events.filter((e) => e.personIds.length === 0 && !e.petId);
   // Tieraufgaben ohne Person stehen beim Tier (wie in Tafel und Aufgabenansicht), nicht noch einmal bei „Familie“
   const familyChores = morning.filter((c) => c.assigneeId == null && !forPet(c, pets));
-  const since = (c: (typeof morning)[number]) => { const d = lateSince(c); return d ? `seit ${fmtDM(d)}` : ""; };
+  const since = (c: (typeof morning)[number]) => [stateOf(c.id) === "open" && wasRejected(c.id, today) ? "↩ noch einmal ansehen" : "", lateSince(c) ? `seit ${fmtDM(lateSince(c)!)}` : ""].filter(Boolean).join(" · ");
   const faces = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })); // nur, was der Browser braucht
   const byName = (id: number) => { const c = comps.find((x) => x.choreId === id); return ctx.people.find((p) => p.id === (c?.pointsUserId ?? c?.doneBy))?.name; };
 
@@ -150,7 +152,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
               {les.length > 0 && !off && <div className="msect first">🏫 Schule ab {les[0].startTime}</div>}
               {off && <div className="msect first">🏖️ Keine Schule: {off}</div>}
               {mine.length > 0 && <div className="msect">📅 Termine</div>}
-              {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+              {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
               {late.length > 0 && <div className="msect">⏰ Überfällig</div>}
               {late.map(card)}
               {fresh.length > 0 && <div className="msect">☀️ Morgens</div>}
@@ -177,7 +179,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
               {ds.length > 0 && <div className="msect">💊 Medikamente</div>}
               {ds.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={`${d.name}${d.dose ? ` · ${d.dose}` : ""}`} sub={d.given ? "Gegeben" : `${d.time} Uhr`} given={d.given} asUserId={ctx.filterId ?? undefined} />)}
               {mine.length > 0 && <div className="msect">📅 Termine</div>}
-              {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.petBirthday ? "heute" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+              {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.petBirthday ? "heute" : when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
               {tripPart({ petId: pt.id })}
             </section>
           );
@@ -186,7 +188,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           <section className="mcol" style={colorVars("grey")} data-person="Familie">
             <div className="colhead"><span>👨‍👩‍👧 Familie</span></div>
             {familyEvents.length > 0 && <div className="msect">📅 Termine</div>}
-            {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.schoolHoliday ? "Schulferien" : e.holiday ? "Feiertag" : when(e)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+            {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.schoolHoliday ? "Schulferien" : e.holiday ? "Feiertag" : when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
             {shared(familyChores)}
             {familyTrip}
           </section>

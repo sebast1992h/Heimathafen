@@ -2,6 +2,8 @@ import Link from "next/link";
 import { EventSearch } from "@/components/EventSearch";
 import { MonthGrid } from "@/components/MonthGrid";
 import { TimeGrid } from "@/components/TimeGrid";
+import { StartCard } from "@/components/StartCard";
+import { startSteps } from "@/lib/start";
 import { requireCtx } from "@/lib/auth";
 import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { addDays, addMonths, dowLabel, fmtDM, isDate, isoWeek, monthGrid, monthLabel, nowIn, toMin, weekDays, weekStart } from "@/lib/dates";
@@ -37,8 +39,10 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   const first = (d: string) => (rolling ? addDays(d, -set.weekBack) : weekStart(d));
   const range = (d: string) => `${fmtDM(first(d))} – ${fmtDM(addDays(first(d), 6))}`;
 
+  const steps = ctx.canEdit && !ctx.isDisplay && ctx.user.role !== "child" ? startSteps(ctx.family.id, ctx.people.length) : null;
   return (
     <>
+      {steps && <StartCard steps={steps} />}
       <div className="toolbar">
         <Link className="pill round" href={href(view, step(-1))} aria-label="Zurück">‹</Link>
         {view === "day" && <span className="pill on">{dowLabel(anchor)}, {fmtDM(anchor)}{anchor === today && <span className="isnow">&nbsp;(heute)</span>}</span>}

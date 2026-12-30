@@ -19,6 +19,13 @@ export default async function LoginPage() {
           <label className="field"><span className="lbl">Passwort</span><input type="password" name="password" required autoComplete="current-password" /></label>
           <label className="check"><input type="checkbox" name="display" /> Dieses Gerät ist das Wanddisplay</label>
         </ActionForm>
+        <details className="forgot">
+          <summary>Passwort vergessen?</summary>
+          <p><b>Ein anderes Elternteil setzt es neu:</b> Zahnrad ⚙️ → Familie → Bearbeiten. Das geht auf seinem Gerät oder am Wanddisplay nach der PIN.</p>
+          <p><b>Niemand kommt mehr hinein?</b> Dann auf dem Server diesen Befehl ausführen, mit deiner E-Mail-Adresse:</p>
+          <code>docker exec heimathafen node reset-password.mjs name@beispiel.de</code>
+          <p>Er zeigt ein neues Passwort an. In Portainer geht das unter Containers → heimathafen → Console, dort ohne „docker exec heimathafen“.</p>
+        </details>
       </div>
     </main>
   );

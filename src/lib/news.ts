@@ -4,6 +4,11 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.22.0", date: "30.12.2026", items: [
+    { emoji: "🔑", title: "Passwort vergessen", text: "Ein anderes Elternteil setzt unter Verwaltung → Familie ein neues Passwort. Kommt niemand mehr hinein, hilft die Anleitung auf der Anmeldeseite.", href: "/verwaltung?tab=profile", link: "Zur Familie" },
+    { emoji: "📝", title: "Formulare verzeihen mehr", text: "Ein Tipp daneben verwirft nichts mehr ohne Rückfrage, Speichern bleibt sichtbar, und Termine dürfen über Nacht gehen." },
+    { emoji: "✅", title: "Freigaben", text: "Alles auf einmal freigeben. Wird etwas abgelehnt, steht an der Aufgabe, dass sie noch einmal angesehen werden soll." },
+  ] },
   { version: "0.21.0", date: "30.12.2026", items: [
     { emoji: "📣", title: "Neuigkeiten in Heimathafen", text: "Nach einem Update bekommen Eltern einen Hinweis. Hier steht dann, was neu ist und wo du es findest." },
     { emoji: "📅", title: "Alle paar Tage", text: "Aufgaben gehen jetzt auch alle 3, 10 oder beliebig viele Tage: beim Wann „Andere …“, dann „Anderer Abstand“ und „Tage“." },

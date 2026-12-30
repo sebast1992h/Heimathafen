@@ -4,6 +4,23 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.22.0 – 30.12.2026
+
+### Neu
+
+- **Passwort vergessen:** Die Anmeldeseite erklärt, wie es weitergeht. Kommt niemand mehr hinein, setzt ein Befehl auf dem Server ein neues Passwort.
+- **So geht’s weiter:** Nach der Einrichtung zeigt der Kalender die nächsten Schritte.
+- **Termine über Nacht:** Liegt das Ende vor dem Beginn, endet der Termin am nächsten Tag.
+- **Alle freigeben:** mehrere offene Erledigungen auf einmal.
+
+### Geändert
+
+- Dialoge fragen nach, bevor geänderte Eingaben verworfen werden. Speichern bleibt sichtbar, die Symbolauswahl ist eingeklappt.
+- Beim Termin wandert das Ende mit dem Beginn.
+- Abgelehnte Aufgaben tragen den Vermerk „noch einmal ansehen“, und die Person bekommt eine Meldung.
+- Ohne Freigabe verbuchte Aufgaben lassen sich 10 Minuten lang selbst zurücknehmen.
+- Neue Profile bekommen eine noch freie Farbe. Backlog und Expeditionen erklären sich mit einem Satz.
+
 ## 0.21.0 – 30.12.2026
 
 ### Neu

@@ -79,7 +79,7 @@ function ChoreFormInner({ people, chore, today, defaultAssignee, defaultTimeOfDa
           <input name="title" required value={title} aria-label="Titel" placeholder="z. B. Müll rausbringen" onChange={(e) => setTitle(e.target.value)} />
         </div>
         <input type="hidden" name="emoji" value={emoji} />
-        {emojiOpen && <EmojiPicker name="emojiPick" defaultValue={emoji} onPick={(e) => { setEmoji(e); setEmojiOpen(false); }} />}
+        {emojiOpen && <EmojiPicker inline name="emojiPick" defaultValue={emoji} onPick={(e) => { setEmoji(e); setEmojiOpen(false); }} />}
       </div>
       {wizard && !title && (
         <Field label="Vorschläge" as="div">

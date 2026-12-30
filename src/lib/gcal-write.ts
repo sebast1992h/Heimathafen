@@ -24,7 +24,7 @@ export function buildGoogleEvent(e: EventInput, tz: string, opts: { patch?: bool
     body.end = { date: addDays(e.endDate || e.date, 1) };
   } else {
     body.start = { dateTime: `${e.date}T${e.startTime}:00`, timeZone: tz };
-    body.end = { dateTime: `${e.date}T${e.endTime}:00`, timeZone: tz };
+    body.end = { dateTime: `${e.endDate || e.date}T${e.endTime}:00`, timeZone: tz };
   }
   if (e.location) body.location = e.location;
   else if (opts.patch) body.location = "";

@@ -59,6 +59,12 @@ Für ein Wanddisplay den Kiosk-Start mit der https-Adresse aufrufen.
 - Firewall auf dem V-Server: nur 22, 80, 443 (und UDP 443) öffnen. Port 3010 ist bei Betriebsart 1–3 nur lokal gebunden.
 - Den Ordner `backups/` und die `.env` (enthält den Schlüssel) nicht weitergeben. Ohne `APP_SECRET`/`.secret` sind gespeicherte Zugangsdaten (Google, Bring!, Mealie) nicht lesbar.
 
+## Passwort vergessen
+
+- **Ein anderes Elternteil** setzt unter Verwaltung → Familie → Bearbeiten ein neues Passwort, auf seinem Gerät oder am Wanddisplay nach der PIN. Dort lässt sich auch die PIN neu setzen. Eltern können so auch die Anmeldung des Admins ändern.
+- **Niemand kommt mehr hinein:** `docker exec heimathafen node reset-password.mjs` zeigt die Anmeldungen, mit E-Mail-Adresse dahinter setzt der Befehl ein neues Passwort, zeigt es an und meldet die Person überall ab. In Portainer: Containers → heimathafen → Console, dort nur `node reset-password.mjs …`.
+- Heimathafen verschickt keine E-Mails, deshalb gibt es keinen Link zum Zurücksetzen.
+
 ## Wanddisplay
 
 1. Auf dem Display-Gerät mit einem Elternkonto anmelden und **„Dieses Gerät ist das Wanddisplay“** ankreuzen

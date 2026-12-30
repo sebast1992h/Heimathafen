@@ -25,6 +25,8 @@ COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 COPY --chown=node:node LICENSE THIRD-PARTY-LICENSES.txt ./
+# Notfallbefehl bei vergessenem Passwort: docker exec heimathafen node reset-password.mjs <E-Mail>
+COPY --chown=node:node scripts/reset-password.mjs ./
 USER node
 VOLUME /data
 EXPOSE 3000

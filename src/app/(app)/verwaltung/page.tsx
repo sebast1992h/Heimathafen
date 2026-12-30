@@ -11,6 +11,7 @@ import { ApiSection } from "@/components/ApiSection";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
+import { COLOR_KEYS } from "@/lib/colors";
 import { getDb } from "@/db";
 import { choreCompletions, chores } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
@@ -99,7 +100,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
             )}
           </div>
         ))}
-        {ctx.canEdit && <div><ModalButton label="+ Profil hinzufügen" title="Neues Profil" className="btn primary small"><UserForm /></ModalButton></div>}
+        {ctx.canEdit && <div><ModalButton label="+ Profil hinzufügen" title="Neues Profil" className="btn primary small"><UserForm defaultColor={COLOR_KEYS.find((k) => !ctx.people.some((p) => p.colorKey === k))} /></ModalButton></div>}
       </div>
           </>
         )}

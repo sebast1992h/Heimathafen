@@ -28,6 +28,7 @@ export default async function BacklogPage({ searchParams }: { searchParams: Prom
         <span className="pill on">Backlog</span>
         <Link className="pill round" href="/aufgaben/expeditionen">🧭 Expeditionen</Link>
       </div>
+      <p className="hint pagehint">Das Backlog ist eure Sammlung für „irgendwann“: Aufgaben ohne festen Tag. Mit „Auf Tag legen“ wird daraus eine normale Aufgabe.</p>
       <BacklogView items={items} people={people} load={load} today={today} initialExp={Number(e) || null} />
     </>
   );

@@ -132,6 +132,8 @@ Unter **Verwaltung → Neuigkeiten** stehen die laufende Version und eine kurze 
 
 ## Ablauf Aufgaben und Punkte
 
+Unter „Freigaben“ geht auch **Alle freigeben**. Wird etwas abgelehnt, steht an der Aufgabe „Bitte noch einmal ansehen“, und wer sich anmelden kann, bekommt eine Meldung. Aufgaben ohne Freigabe lassen sich 10 Minuten lang selbst zurücknehmen, danach nur durch die Eltern.
+
 Kind hakt ab, Aufgabe steht auf „Wartet auf Freigabe“. Ein Elternteil entsperrt und gibt unter „Freigaben“ frei,
 erst dann werden Punkte gebucht. Einlösen von Schätzen funktioniert genauso (Anfrage, Bestätigung, Abzug).
 Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre eigenen Aufgaben keine Freigabe.
@@ -309,6 +311,8 @@ Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Ki
 - Der Name steht zentral in `src/lib/expedition-core.ts` (`EXP`) und lässt sich dort ändern.
 
 ## Ansicht, Feiertage, Suche, Stundenplan, Listen
+
+**Termine über Nacht:** Liegt das Ende vor dem Beginn, endet der Termin am nächsten Tag. Wiederholen lassen sich solche Termine nicht. Mehrtägige Termine aus Google mit Uhrzeit änderst du im Google-Kalender.
 
 - **Verwaltung → Anzeige → Ansicht und Feiertage** (zentral, nur Eltern): Wochenansicht „Montag bis Sonntag“ oder „rollierend“ (immer 7 Tage; ein Regler legt fest, wie viele Tage vor heute links stehen, 0 bis 6, der Rest liegt nach heute), Bundesland für die Feiertage (Standard Schleswig-Holstein) und Feiertage ein oder aus.
 - **Feiertage** werden ohne Internet berechnet und als ganztägige Einträge angezeigt. Teilfeiertage einzelner Gemeinden fehlen bewusst.
