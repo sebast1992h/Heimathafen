@@ -1,0 +1,27 @@
+// Was ist neu? Die Texte stehen hier (nicht im CHANGELOG, das liegt nicht im Image) und sind für die Familie geschrieben.
+// Neue Funktionen mit ihrer Versionsnummer oben anfügen; reine Fehlerbehebungen brauchen keinen Eintrag.
+export type NewsItem = { emoji: string; title: string; text: string; href?: string; link?: string };
+export type NewsRelease = { version: string; date: string; items: NewsItem[] };
+
+export const NEWS: NewsRelease[] = [
+  { version: "0.21.0", date: "30.12.2026", items: [
+    { emoji: "📣", title: "Neuigkeiten in Heimathafen", text: "Nach einem Update bekommen Eltern einen Hinweis. Hier steht dann, was neu ist und wo du es findest." },
+    { emoji: "📅", title: "Alle paar Tage", text: "Aufgaben gehen jetzt auch alle 3, 10 oder beliebig viele Tage: beim Wann „Andere …“, dann „Anderer Abstand“ und „Tage“." },
+    { emoji: "⏰", title: "Überfälliges am Morgen", text: "Die Morgenansicht zeigt auch, was liegen geblieben ist, damit es gleich erledigt werden kann." },
+    { emoji: "🧹", title: "Aufgabenliste bleibt kurz", text: "Einmalige Aufgaben verschwinden unter Verwaltung → Aufgaben, sobald sie erledigt sind.", href: "/verwaltung?tab=aufgaben", link: "Zu den Aufgaben" },
+  ] },
+  { version: "0.20.0", date: "29.12.2026", items: [
+    { emoji: "🐾", title: "Tieraufgaben beim Haustier", text: "Aufgaben für ein Tier ohne zuständige Person stehen zusammen mit den Medikamenten beim Tier.", href: "/aufgaben", link: "Zu den Aufgaben" },
+  ] },
+  { version: "0.19.0", date: "29.12.2026", items: [
+    { emoji: "⇄", title: "Aufgaben wechseln sich ab", text: "Wähle beim Anlegen mehrere Personen. Die nächste ist dran, sobald die Aufgabe abgehakt ist. Wer abwesend ist, wird übersprungen." },
+    { emoji: "🏷️", title: "Kategorien", text: "Ordne Aufgaben nach Haushalt, Schule, Tiere oder eigenen Kategorien und filtere die Liste.", href: "/verwaltung?tab=aufgaben", link: "Kategorien ansehen" },
+    { emoji: "✏️", title: "Aufgaben schneller anlegen", text: "Neue Aufgaben entstehen in drei kurzen Schritten. Nicht Erledigtes bleibt als überfällig stehen." },
+  ] },
+  { version: "0.18.0", date: "29.12.2026", items: [
+    { emoji: "🖼️", title: "Fotos aus Immich", text: "Der Fotorahmen kann Alben, Favoriten oder Personen aus deinem Immich zeigen.", href: "/verwaltung?tab=verbindungen", link: "Immich verbinden" },
+  ] },
+  { version: "0.17.0", date: "29.12.2026", items: [
+    { emoji: "📋", title: "Familien-Tafel", text: "Das Wanddisplay startet mit Terminen, Aufgaben je Person und dem Essen von heute.", href: "/verwaltung?tab=anzeige", link: "Tafel einstellen" },
+  ] },
+];

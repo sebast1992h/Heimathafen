@@ -23,6 +23,13 @@ describe("Rhythmen", () => {
     expect(nextDates(month("day:1", 3), "2026-12-28", 3)).toEqual(["2027-01-01", "2027-04-01", "2027-07-01"]);
     expect(nextDates(month("day:5", 12), "2026-12-28", 2)).toEqual(["2027-01-05", "2028-01-05"]);
   });
+  it("alle N Tage zählt ab dem Beginn, ohne Wochentage", () => {
+    const c = { ...base, repeatUnit: "day", repeatEvery: 3 };
+    expect(nextDates(c, "2026-12-28", 4)).toEqual(["2026-12-28", "2026-12-31", "2027-01-03", "2027-01-06"]);
+    expect(missedSince(c, "2027-01-02", "2026-12-28")).toBe("2026-12-31");
+    expect(missedSince(c, "2027-01-02", "2026-12-31")).toBeNull();
+    expect(repeatLabel("", null, null, c)).toBe("Alle 3 Tage");
+  });
   it("jede Woche bleibt wie bisher", () => {
     expect(choreActiveOn({ days: "", startsOn: "2026-12-01" }, "2026-12-28")).toBe(true);
     expect(missedSince({ days: "1", startsOn: "2026-12-01" }, "2026-12-29", null, "2026-12-29")).toBeNull(); // nichts von vor dem Update
@@ -66,5 +73,8 @@ describe("Rhythmen", () => {
     expect(parseRhythm(fd({ rhythm: "w1" }), "2026-12-28")).toBeNull();
     expect(parseRhythm(fd({ rhythm: "m1", monthMode: "day", monthDay: "15" }), "2026-12-28")).toEqual({ repeatUnit: "month", repeatEvery: 1, monthRule: "day:15", from: "2026-12-28" });
     expect(parseRhythm(fd({ rhythm: "custom", unit: "week", every: "0" }), "2026-12-28")).toMatch(/1 bis 52/);
+    expect(parseRhythm(fd({ rhythm: "custom", unit: "day", every: "10" }), "2026-12-28")).toEqual({ repeatUnit: "day", repeatEvery: 10, monthRule: "", from: "2026-12-28" });
+    expect(parseRhythm(fd({ rhythm: "custom", unit: "day", every: "1" }), "2026-12-28")).toBeNull();
+    expect(parseRhythm(fd({ rhythm: "custom", unit: "day", every: "400" }), "2026-12-28")).toMatch(/1 bis 365 Tage/);
   });
 });

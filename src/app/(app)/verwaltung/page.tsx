@@ -12,12 +12,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { chores } from "@/db/schema";
+import { choreCompletions, chores } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
 import { AiSettingsForm, AiTestButton } from "@/components/AiSettings";
 import { getAiSettings, getUsage, modelOf } from "@/lib/ai";
 import { PROVIDERS } from "@/lib/ai-core";
 import { VersionSection } from "@/components/VersionSection";
+import { NewsSection } from "@/components/NewsSection";
 import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
 import { BringSection } from "@/components/BringSection";
 import { DevicePanel } from "@/components/DevicePanel";
@@ -54,7 +55,7 @@ const TABS = [
   ["geraet", "Benachrichtigungen und Gerät"],
   ["sicherung", "Datensicherung"],
   ["verlauf", "Verlauf"],
-  ["version", "Version"],
+  ["version", "Neuigkeiten"],
 ] as const;
 /** Ohne passwordHash und pinHash: alles, was hier übergeben wird, steht im Quelltext der Seite. */
 const userFormData = (p: User) => ({
@@ -116,7 +117,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         {tab === "ki" && <KiTab />}
         {tab === "geraet" && <DevicePanel ctx={ctx} />}
         {tab === "sicherung" && <BackupSection />}
-        {tab === "version" && ctx.user.role !== "child" && <VersionSection tz={ctx.tz} />}
+        {tab === "version" && ctx.user.role !== "child" && <><VersionSection tz={ctx.tz} /><NewsSection /></>}
         {tab === "verlauf" && ctx.user.role !== "child" && <AuditSection ctx={ctx} q={q} />}
       </div>
     </div>
@@ -146,7 +147,9 @@ function KiTab() {
 
 function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; people: Person[]; who: (id: number | null) => string }) {
   const list = withHistory(getDb().select().from(chores).where(eq(chores.familyId, ctx.family.id)).all().filter((c) => c.active && !c.backlog));
-  const shown = list.filter((c) => !c.onceDate || c.onceDate >= today); // vergangene einmalige Aufgaben ausblenden
+  // Einmalige Aufgaben verschwinden, sobald sie erledigt (und gegebenenfalls freigegeben) sind, und nach ihrem Tag
+  const done = new Set(getDb().select({ id: choreCompletions.choreId }).from(choreCompletions).where(eq(choreCompletions.status, "approved")).all().map((x) => x.id));
+  const shown = list.filter((c) => !c.onceDate || (c.onceDate >= today && !done.has(c.id)));
   const absences = getAbsences(ctx.family.id);
   const categories = listCategories(ctx.family.id);
   const face = (id: number) => { const p = people.find((x) => x.id === id); return p ? <Avatar key={id} p={p} size="sm" /> : null; };

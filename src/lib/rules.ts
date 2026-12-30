@@ -22,7 +22,7 @@ export function occursOn(ev: Ev, d: string): boolean {
 
 export type Rhythm = { days: string; startsOn: string; repeatUnit?: string; repeatEvery?: number; monthRule?: string };
 
-/** Größerer Abstand als wöchentlich: alle N Wochen oder monatlich. */
+/** Eigener Abstand: alle N Tage oder Wochen (N > 1) oder monatlich. */
 export const isRhythm = (c: { repeatUnit?: string; repeatEvery?: number }) => c.repeatUnit === "month" || (c.repeatEvery ?? 1) > 1;
 
 const weekIndex = (d: string) => Math.floor((dayIndex(d) + 3) / 7);
@@ -30,6 +30,7 @@ const monthIndex = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5,
 
 /** Passt der Tag zum Muster (Wochentag bzw. Tag im Monat), ohne den Abstand zu beachten? */
 function fits(c: Rhythm, d: string): boolean {
+  if (c.repeatUnit === "day") return true; // alle N Tage zählt nur der Abstand
   if (c.repeatUnit !== "month") {
     const days = c.days === "" ? (isRhythm(c) ? [String(isoWeekday(c.startsOn))] : null) : c.days.split(",");
     return !days || days.includes(String(isoWeekday(d)));
@@ -48,7 +49,8 @@ function fits(c: Rhythm, d: string): boolean {
 export function cycleOf(c: Rhythm, d: string): number | null {
   let first = c.startsOn;
   for (let i = 0; i < 70 && !fits(c, first); i++) first = addDays(first, 1);
-  const diff = c.repeatUnit === "month" ? monthIndex(d) - monthIndex(first) : weekIndex(d) - weekIndex(first);
+  const index = c.repeatUnit === "month" ? monthIndex : c.repeatUnit === "day" ? dayIndex : weekIndex;
+  const diff = index(d) - index(first);
   const every = c.repeatEvery || 1;
   return diff % every === 0 ? diff / every : null;
 }
@@ -123,6 +125,7 @@ export function repeatLabel(days: string, onceDate?: string | null, overdueSince
   const list = days.split(",").filter(Boolean).map((d) => names[Number(d) - 1]).join(", ");
   if (rhythm && isRhythm(rhythm)) {
     const n = rhythm.repeatEvery || 1;
+    if (rhythm.repeatUnit === "day") return `Alle ${n} Tage`;
     if (rhythm.repeatUnit !== "month") return `Alle ${n} Wochen · ${list || names[isoWeekday(rhythm.startsOn) - 1]}`;
     const [kind, a, b] = (rhythm.monthRule || `day:${Number(rhythm.startsOn.slice(8))}`).split(":");
     const when = kind === "nth" ? `${a === "-1" ? "letzten" : `${a}.`} ${names[Number(b) - 1]}` : a === "last" ? "letzten Tag" : `${a}.`;

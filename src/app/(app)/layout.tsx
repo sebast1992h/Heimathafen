@@ -31,6 +31,8 @@ import { departingToday, nextTrip } from "@/lib/trips";
 import { getProblems } from "@/lib/health";
 import { ProblemNotice } from "@/components/ProblemNotice";
 import { FailToast } from "@/components/FailToast";
+import { NewsNotice } from "@/components/NewsNotice";
+import { newsNotice } from "@/lib/news-state";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
   const board = ctx.isDisplay ? getBoardSettings() : null, tafel = board?.on ? board : null; // Familien-Tafel nur am Wanddisplay
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
+  // Neuigkeiten und neue Version: nur für Eltern am eigenen Gerät, nicht an der Wand
+  const news = ctx.canEdit && !ctx.isDisplay && ctx.user.role !== "child" ? newsNotice(ctx.user.id) : null;
   return (
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
     <CategoriesProvider categories={listCategories(ctx.family.id)}>
@@ -74,6 +78,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <main className="page">
         {ctx.canEdit && <ProblemNotice problems={getProblems(ctx.family.id)} />}
+        {news && <NewsNotice notice={news} />}
         {children}
         <Fab mode={mode} people={people} today={now.date} capture={!ctx.isDisplay && getAiSettings().on} post={post.on ? { meId: ctx.user.id, isDisplay: ctx.isDisplay, phrases: post.phrases } : null} />
       </main>

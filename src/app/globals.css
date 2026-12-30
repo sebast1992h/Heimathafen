@@ -1173,3 +1173,18 @@ button.opt.on, .catbar .opt.on { border-color: var(--strong); background: var(--
 .catbar small { color: var(--muted); }
 .taskwho { display: inline-flex; align-items: center; gap: .25rem; }
 .taskwho .avatar.sm { --s: 1.5rem; }
+
+/* Neuigkeiten */
+.problem.news { background: #e1f1ee; color: #0d4a42; }
+.problem.news .newslink { margin-left: auto; flex: none; color: inherit; font-weight: 800; text-decoration: underline; padding: .4rem .2rem; margin-block: -.4rem; }
+.newsclose { flex: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-width: 2.4rem; min-height: 2.4rem; margin: -.55rem -.6rem -.55rem 0; }
+.newsitem { align-items: flex-start; flex-wrap: nowrap; }
+.newsitem .newsemoji { font-size: 1.4rem; flex: none; width: 2rem; text-align: center; }
+.newsitem > div { min-width: 0; }
+.newsitem p { margin: .2rem 0 0; }
+.newsold { margin-top: .8rem; }
+.newsold summary { cursor: pointer; font-weight: 700; padding: .4rem 0; }
+.newsold summary { margin: 0 1.5rem; }
+.newsold .list { padding-bottom: .4rem; }
+.newsitem a { color: inherit; font-weight: 800; text-decoration: underline; }
+.tabbody > .list:has([data-version]) { padding-bottom: .6rem; }

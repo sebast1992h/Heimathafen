@@ -1,5 +1,7 @@
 "use server";
 
+import { markNewsSeen } from "@/lib/news-state";
+
 import { LOCKED } from "@/lib/locked";
 import { freePoints } from "@/lib/queries";
 import { withCarry } from "@/lib/due";
@@ -85,6 +87,7 @@ export async function setup(fd: FormData): Promise<Result> {
   }).returning().get();
   db.insert(lists).values({ familyId: f.id, title: "Einkauf", emoji: "🛒" }).run();
   db.insert(choreCategories).values([["Haushalt", "🏠"], ["Schule", "🎒"], ["Tiere", "🐾"]].map(([name, emoji], i) => ({ familyId: f.id, name, emoji, sortOrder: i + 1 }))).run();
+  markNewsSeen(u.id); // neu eingerichtet: nichts ist „neu“
   await createSession(u.id, false);
   redirect("/");
 }
@@ -364,7 +367,7 @@ export const saveChore = audited("saveChore", async (fd: FormData): Promise<Resu
   if (once && !isDate(onceDate)) return fail("Bitte ein Datum für die einmalige Aufgabe wählen.");
   const rhythm = once ? null : parseRhythm(fd, nowIn(ctx.tz).date);
   if (typeof rhythm === "string") return fail(rhythm);
-  const days = once || rhythm?.repeatUnit === "month" ? "" : [...new Set(fd.getAll("day").map(Number).filter((d) => d >= 1 && d <= 7))].sort().join(",");
+  const days = once || (rhythm && rhythm.repeatUnit !== "week") ? "" : [...new Set(fd.getAll("day").map(Number).filter((d) => d >= 1 && d <= 7))].sort().join(",");
   const tod = str(fd, "timeOfDay");
   const timeOfDay: "morning" | "day" | "evening" = tod === "morning" || tod === "evening" ? tod : "day";
   const points = Math.max(0, Math.min(100, Math.round(Number(fd.get("points")) || 0)));

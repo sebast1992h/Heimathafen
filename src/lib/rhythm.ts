@@ -1,16 +1,20 @@
 import { isDate } from "./dates";
 
-export type RhythmInput = { repeatUnit: "week" | "month"; repeatEvery: number; monthRule: string; from: string };
+export type RhythmInput = { repeatUnit: "day" | "week" | "month"; repeatEvery: number; monthRule: string; from: string };
 
-/** Größerer Abstand aus dem Formular. null = jede Woche wie bisher, Text = Fehlermeldung. */
+export const MAX = { day: [365, "Tage"], week: [52, "Wochen"], month: [24, "Monate"] } as const;
+
+/** Eigener Abstand aus dem Formular. null = täglich bzw. wöchentlich wie bisher, Text = Fehlermeldung. */
 export function parseRhythm(fd: FormData, today: string): RhythmInput | string | null {
   const get = (k: string) => String(fd.get(k) ?? "");
   const choice = get("rhythm") || "w1";
   if (choice === "w1") return null;
-  const unit = choice === "m1" || (choice === "custom" && get("unit") === "month") ? "month" : "week";
+  const picked = choice === "custom" ? get("unit") : "";
+  const unit = choice === "m1" || picked === "month" ? "month" : picked === "day" ? "day" : "week";
   const every = choice === "w2" ? 2 : choice === "m1" ? 1 : Math.round(Number(get("every")));
-  if (!(every >= 1 && every <= (unit === "month" ? 24 : 52))) return unit === "month" ? "Bitte 1 bis 24 Monate wählen." : "Bitte 1 bis 52 Wochen wählen.";
-  if (unit === "week" && every === 1) return null;
+  const [max, word] = MAX[unit];
+  if (!(every >= 1 && every <= max)) return `Bitte 1 bis ${max} ${word} wählen.`;
+  if (unit !== "month" && every === 1) return null; // jeden Tag bzw. jede Woche
   const from = get("from") || today;
   if (!isDate(from)) return "Bitte ein Datum für „Ab wann“ wählen.";
   let monthRule = "";

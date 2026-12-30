@@ -57,6 +57,8 @@ Oben stehen Uhr, Datum, Wetter und ein Kleidungshinweis.
 - **Wetter:** Der Server fragt Open-Meteo ab (kostenlos, ohne Konto, nur Ortskoordinaten gehen raus) und speichert das Ergebnis 30 Minuten. Der Ort wird einmal gesucht und gewählt. Ohne Internet bleibt das Wetterfeld einfach weg.
 - Nur zum Testen, nie produktiv: `WEATHER_API_BASE`, `GEOCODE_API_BASE`.
 
+Überfällige Aufgaben stehen hier unter „⏰ Überfällig“, auch wenn sie zum Nachmittag oder Abend gehören. Abhaken zählt für heute: Eine tägliche Abendaufgabe ist damit auch für heute Abend erledigt.
+
 ## Fotorahmen und Ruhemodus
 
 Nur für das Wanddisplay (Anmeldung im Anzeigemodus). Einrichten unter **Verwaltung → Fotorahmen und Ruhemodus**.
@@ -115,11 +117,18 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 
 ## Aufgaben anlegen, abwechseln, ordnen
 
-- **Tieraufgaben ohne Person** stehen beim Haustier (eigene Spalte in der Aufgabenansicht, Karte „Tiere“ auf der Tafel), zusammen mit den Medikamenten. Mit fester oder abwechselnder Person stehen sie bei der Person.
+- **Tieraufgaben ohne Person** stehen beim Haustier (eigene Spalte in der Aufgabenansicht und der Morgenansicht, Karte „Tiere“ auf der Tafel), zusammen mit den Medikamenten. Mit fester oder abwechselnder Person stehen sie bei der Person.
 - **Anlegen** geht in drei Schritten: Was (Titel, Symbol, Kategorie), Wer, Wann. Tageszeit, Punkte, Freigabe, Erinnerung, Dauer und Haustier stehen im letzten Schritt unter „Nach Bedarf“.
 - **Bearbeiten** geht auf einer Seite. Seltenes steht unter „Weitere Optionen“.
+- **Abstände:** täglich, an Wochentagen oder unter „Andere …“ alle N Tage, Wochen oder Monate. Gezählt wird ab „Ab wann“, nicht ab dem letzten Erledigen.
 - **Abwechseln:** Mindestens zwei Personen in der gewünschten Reihenfolge antippen und „Abwechselnd“ wählen. Die nächste Person ist erst dran, wenn die Aufgabe abgehakt wurde. Lehnen die Eltern die Erledigung ab, ist wieder dieselbe Person dran. Einmalige Aufgaben wechseln nicht ab.
 - **Kategorien** (Start: Haushalt, Schule, Tiere) filtern die Liste unter Verwaltung → Aufgaben. Dort lassen sie sich anlegen, umbenennen und löschen; beim Löschen bleiben die Aufgaben erhalten.
+
+Einmalige Aufgaben verschwinden unter Verwaltung → Aufgaben, sobald sie erledigt (und gegebenenfalls freigegeben) sind.
+
+## Neuigkeiten und neue Versionen
+
+Unter **Verwaltung → Neuigkeiten** stehen die laufende Version und eine kurze Erklärung der neuen Funktionen. Nach einem Update sehen Eltern auf ihrem Gerät einen Hinweis, bis sie ihn öffnen oder schließen; das Wanddisplay zeigt ihn nicht. Dort lässt sich auch die Prüfung auf neue Versionen einschalten: Heimathafen fragt dann einmal am Tag bei GitHub nach dem neuesten Release und meldet es den Eltern. Aktualisiert wird nie von selbst.
 
 ## Ablauf Aufgaben und Punkte
 
