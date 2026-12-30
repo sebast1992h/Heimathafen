@@ -11,12 +11,13 @@ import { requireCtx } from "@/lib/auth";
 import { getBoardSettings } from "@/lib/board";
 import type { CalItem } from "@/lib/cal";
 import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
-import { colorVars } from "@/lib/colors";
+import { colorVars, markVars } from "@/lib/colors";
 import { MAIN_COURSE, sortDishes } from "@/lib/courses";
 import { addDays, dowLabel, fmtDM, nowIn } from "@/lib/dates";
 import { dueOn } from "@/lib/due";
 import { applyAssignees, forPet } from "@/lib/pet-core";
 import { dosesOn, getAbsences, listPets } from "@/lib/pets";
+import { dayHints } from "@/lib/rule-core";
 import { daySpan, occursOn, startLabel } from "@/lib/rules";
 import { dishSymbol } from "@/lib/symbols";
 import { getViewSettings } from "@/lib/view-settings";
@@ -44,14 +45,18 @@ export default async function TafelPage() {
   // ---- Termine ----
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const items = [...loadCalItems(ctx, days[0], days[6]), ...allHolidayItems(days[0], days[6], getViewSettings())];
-  const on = (d: string) => items.filter((e) => occursOn(e, d)).sort(byStart(d));
+  const on = (d: string) => items.filter((e) => !e.hidden && occursOn(e, d)).sort(byStart(d));
   const todays = on(today), tomorrow = on(days[1]);
   // Die Tage danach: höchstens sechs Zeilen, laufende mehrtägige Termine nur einmal
   const seen = new Set([...todays, ...tomorrow].map((e) => e.key));
   const later = days.slice(2).flatMap((d) => on(d).filter((e) => !seen.has(e.key) && seen.add(e.key)).map((e) => ({ d, e }))).slice(0, 6);
   const who = (e: CalItem) => ctx.people.filter((p) => e.personIds.includes(p.id));
+  const nameOf = (id: number | null) => ctx.people.find((p) => p.id === id)?.name;
   const tint = (e: CalItem) => colorVars(who(e)[0]?.colorKey ?? e.colorKey ?? "grey");
   const label = (e: CalItem) => `${e.emoji ? `${e.emoji} ` : ""}${e.title}`;
+  // Tageshinweise aus den Terminregeln, bei der Person; ohne Person über den Terminen
+  const hints = dayHints(items, today);
+  const hintText = (h: (typeof hints)[number]) => [`${h.emoji ? `${h.emoji} ` : ""}${[nameOf(h.personId), h.text].filter(Boolean).join(" ")}`, h.time].filter(Boolean).join(", ");
   const past = (e: CalItem) => !e.allDay && !!e.startTime && daySpan(e, today).to <= now.time;
 
   // ---- Aufgaben: eine Karte für jeden, der heute etwas hat ----
@@ -60,14 +65,14 @@ export default async function TafelPage() {
     .sort((a, b) => TIME_ORDER[a.timeOfDay] - TIME_ORDER[b.timeOfDay]);
   const comps = list.length ? db.select().from(choreCompletions).where(and(eq(choreCompletions.date, today), inArray(choreCompletions.choreId, list.map((c) => c.id)))).all() : [];
   const comp = (id: number) => comps.find((x) => x.choreId === id);
-  const nameOf = (id: number | null) => ctx.people.find((p) => p.id === id)?.name;
   const doses = dosesOn(pets.map((p) => p.id), today);
 
   const cards = [
     ...ctx.people.map((p) => ({ key: `u${p.id}`, person: p as (typeof faces)[number] | null, name: p.name, colorKey: p.colorKey, tasks: list.filter((c) => c.assigneeId === p.id), doses: [] as typeof doses })),
     { key: "all", person: null, name: "Allgemein", colorKey: "grey", tasks: list.filter((c) => c.assigneeId == null && !forPet(c, pets)), doses: [] as typeof doses },
     { key: "pets", person: null, name: "Tiere", colorKey: "mint", tasks: list.filter((c) => forPet(c, pets)), doses },
-  ].filter((c) => c.tasks.length + c.doses.length > 0);
+  ].map((c) => ({ ...c, hints: c.person ? hints.filter((h) => h.personId === c.person!.id) : [] }))
+    .filter((c) => c.tasks.length + c.doses.length + c.hints.length > 0);
   const cols = cards.length <= 3 ? Math.max(cards.length, 1) : cards.length === 4 ? 2 : cards.length <= 6 ? 3 : 4;
 
   // ---- Essen: heute alle drei Mahlzeiten, dazu morgen in Kurzform ----
@@ -83,9 +88,10 @@ export default async function TafelPage() {
       <section className="bdays" aria-label="Termine">
         <Link href={`/kalender?v=day&d=${today}`} className="bsec">
           <h2>Heute, {dowLabel(today)} {fmtDM(today)}</h2>
+          {hints.filter((h) => h.personId === null).map((h) => <div key={h.text} className="hintline">{hintText(h)}</div>)}
           {todays.length === 0 && <p className="bnone">Keine Termine</p>}
           {todays.map((e) => (
-            <div key={e.key} className={`bev${past(e) ? " past" : ""}`} style={tint(e)}>
+            <div key={e.key} className={`bev${past(e) ? " past" : ""}${e.mark ? " marked" : ""}`} style={{ ...tint(e), ...markVars(e.mark) }}>
               <b>{e.allDay || !e.startTime ? "ganztägig" : startLabel(e, today)}</b>
               <span>{label(e)}</span>
               <i>{who(e).map((p) => <Avatar key={p.id} p={p} size="sm" />)}</i>
@@ -95,7 +101,8 @@ export default async function TafelPage() {
         {tomorrow.length > 0 && (
           <Link href={`/kalender?v=day&d=${days[1]}`} className="bsec">
             <h2>Morgen</h2>
-            {tomorrow.map((e) => <div key={e.key} className="bline"><b>{e.allDay || !e.startTime ? "ganztägig" : startLabel(e, addDays(today, 1))}</b><span>{label(e)}</span></div>)}
+            {dayHints(items, days[1]).map((h) => <div key={`h${h.personId}${h.text}`} className="bline hintline">{hintText(h)}</div>)}
+            {tomorrow.map((e) => <div key={e.key} className={`bline${e.mark ? " marked" : ""}`} style={markVars(e.mark)}><b>{e.allDay || !e.startTime ? "ganztägig" : startLabel(e, addDays(today, 1))}</b><span>{label(e)}</span></div>)}
           </Link>
         )}
         {later.length > 0 && (
@@ -116,9 +123,10 @@ export default async function TafelPage() {
             <div className="bcard" key={card.key} data-card={card.name} style={colorVars(card.colorKey)}>
               <div className="bhead">
                 {card.person ? <Avatar p={card.person} size="md" /> : <span className="bicon" aria-hidden>{card.key === "pets" ? "🐾" : "🏠"}</span>}
-                <span>{card.name}</span><small>{done}/{total}</small>
+                <span>{card.name}</span>{total > 0 && <small>{done}/{total}</small>}
               </div>
-              <div className="bbar"><u style={{ width: `${(done / total) * 100}%` }} /></div>
+              {total > 0 && <div className="bbar"><u style={{ width: `${(done / total) * 100}%` }} /></div>}
+              {card.hints.map((h) => <div key={h.text} className="hintline">{`${h.emoji ? `${h.emoji} ` : ""}${h.text}${h.time ? `, ${h.time}` : ""}`}</div>)}
               <div className="blist">
                 {[...open, ...finished].map((c) => {
                   const done = comp(c.id), pet = pets.find((p) => p.id === c.petId)?.name;

@@ -9,6 +9,8 @@ import { parseTitle } from "@/lib/prefix";
 import { schoolHolidayItems } from "@/lib/school-holidays";
 import type { ViewSettings } from "@/lib/view-settings";
 import { listPets } from "@/lib/pets";
+import { applyRules } from "@/lib/rule-core";
+import { listRules } from "@/lib/event-rules";
 import { attachTrips, eventRef, googleRef } from "@/lib/trips";
 
 type Full = Awaited<ReturnType<typeof requireCtx>>;
@@ -57,7 +59,7 @@ export function loadCalItems(ctx: Ctx, from: string, to: string): CalItem[] {
       tripRef: s.kind === "birthday" || e.eventType === "birthday" ? undefined : googleRef(s.id, e.googleId),
     };
   });
-  return attachTrips(ctx.family.id, [...local, ...petDays, ...google]);
+  return applyRules(attachTrips(ctx.family.id, [...local, ...petDays, ...google]), listRules(ctx.family.id));
 }
 
 /** Feiertage als ganztägige, schreibgeschützte Einträge. */

@@ -33,7 +33,7 @@ export function EventSearch() {
           {hits !== null && hits.length === 0 && <p className="hint">Nichts gefunden.</p>}
           <div className="hits">
             {hits?.map((h) => (
-              <button type="button" key={h.key + h.date} className="hit" onClick={() => { setOpen(false); router.push(`/kalender?v=day&d=${h.date}`); }}>
+              <button type="button" key={h.key + h.date} className="hit" onClick={() => { setOpen(false); router.push(`/kalender?v=day&d=${h.date}${h.hidden ? "&a=1" : ""}`); }}>
                 <span className="hd">{dowLabel(h.date)}<b>{fmtDM(h.date)}</b></span>
                 <span className="ht"><b>{h.emoji} {h.title}</b><small>{[h.when, h.place, h.who].filter(Boolean).join(" · ")}</small></span>
               </button>

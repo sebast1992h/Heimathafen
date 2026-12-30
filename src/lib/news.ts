@@ -4,6 +4,11 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.23.0", date: "30.12.2026", items: [
+    { emoji: "🔤", title: "Terminregeln", text: "Stichwörter wie „Büro“ oder „Schwimmen“ setzen ein Symbol und eine Farbe, zeigen einen Tageshinweis, legen eine Pack-Aufgabe an oder blenden den Termin aus.", href: "/verwaltung?tab=regeln", link: "Regel anlegen" },
+    { emoji: "📖", title: "Rezept direkt öffnen", text: "Beim geöffneten Essen führt ein Knopf zum Rezept. Am Wanddisplay gibt es dazu einen QR-Code fürs Handy." },
+    { emoji: "🧳", title: "Abwesenheit bei der Familie", text: "Sie wird jetzt unter Verwaltung → Familie eingetragen, weil sie für alle wechselnden Aufgaben gilt.", href: "/verwaltung?tab=profile", link: "Zur Familie" },
+  ] },
   { version: "0.22.0", date: "30.12.2026", items: [
     { emoji: "🔑", title: "Passwort vergessen", text: "Ein anderes Elternteil setzt unter Verwaltung → Familie ein neues Passwort. Kommt niemand mehr hinein, hilft die Anleitung auf der Anmeldeseite.", href: "/verwaltung?tab=profile", link: "Zur Familie" },
     { emoji: "📝", title: "Formulare verzeihen mehr", text: "Ein Tipp daneben verwirft nichts mehr ohne Rückfrage, Speichern bleibt sichtbar, und Termine dürfen über Nacht gehen." },

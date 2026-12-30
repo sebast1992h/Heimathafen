@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ModalButton } from "@/components/Modal";
-import { AbsenceForm, DelBtn, DoseButton, FoodButtons, PetForm, PetQuick } from "@/components/PetParts";
+import { DoseButton, FoodButtons, PetForm, PetQuick } from "@/components/PetParts";
 import { requireCtx } from "@/lib/auth";
 import { colorVars } from "@/lib/colors";
 import { loadCalItems } from "@/lib/calendar-items";
 import { addDays, fmtDM, nowIn } from "@/lib/dates";
 import { ageText, dueText, foodLeft, speciesOf } from "@/lib/pet-core";
 import { quickItems } from "@/lib/pet-view";
-import { dosesOn, getAbsences, healthOf, listPets } from "@/lib/pets";
+import { dosesOn, healthOf, listPets } from "@/lib/pets";
 import { occursOn } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +19,7 @@ export default async function TierePage() {
   const all = listPets(ctx.family.id, true);
   const pets = all.filter((p) => p.active), archived = all.filter((p) => !p.active && !p.passedOn), bridge = all.filter((p) => !p.active && p.passedOn);
   const doses = dosesOn(pets.map((p) => p.id), today);
-  const upcoming = pets.length ? loadCalItems(ctx, today, addDays(today, 30)).filter((e) => e.petId) : [];
-  const absences = getAbsences(ctx.family.id).filter((a) => a.toDate >= today).sort((a, b) => a.fromDate.localeCompare(b.fromDate));
+  const upcoming = pets.length ? loadCalItems(ctx, today, addDays(today, 30)).filter((e) => e.petId && !e.hidden) : [];
   const name = (id: number | null) => ctx.people.find((p) => p.id === id)?.name ?? "?";
   const as = ctx.filterId ?? undefined;
   const people = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName }));
@@ -83,18 +82,7 @@ export default async function TierePage() {
         </div>
       )}
 
-      <h2 className="h3" style={{ padding: "0 1.5rem" }}>Abwesenheit und Vertretung</h2>
-      <div className="list">
-        {absences.length === 0 && <p className="hint">Niemand ist eingetragen. Wer nicht da ist, wird beim Abwechseln übersprungen und kann hier eine Vertretung für feste Tieraufgaben bekommen.</p>}
-        {absences.map((a) => (
-          <div className="row-item" key={a.id}>
-            <span>{name(a.userId)}: {fmtDM(a.fromDate)} bis {fmtDM(a.toDate)}</span>
-            <small className="hint">{a.substituteId ? `Vertretung: ${name(a.substituteId)}` : "ohne Vertretung"}</small>
-            {ctx.canEdit && <span style={{ marginLeft: "auto" }}><DelBtn kind="absence" id={a.id!} /></span>}
-          </div>
-        ))}
-        {ctx.canEdit && <div><ModalButton label="+ Abwesenheit eintragen" title="Abwesenheit" className="btn small"><AbsenceForm people={people} today={today} /></ModalButton></div>}
-      </div>
+      <p className="hint" style={{ padding: "0 1.5rem" }}>Ist jemand nicht da? Abwesenheit und Vertretung trägst du unter <Link className="link" href="/verwaltung?tab=profile#abwesenheit">Verwaltung → Familie</Link> ein.</p>
 
       {bridge.length > 0 && (
         <>

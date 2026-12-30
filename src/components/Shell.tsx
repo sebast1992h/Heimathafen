@@ -137,16 +137,22 @@ export function Fab({ mode, people, today, capture, post }: { mode: "edit" | "un
   // Handy: beim Runterscrollen macht der Plus-Knopf Platz, damit er nichts verdeckt
   useEffect(() => {
     const last = new WeakMap<Element, number>();
+    // Nur eigenes Wischen zählt: Der Kalender rollt beim Öffnen selbst zur Uhrzeit, der Knopf bleibt dann da
+    let byHand = false;
+    const hand = () => { byHand = true; };
+    const tap = () => { byHand = false; };
     const onScroll = (e: Event) => {
       const el = e.target;
       if (!(el instanceof Element) || el.closest("[data-modal]")) return; // Scrollen im Dialog zählt nicht
       const before = last.get(el) ?? 0, now = el.scrollTop;
       if (Math.abs(now - before) < 8) return;
       last.set(el, now);
-      setTucked(now > before && now > 40);
+      if (now < before) setTucked(false);
+      else if (byHand && now > 40) setTucked(true);
     };
-    document.addEventListener("scroll", onScroll, true);
-    return () => document.removeEventListener("scroll", onScroll, true);
+    const events = [["scroll", onScroll], ["pointerdown", tap], ["touchmove", hand], ["wheel", hand]] as const;
+    for (const [n, fn] of events) document.addEventListener(n, fn, { capture: true, passive: true });
+    return () => { for (const [n, fn] of events) document.removeEventListener(n, fn, true); };
   }, []);
   useEffect(() => setTucked(false), [path]);
   if (path.startsWith("/verwaltung") || path.startsWith("/konto") || path.startsWith("/erfassen")) return null; // dort gibt es nichts anzulegen

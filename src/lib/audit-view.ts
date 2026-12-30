@@ -41,12 +41,13 @@ const TABLES: Record<string, string> = {
   users: "Profil", events: "Termin", chores: "Aufgabe", chore_categories: "Kategorie", chore_completions: "Erledigung", point_ledger: "Schätze", rewards: "Schatz", redemptions: "Anfrage",
   settings: "Einstellung", calendar_sources: "Google-Kalender", lists: "Liste", list_items: "Eintrag", bring_links: "Bring!-Verknüpfung", recipes: "Rezept",
   meal_plan: "Essen", item_categories: "Kategorie", item_symbols: "Symbol", timetable: "Stunde", frame_photos: "Foto", pack_checks: "Schultasche", pets: "Tier", pet_logs: "Pflege",
-  pet_health: "Gesundheit", pet_meds: "Medikament", pet_weights: "Gewicht", pet_costs: "Kosten", pet_docs: "Dokument", absences: "Abwesenheit",
+  pet_health: "Gesundheit", pet_meds: "Medikament", pet_weights: "Gewicht", pet_costs: "Kosten", pet_docs: "Dokument", absences: "Abwesenheit", event_rules: "Terminregel",
   expeditions: "Expedition", trip_types: "Reiseart", trip_categories: "Kategorie", trip_gear: "Vorlage", trip_gear_types: "Zuordnung", trip_bags: "Gepäck",
   trips: "Reise", trip_travelers: "Mitreisende", trip_items: "Packstück", families: "Familie",
   treasure_cards: "Schatzkarte", card_members: "Teilnahme", card_pauses: "Pause", card_wins: "Gewinn",
 };
 const FIELDS: Record<string, string> = {
+  keywords: "Stichwörter", hint: "Tageshinweis", color_key: "Farbe", pack_title: "Pack-Aufgabe", pack_days_before: "Tage vorher", pack_time: "Tageszeit", pack_assignee_id: "Wer packt", pack_points: "Schätze", pack_approval: "Freigabe nötig", hide_event: "Termin ausgeblendet",
   name: "Name", title: "Titel", text: "Text", spec: "Menge", subject: "Fach", item: "Gegenstand", date: "Datum", end_date: "Ende", start_time: "Beginn", end_time: "Ende",
   points: "Schätze", delta: "Schätze", cost: "Preis", reason: "Grund", status: "Stand", active: "Aktiv", checked: "Abgehakt", emoji: "Symbol", role: "Rolle",
   email: "E-Mail", birthday: "Geburtstag", assignee_id: "Wer", user_id: "Person", person_id: "Person", done_by: "Erledigt von", points_user_id: "Schätze an",
@@ -54,7 +55,7 @@ const FIELDS: Record<string, string> = {
   location: "Ort", note: "Notiz", notes: "Notizen", hidden: "Versteckt", weekday: "Wochentag", room: "Raum", bring: "Mitbringen", grams: "Gramm", cents: "Cent",
   qty: "Anzahl", from_date: "Von", to_date: "Bis", checked_at: "Eingepackt", person_ids: "Personen",
 };
-const HIDE = new Set(["id", "family_id", "created_at", "sort_order", "source_key"]);
+const HIDE = new Set(["id", "family_id", "created_at", "sort_order", "source_key", "rule_key"]);
 const WORDS: Record<string, string> = {
   pending: "wartet auf Freigabe", approved: "freigegeben", requested: "angefragt", rejected: "abgelehnt",
   morning: "morgens", day: "tagsüber", evening: "abends", admin: "Admin", parent: "Elternteil", child: "Kind",

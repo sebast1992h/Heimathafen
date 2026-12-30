@@ -14,7 +14,7 @@ import { getFrameSettings, framePhotoUrls } from "@/lib/frame";
 import { MorningEnd, MorningWatcher, PackItem, TripPackItem } from "@/components/MorningParts";
 import { requireCtx } from "@/lib/auth";
 import { cardStates } from "@/lib/cards";
-import { colorVars } from "@/lib/colors";
+import { colorVars, markVars } from "@/lib/colors";
 import { Envelope } from "@/components/Post";
 import { visibleNotes } from "@/lib/note-core";
 import { getNoteSettings, openNotes } from "@/lib/notes";
@@ -22,6 +22,7 @@ import { allHolidayItems, loadCalItems } from "@/lib/calendar-items";
 import { holidaysBetween } from "@/lib/holidays";
 import { dowLabel, fmtDM, isoWeekday, nowIn } from "@/lib/dates";
 import { clothingHint, getMorningSettings, packItems, weatherInfo } from "@/lib/morning";
+import { dayHints } from "@/lib/rule-core";
 import { daySpan, occursOn, overNight } from "@/lib/rules";
 import { getViewSettings } from "@/lib/view-settings";
 import { DoseButton, PetQuick } from "@/components/PetParts";
@@ -48,7 +49,10 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
 
   const weather = set.lat !== null && set.lon !== null ? await getWeather(set.lat, set.lon, ctx.tz) : null;
   const own = loadCalItems(ctx, today, today).filter((e) => occursOn(e, today));
-  const events = [...own, ...allHolidayItems(today, today, vs)].sort(byStart(today));
+  const listed = [...own, ...allHolidayItems(today, today, vs)].sort(byStart(today));
+  const hints = dayHints(listed, today);
+  const events = listed.filter((e) => !e.hidden);
+  const hintsOf = (pid: number | null) => hints.filter((h) => h.personId === pid).map((h) => <div className="hintline" key={h.text}>{`${h.emoji ? `${h.emoji} ` : ""}${h.text}${h.time ? `, ${h.time}` : ""}`}</div>);
   // Kein Unterricht: Feiertag, Schulferien oder ein Termin mit „Kein Unterricht“ (gilt für die genannten Personen, sonst für alle)
   const groupOff = holidaysBetween(today, today, vs.state)[0]?.name ?? events.find((e) => e.schoolHoliday)?.title ?? null;
   const offReason = (pid: number) => groupOff ?? own.find((e) => e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(pid)))?.title ?? null;
@@ -149,10 +153,11 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
           return (
             <section className="mcol" key={p.id} style={colorVars(p.colorKey)} data-person={p.name}>
               <div className="colhead"><Avatar p={p} size="md" /><span>{p.name}</span>{todo.length > 0 && <small>{done}/{todo.length}</small>}</div>
+              {hintsOf(p.id)}
               {les.length > 0 && !off && <div className="msect first">🏫 Schule ab {les[0].startTime}</div>}
               {off && <div className="msect first">🏖️ Keine Schule: {off}</div>}
               {mine.length > 0 && <div className="msect">📅 Termine</div>}
-              {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+              {mine.map((e) => <div className={`mev${e.mark ? " marked" : ""}`} style={markVars(e.mark)} key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
               {late.length > 0 && <div className="msect">⏰ Überfällig</div>}
               {late.map(card)}
               {fresh.length > 0 && <div className="msect">☀️ Morgens</div>}
@@ -163,7 +168,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
               {pack.map((it) => <PackItem key={it} personId={p.id} date={today} item={it} done={packed.has(it)} disabled={false} />)}
               {cardsOf(p.id).map((c) => <div className="mles" key={`card${c.id}`}><b>{c.text}</b></div>)}
               {tripPart({ userId: p.id })}
-              {mine.length + todo.length + (off ? 0 : les.length) === 0 && !off && !tripRows.some((r) => r.who.userIds.includes(p.id)) && <p className="hint">Heute nichts Besonderes</p>}
+              {mine.length + todo.length + (off ? 0 : les.length) + hintsOf(p.id).length === 0 && !off && !tripRows.some((r) => r.who.userIds.includes(p.id)) && <p className="hint">Heute nichts Besonderes</p>}
             </section>
           );
         })}
@@ -179,16 +184,17 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
               {ds.length > 0 && <div className="msect">💊 Medikamente</div>}
               {ds.map((d) => <DoseButton key={`${d.medId}${d.time}`} medId={d.medId} slot={d.time} label={`${d.name}${d.dose ? ` · ${d.dose}` : ""}`} sub={d.given ? "Gegeben" : `${d.time} Uhr`} given={d.given} asUserId={ctx.filterId ?? undefined} />)}
               {mine.length > 0 && <div className="msect">📅 Termine</div>}
-              {mine.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.petBirthday ? "heute" : when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+              {mine.map((e) => <div className={`mev${e.mark ? " marked" : ""}`} style={markVars(e.mark)} key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.petBirthday ? "heute" : when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
               {tripPart({ petId: pt.id })}
             </section>
           );
         })}
-        {(familyEvents.length > 0 || familyChores.length > 0 || familyTrip.length > 0) && (
+        {(familyEvents.length > 0 || familyChores.length > 0 || familyTrip.length > 0 || hintsOf(null).length > 0) && (
           <section className="mcol" style={colorVars("grey")} data-person="Familie">
             <div className="colhead"><span>👨‍👩‍👧 Familie</span></div>
+            {hintsOf(null)}
             {familyEvents.length > 0 && <div className="msect">📅 Termine</div>}
-            {familyEvents.map((e) => <div className="mev" key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.schoolHoliday ? "Schulferien" : e.holiday ? "Feiertag" : when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
+            {familyEvents.map((e) => <div className={`mev${e.mark ? " marked" : ""}`} style={markVars(e.mark)} key={e.key}><b>{e.emoji ? `${e.emoji} ` : ""}{e.title}</b><small>{e.schoolHoliday ? "Schulferien" : e.holiday ? "Feiertag" : when(e, today)}{e.location ? ` · ${e.location}` : ""}</small></div>)}
             {shared(familyChores)}
             {familyTrip}
           </section>

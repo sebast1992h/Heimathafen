@@ -112,7 +112,7 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 - **Einkauf:** „Futter fast leer“ setzt das Futter auf die Einkaufsliste (die mit Bring! verbundene, sonst „Einkauf“) ohne Doppelte. „Neue Packung angebrochen“ startet den Vorrat neu.
 - **Termine:** Im Terminformular kann ein Tier gewählt werden (Tierarzt). Der Termin erscheint dann auch auf der Tierkarte und in der Tierspalte.
 - **Wanddisplay und Morgenansicht:** Jedes Tier hat eine eigene Spalte mit Schnelleinträgen, Medikamenten und Terminen. Die Pflegeaufgaben stehen in der Spalte der zuständigen Person.
-- **Abwesenheit und Vertretung:** Unter Tiere eintragen, wer wann nicht da ist und wer die Tieraufgaben übernimmt. Das gilt in der Aufgabenliste, in den Punkten und in den Erinnerungen. Bei abwechselnden Aufgaben (auch ohne Tier) übernimmt die nächste Person in der Reihe; die Vertretung gilt für Tieraufgaben mit fester Person.
+- **Abwesenheit und Vertretung:** Unter Verwaltung → Familie eintragen, wer wann nicht da ist und wer die Tieraufgaben übernimmt. Das gilt in der Aufgabenliste, in den Punkten und in den Erinnerungen. Bei abwechselnden Aufgaben (auch ohne Tier) übernimmt die nächste Person in der Reihe; die Vertretung gilt für Tieraufgaben mit fester Person.
 - **Tiersitter:** Beim Tier „Tiersitter-Seite“ öffnen und drucken oder als PDF speichern. Sie enthält nur das Tier (Tagesablauf, Futter, Medikamente, Tierarzt, Notfallkontakt, Hinweise), keine Kosten, Dokumente oder Familiendaten. Es gibt bewusst keinen öffentlichen Link.
 
 ## Aufgaben anlegen, abwechseln, ordnen
@@ -309,6 +309,12 @@ Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Ki
 - **Fortschritt**: Aufgaben, die erledigt sind und auf Freigabe warten, zählen schon als geschafft. Gelöschte Aufgaben zählen nicht mit.
 - **Löschen** einer Expedition behält alle Aufgaben (sie sind danach nur ohne Expedition). Archivieren blendet sie aus den Auswahlen aus.
 - Der Name steht zentral in `src/lib/expedition-core.ts` (`EXP`) und lässt sich dort ändern.
+
+## Terminregeln
+
+Unter Verwaltung → Terminregeln legst du Stichwörter fest, etwa „Büro“ oder „Schwimmen“. Sie gelten für eigene und Google-Termine und nur für ganze Wörter. Eine Regel kann ein Symbol setzen, den Termin farbig hervorheben, am Termintag einen Hinweis mit Uhrzeit auf Familien-Tafel und Morgenansicht zeigen und eine Pack-Aufgabe anlegen (Tage vorher, Tageszeit, Person, Schätze, Freigabe). Die Pack-Aufgabe erscheint frühestens am Vortag ihrer Fälligkeit und verschwindet nach dem Termin, wenn sie nicht abgehakt wurde. Bei mehrtägigen Terminen zählt der erste Tag.
+
+Mit „Termin nicht anzeigen“ fehlt der Termin im Kalender, in den Terminlisten auf Tafel und Morgenansicht und im Tagesüberblick der Schnittstelle. Tageshinweis und Pack-Aufgabe bleiben, Erinnerungen am Termin auch. Im Kalender holt ihn „Ausgeblendete anzeigen“ blass zurück, die Terminsuche findet ihn weiter.
 
 ## Ansicht, Feiertage, Suche, Stundenplan, Listen
 

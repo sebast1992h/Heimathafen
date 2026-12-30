@@ -1,3 +1,5 @@
+import { AbsenceSection } from "@/components/AbsenceSection";
+import { RuleSection } from "@/components/RuleSection";
 import { TaskList } from "@/components/TaskList";
 import { listCategories } from "@/lib/chore-categories";
 import { withHistory } from "@/lib/turns";
@@ -50,6 +52,7 @@ const ROLE = { admin: "Admin", parent: "Elternteil", child: "Kind" } as const;
 const TABS = [
   ["profile", "Familie"],
   ["aufgaben", "Aufgaben"],
+  ["regeln", "Terminregeln"],
   ["anzeige", "Anzeige"],
   ["verbindungen", "Verbindungen"],
   ["ki", "KI"],
@@ -102,8 +105,10 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         ))}
         {ctx.canEdit && <div><ModalButton label="+ Profil hinzufügen" title="Neues Profil" className="btn primary small"><UserForm defaultColor={COLOR_KEYS.find((k) => !ctx.people.some((p) => p.colorKey === k))} /></ModalButton></div>}
       </div>
+      <AbsenceSection ctx={ctx} />
           </>
         )}
+        {tab === "regeln" && <RuleSection ctx={ctx} />}
         {tab === "aufgaben" && <AufgabenTab ctx={ctx} today={today} people={people} who={who} />}
         {tab === "anzeige" && <AnzeigeTab ctx={ctx} />}
         {tab === "verbindungen" && (

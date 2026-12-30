@@ -32,7 +32,7 @@ export function dayOverview(family: typeof families.$inferSelect) {
   const items = loadCalItems({ people, family: { id: family.id }, canEdit: false }, today, tomorrow);
   const day = (d: string) => {
     const own = items.filter((e) => occursOn(e, d));
-    const events = [...own, ...allHolidayItems(d, d, vs)].sort((a, b) => (a.allDay || !a.startTime ? "" : daySpan(a, d).from).localeCompare(b.allDay || !b.startTime ? "" : daySpan(b, d).from));
+    const events = [...own.filter((e) => !e.hidden), ...allHolidayItems(d, d, vs)].sort((a, b) => (a.allDay || !a.startTime ? "" : daySpan(a, d).from).localeCompare(b.allDay || !b.startTime ? "" : daySpan(b, d).from));
     const groupOff = holidaysBetween(d, d, vs.state)[0]?.name ?? events.find((e) => e.schoolHoliday)?.title ?? null;
     const lessons = db.select().from(timetable).where(and(eq(timetable.familyId, family.id), eq(timetable.weekday, isoWeekday(d)))).all();
     const school = (personId: number) => {

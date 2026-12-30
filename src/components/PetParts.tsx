@@ -226,7 +226,7 @@ export function DocForm({ petId }: { petId: number }) {
   );
 }
 
-export function AbsenceForm({ people, today }: { people: Person[]; today: string }) {
+export function AbsenceForm({ people, today, pets }: { people: Person[]; today: string; pets: boolean }) {
   return (
     <ActionForm action={saveAbsence} submitLabel="Eintragen">
       <Field label="Wer ist nicht da?" as="div"><PersonPicker name="userId" people={people} /></Field>
@@ -234,7 +234,7 @@ export function AbsenceForm({ people, today }: { people: Person[]; today: string
         <Field label="Von"><input type="date" name="fromDate" required defaultValue={today} /></Field>
         <Field label="Bis"><input type="date" name="toDate" required defaultValue={today} /></Field>
       </div>
-      <Field label="Wer übernimmt die Tieraufgaben?" as="div" hint="Ohne Vertretung bleiben die Aufgaben bei der Person."><PersonPicker name="substituteId" people={people} noneLabel="Niemand" /></Field>
+      {pets && <Field label="Wer übernimmt die Tieraufgaben?" as="div" hint="Ohne Vertretung bleiben die Aufgaben bei der Person."><PersonPicker name="substituteId" people={people} noneLabel="Niemand" /></Field>}
     </ActionForm>
   );
 }

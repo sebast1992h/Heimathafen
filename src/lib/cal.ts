@@ -28,6 +28,9 @@ export type CalItem = {
   trip?: { id: number; done: number; total: number }; // verknüpfte Packliste
   tripRef?: string; // Kennung zum Anlegen einer Packliste aus diesem Termin (fehlt bei Serien, Feiertagen usw.)
   gcal?: { sourceId: number; extId: number }; // gesetzt, wenn der Termin in Google geändert werden darf
+  hidden?: boolean; // eine Terminregel nimmt ihn aus Kalender und Terminlisten
+  mark?: string; // Farbe der Hervorhebung aus einer Terminregel
+  hints?: { emoji: string | null; text: string; personIds: number[] }[]; // Tageshinweise aus Terminregeln
 };
 
 import type { Person } from "./types";

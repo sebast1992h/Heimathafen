@@ -1045,7 +1045,7 @@ export const saveViewSettings = audited("saveViewSettings", async (fd: FormData)
 });
 
 // ============ Terminsuche ============
-export type SearchHit = { key: string; date: string; title: string; emoji: string | null; when: string; place: string | null; who: string; holiday: boolean };
+export type SearchHit = { key: string; date: string; title: string; emoji: string | null; when: string; place: string | null; who: string; holiday: boolean; hidden: boolean };
 
 /** Sucht in Titel, Ort, Original-Titel und Personennamen. Zuerst kommende Termine, danach die zurückliegenden. */
 export async function searchEvents(query: string): Promise<SearchHit[]> {
@@ -1071,7 +1071,7 @@ export async function searchEvents(query: string): Promise<SearchHit[]> {
     } else if (e.endDate && e.endDate >= today && e.date < today) date = today; // laufender mehrtägiger Termin
     if (date < from || date > to) continue;
     hits.push({
-      key: e.key, date, title: e.title, emoji: e.emoji, holiday: !!e.holiday, place: e.location,
+      key: e.key, date, title: e.title, emoji: e.emoji, holiday: !!e.holiday, hidden: !!e.hidden, place: e.location,
       when: e.allDay ? "ganztägig" : `${e.startTime}–${e.endTime}`, who: names(e.personIds).join(", ") || (e.holiday ? "" : "Ganze Familie"),
     });
   }

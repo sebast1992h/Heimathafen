@@ -1,4 +1,5 @@
 "use client";
+import { renderSVG } from "uqr";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { CopyDialog } from "./CopyDialog";
@@ -32,10 +33,28 @@ export function Thumb({ imageName, emoji, size = "md" }: { imageName: string | n
 
 const SOURCE = { mealie: "Aus Mealie", web: "Von einer Webseite", free: "Eigener Eintrag" } as const;
 
+/** Der Weg zum Rezept: ein Tipp. Am Wanddisplay zusätzlich als QR-Code fürs Handy. */
+function RecipeLink({ url, source, isDisplay }: { url: string; source: RecipeInfo["source"]; isDisplay: boolean }) {
+  return (
+    <>
+      <a className="bigrow main" href={url} target="_blank" rel="noreferrer">
+        <span className="i">📖</span><span><b>Rezept öffnen</b><small>{source === "mealie" ? "in Mealie" : "auf der Webseite"}</small></span><span className="go" aria-hidden>↗</span>
+      </a>
+      {isDisplay && (
+        <figure className="qr">
+          {/* renderSVG zeichnet nur Kästchen, die Adresse steht nicht als Text darin */}
+          <div role="img" aria-label="QR-Code zum Rezept" dangerouslySetInnerHTML={{ __html: renderSVG(url, { border: 2 }) }} />
+          <figcaption>Oder mit dem Handy scannen</figcaption>
+        </figure>
+      )}
+    </>
+  );
+}
+
 export function MealDialog(props: {
   mode: "meal" | "add" | "recipe"; date?: string; slot?: string; meal?: MealView | null; recipe?: RecipeInfo | null;
   course?: string; onAddCourse?: () => void; onBack?: () => void;
-  canEdit: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string>;
+  canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string>;
 }) {
   const { mode, meal, recipe, lists } = props;
   const close = useModalClose();
@@ -214,20 +233,20 @@ export function MealDialog(props: {
         {open === "course" && (
           <CoursePicker value={course} onChange={setCourse} onCommit={async (v) => { const r = await setMealCourse(meal.id, v); if ("error" in r) setError(r.error); }} />
         )}
+        {recipe?.sourceUrl && <RecipeLink url={recipe.sourceUrl} source={recipe.source} isDisplay={props.isDisplay} />}
         {lists.length > 0 && (
           <button type="button" className="bigrow main" onClick={() => shop(recipe ? fromRecipe(recipe) : emptyPrep(), true)}>
             <span className="i">🛒</span><span><b>Einkaufen</b>{known && <small>{known}</small>}</span><span className="go" aria-hidden>›</span>
           </button>
         )}
-        {recipe && (recipe.ingredients.length > 0 || recipe.sourceUrl) && (
+        {recipe && recipe.ingredients.length > 0 && (
           <>
             <button type="button" className="bigrow" aria-expanded={open === "recipe"} onClick={() => setOpen(open === "recipe" ? null : "recipe")}>
-              <span className="i">📖</span><span><b>Rezept und Zutaten</b><small>{SOURCE[recipe.source]}</small></span><span className="go" aria-hidden>{open === "recipe" ? "▾" : "›"}</span>
+              <span className="i">🧾</span><span><b>Zutaten</b><small>{SOURCE[recipe.source]}</small></span><span className="go" aria-hidden>{open === "recipe" ? "▾" : "›"}</span>
             </button>
             {open === "recipe" && (
               <div>
-                {recipe.ingredients.length > 0 ? <ul className="ilist">{recipe.ingredients.map((it, i) => <li key={i}>{it.name}{it.spec && <small className="hint"> · {it.spec}</small>}</li>)}</ul> : <p className="hint">Zu diesem Rezept sind keine Zutaten hinterlegt.</p>}
-                {recipe.sourceUrl && <p><a className="link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">{recipe.source === "mealie" ? "In Mealie öffnen" : "Zur Webseite"}</a></p>}
+                <ul className="ilist">{recipe.ingredients.map((it, i) => <li key={i}>{it.name}{it.spec && <small className="hint"> · {it.spec}</small>}</li>)}</ul>
               </div>
             )}
           </>
@@ -250,11 +269,9 @@ export function MealDialog(props: {
           <div>
             <h3>{title}</h3>
             {recipe && <small className="hint">{SOURCE[recipe.source]}</small>}
-            {recipe?.sourceUrl && (
-              <p style={{ margin: ".3rem 0 0" }}><a className="link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">{recipe.source === "mealie" ? "In Mealie öffnen" : "Zur Webseite"}</a></p>
-            )}
           </div>
         </div>
+        {recipe?.sourceUrl && <RecipeLink url={recipe.sourceUrl} source={recipe.source} isDisplay={props.isDisplay} />}
         {recipe && recipe.ingredients.length > 0 && (
           <>
             <div className="sect">Zutaten</div>

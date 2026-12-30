@@ -4,6 +4,21 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.23.0 – 30.12.2026
+
+### Neu
+
+- **Terminregeln** (Verwaltung → Terminregeln): Stichwörter im Termintitel setzen ein Symbol, heben farbig hervor, zeigen einen Tageshinweis mit Uhrzeit auf Tafel und Morgenansicht („im Büro“), legen eine Pack-Aufgabe an oder blenden den Termin aus (im Kalender über „Ausgeblendete anzeigen“ weiter erreichbar).
+
+### Geändert
+
+- **Abwesenheit:** Sie wird jetzt unter Verwaltung → Familie eingetragen, weil sie für alle wechselnden Aufgaben gilt.
+- **Rezept öffnen:** Beim geöffneten Essen führt ein Knopf direkt zum Rezept, auch in der Übersicht mehrerer Gänge. Am Wanddisplay gibt es zusätzlich einen QR-Code fürs Handy.
+
+### Behoben
+
+- Am Handy war der Plus-Knopf in der Wochenansicht schon beim Öffnen versteckt. Er verschwindet jetzt nur noch, wenn man selbst runterwischt.
+
 ## 0.22.0 – 30.12.2026
 
 ### Neu

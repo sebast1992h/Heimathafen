@@ -86,6 +86,7 @@ export const chores = sqliteTable("chores", {
   petId: integer("pet_id"), // Pflegeaufgabe für ein Haustier
   expeditionId: integer("expedition_id"), // gehört zu einer Expedition (größeres Vorhaben)
   tripId: integer("trip_id"), // Aufgabe „Koffer packen“ zu einer Packliste
+  ruleKey: text("rule_key"), // Pack-Aufgabe aus einer Terminregel: Regel, Tag, Titel, Person
   petKind: text("pet_kind"), // Art der Pflege (fed, water, walk, …): erledigen trägt ins Tier-Protokoll ein
   rotateIds: text("rotate_ids").notNull().default(""), // "2,3": abwechselnd in dieser Reihenfolge, weiter erst nach Erledigung (ersetzt die feste Person)
   categoryId: integer("category_id"), // Kategorie für die Übersicht in der Verwaltung
@@ -741,3 +742,22 @@ export const noteReads = sqliteTable(
   (t) => [primaryKey({ columns: [t.noteId, t.userId] })],
 );
 export type ChoreCategory = typeof choreCategories.$inferSelect;
+
+// Terminregeln: Stichwörter im Titel bestimmen Symbol, Hervorhebung, Tageshinweis und Pack-Aufgabe.
+export const eventRules = sqliteTable("event_rules", {
+  id: pk(),
+  familyId: integer("family_id").notNull(),
+  keywords: text("keywords").notNull(), // "büro, office"
+  emoji: text("emoji"),
+  colorKey: text("color_key"), // leer = nicht hervorheben
+  hint: text("hint"), // Tageshinweis, z. B. „im Büro“
+  personId: integer("person_id"), // gilt, wenn der Termin keine Person hat
+  packTitle: text("pack_title"), // leer = keine Pack-Aufgabe
+  packDaysBefore: integer("pack_days_before").notNull().default(1),
+  packTime: text("pack_time", { enum: ["morning", "day", "evening"] }).notNull().default("evening"),
+  packAssigneeId: integer("pack_assignee_id"), // leer = Person des Termins
+  packPoints: integer("pack_points").notNull().default(0),
+  packApproval: integer("pack_approval", { mode: "boolean" }).notNull().default(false),
+  hideEvent: integer("hide_event", { mode: "boolean" }).notNull().default(false),
+});
+export type EventRule = typeof eventRules.$inferSelect;

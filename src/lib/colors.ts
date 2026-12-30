@@ -20,3 +20,7 @@ export function colorVars(key?: string | null): CSSProperties {
   const c = PALETTE[(key as ColorKey) in PALETTE ? (key as ColorKey) : "grey"];
   return { "--tint": c.tint, "--strong": c.strong, "--ink": c.ink } as CSSProperties;
 }
+
+/** Hervorhebung aus einer Terminregel (Klasse „marked“). */
+export const markVars = (key?: string | null): CSSProperties =>
+  key && isColorKey(key) ? ({ "--mark": PALETTE[key].strong, "--marktint": PALETTE[key].tint, "--markink": PALETTE[key].ink } as CSSProperties) : {};
