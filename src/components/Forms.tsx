@@ -6,13 +6,14 @@ import { colorVars } from "@/lib/colors";
 import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, MinutesInput, PersonChoice, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, saveBacklogItem, saveViewSettings, saveBoardSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption,  saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, saveBacklogItem, saveViewSettings, saveBoardSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, saveEveningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption,  saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT, dowLabel, fmtDM } from "@/lib/dates";
 import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
 import { STATES } from "@/lib/holidays";
 import type { ViewSettings } from "@/lib/view-settings";
 import type { MorningSettings } from "@/lib/morning-core";
+import type { EveningSettings } from "@/lib/evening-core";
 import type { FrameSettings } from "@/lib/frame-core";
 import type { BoardSettings } from "@/lib/board-core";
 import { useRouter } from "next/navigation";
@@ -415,6 +416,20 @@ export function MorningSettingsForm({ settings }: { settings: MorningSettings })
         )}
         {pick.lat && <small className="hint">Gewählt: {q} ({Number(pick.lat).toFixed(2)}, {Number(pick.lon).toFixed(2)})</small>}
       </Field>
+    </ActionForm>
+  );
+}
+
+export function EveningSettingsForm({ settings }: { settings: EveningSettings }) {
+  return (
+    <ActionForm action={saveEveningSettings} submitLabel="Speichern">
+      <label className="check"><input type="checkbox" name="on" defaultChecked={settings.on} /> Abends automatisch zeigen (nur am Wanddisplay)</label>
+      <div className="row">
+        <Field label="Beginn"><input type="time" name="start" required defaultValue={settings.start} /></Field>
+        <Field label="Ende"><input type="time" name="end" required defaultValue={settings.end} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" name="weekend" defaultChecked={settings.weekend} /> Auch am Freitag- und Samstagabend</label>
+      <small className="hint">Sie erscheint, sobald eine Minute lang niemand das Display berührt hat. „Für heute fertig“ beendet sie bis zum nächsten Abend.</small>
     </ActionForm>
   );
 }

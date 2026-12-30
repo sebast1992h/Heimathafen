@@ -4,6 +4,16 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+### Neu
+
+- **Für heute auslassen:** Eltern nehmen eine Aufgabe für heute heraus, ohne Punkte und ohne dass sie überfällig wird, auf Wunsch alle offenen einer Person (z. B. bei Krankheit). Ausgelassenes steht unter den Aufgaben und lässt sich zurückholen. Schatzkarten schadet es nicht, beim Abwechseln bleibt dieselbe Person dran.
+- **Bereit für morgen?** Das Gegenstück zur Morgenansicht zeigt abends je Person, was morgen ansteht und was noch fehlt: Schultasche, offene Aufgaben, Medikamente der Tiere, Packliste und Essen. Am Wanddisplay auf Wunsch von selbst (Verwaltung → Anzeige), sonst über Aufgaben → ⋯ oder die Tafel.
+- Die Schultasche lässt sich schon am Vorabend abhaken. In der Morgenansicht ist sie dann schon gepackt.
+
+### Beim Update
+
+- Die Datenbank bekommt automatisch eine neue Tabelle. Zurück auf eine ältere Version geht es nur mit einer Sicherung von vorher.
+
 ## 0.24.0 – 30.12.2026
 
 ### Neu

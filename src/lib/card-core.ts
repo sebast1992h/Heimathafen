@@ -20,12 +20,13 @@ export function eligible(c: CardChore & { tripId?: number | null }, userId: numb
 }
 
 /** Wie steht ein Tag für diese Teilnehmer? Ein Team schafft ihn nur gemeinsam. */
-export function dayState(date: string, members: Member[], chores: Map<number, CardChore>, done: Map<string, Done>, absences: Absence[], team: boolean): DayState {
+export function dayState(date: string, members: Member[], chores: Map<number, CardChore>, done: Map<string, Done>, absences: Absence[], team: boolean, skipped?: Set<string>): DayState {
   let due = 0, waiting = false;
   for (const m of members)
     for (const id of m.choreIds) {
       const c = chores.get(id);
       if (!c || !choreActiveOn(c, date)) continue;
+      if (skipped?.has(`${id}:${date}`) && !done.has(`${id}:${date}`)) continue; // von den Eltern ausgelassen: wie nicht fällig
       const who = resolveAssignee(c, date, absences);
       if (who !== null && who !== m.userId) continue; // heute ist jemand anderes dran
       due++;

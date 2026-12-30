@@ -38,7 +38,7 @@ export function listHistory(f: Filter): { entries: Entry[]; more: boolean } {
 
 // ---------- Einzelheiten: vorher und nachher in verständlichen Worten ----------
 const TABLES: Record<string, string> = {
-  users: "Profil", events: "Termin", chores: "Aufgabe", chore_categories: "Kategorie", chore_completions: "Erledigung", point_ledger: "Schätze", rewards: "Schatz", redemptions: "Anfrage",
+  users: "Profil", events: "Termin", chores: "Aufgabe", chore_categories: "Kategorie", chore_completions: "Erledigung", chore_skips: "Ausgelassen", point_ledger: "Schätze", rewards: "Schatz", redemptions: "Anfrage",
   settings: "Einstellung", calendar_sources: "Google-Kalender", lists: "Liste", list_items: "Eintrag", bring_links: "Bring!-Verknüpfung", recipes: "Rezept",
   meal_plan: "Essen", item_categories: "Kategorie", item_symbols: "Symbol", timetable: "Stunde", frame_photos: "Foto", pack_checks: "Schultasche", pets: "Tier", pet_logs: "Pflege",
   pet_health: "Gesundheit", pet_meds: "Medikament", pet_weights: "Gewicht", pet_costs: "Kosten", pet_docs: "Dokument", absences: "Abwesenheit", event_rules: "Terminregel",

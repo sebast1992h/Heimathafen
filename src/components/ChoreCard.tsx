@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useCallback, useState, type ReactNode } from "react";
 import { useSafeTransition } from "@/lib/use-safe-transition";
-import { toggleChore } from "@/app/actions";
+import { skipChore, toggleChore } from "@/app/actions";
+import { ActionButton } from "./ActionForm";
 import { Confetti } from "./Confetti";
 import { WhoDialog } from "./WhoDialog";
 import { ModalButton } from "./Modal";
@@ -10,14 +11,29 @@ import { ChoreForm } from "./Forms";
 import type { Chore } from "@/db/schema";
 import type { Person } from "@/lib/types";
 
+/** Offene Aufgabe von heute auslassen; `person` mit allen offenen Aufgaben, z. B. wenn ein Kind krank ist. */
+export type SkipInfo = { once?: boolean; person?: { name: string; open: number } };
+
+function SkipBox({ choreId, skip }: { choreId: number; skip: SkipInfo }) {
+  const p = skip.person;
+  return (
+    <div className="skipbox">
+      <p><b>Passt heute nicht?</b> Ohne Punkte. {skip.once ? "Morgen" : "Beim nächsten Mal"} steht sie wieder da.</p>
+      <ActionButton action={() => skipChore(choreId)} className="btn small">⏭️ Für heute auslassen</ActionButton>
+      {p && p.open > 1 && <ActionButton action={() => skipChore(choreId, true)} className="btn small" confirm={`Alle ${p.open} offenen Aufgaben von ${p.name} für heute auslassen?`}>Alle {p.open} offenen von {p.name} auslassen</ActionButton>}
+    </div>
+  );
+}
+
 export function ChoreCard({
-  choreId, emoji, title, sub, date, state, disabled, asUserId, href, ask, by, edit,
+  choreId, emoji, title, sub, date, state, disabled, asUserId, href, ask, by, edit, skip,
 }: {
   choreId: number; emoji: string | null; title: string; sub: string; date: string;
   state: "open" | "pending" | "done"; disabled: boolean; asUserId?: number;
   ask?: { people: Person[]; points: number }; // allgemeine Aufgabe mit Punkten: vor dem Abhaken fragen, wer es war
   by?: string; // wer eine allgemeine Aufgabe erledigt hat
-  edit?: { chore: Chore; people: Person[]; today: string }; // Eltern: Stift neben der Karte
+  edit?: { chore: Chore; people: Person[]; today: string; skip?: SkipInfo }; // Eltern: Stift neben der Karte
+  skip?: SkipInfo; // Eltern, ohne Bearbeiten: nur der Knopf zum Auslassen
   href?: string; // Aufgabe erledigt sich woanders (Packliste): Antippen führt dorthin
 }) {
   const [pending, start] = useSafeTransition();
@@ -54,7 +70,15 @@ export function ChoreCard({
     <div className="cardrow">
       {card}
       <ModalButton label={<svg viewBox="0 0 24 24" aria-label={`${title} bearbeiten`} role="img"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4" /></svg>} title="Aufgabe bearbeiten" className="cardedit">
-        <ChoreForm {...edit} />
+        {edit.skip && <SkipBox choreId={choreId} skip={edit.skip} />}
+        <ChoreForm chore={edit.chore} people={edit.people} today={edit.today} />
+      </ModalButton>
+    </div>
+  ) : skip ? (
+    <div className="cardrow">
+      {card}
+      <ModalButton label={<svg viewBox="0 0 24 24" aria-label={`${title} auslassen`} role="img"><path d="M5 5l8 7-8 7z M18 5v14" /></svg>} title={`${emoji ?? ""} ${title}`.trim()} className="cardedit">
+        <SkipBox choreId={choreId} skip={skip} />
       </ModalButton>
     </div>
   ) : card);

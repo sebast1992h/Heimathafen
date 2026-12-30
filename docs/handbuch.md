@@ -5,6 +5,7 @@
 - [Schulferien und freie Tage](#schulferien-und-freie-tage)
 - [Live-Aktualisierung](#live-aktualisierung)
 - [Morgenansicht](#morgenansicht)
+- [Bereit für morgen?](#bereit-für-morgen)
 - [Fotorahmen und Ruhemodus](#fotorahmen-und-ruhemodus)
 - [Haustiere](#haustiere)
 - [Ablauf Aufgaben und Punkte](#ablauf-aufgaben-und-punkte)
@@ -58,6 +59,17 @@ Oben stehen Uhr, Datum, Wetter und ein Kleidungshinweis.
 - Nur zum Testen, nie produktiv: `WEATHER_API_BASE`, `GEOCODE_API_BASE`.
 
 Überfällige Aufgaben stehen hier unter „⏰ Überfällig“, auch wenn sie zum Nachmittag oder Abend gehören. Abhaken zählt für heute: Eine tägliche Abendaufgabe ist damit auch für heute Abend erledigt.
+
+## Bereit für morgen?
+
+Das Gegenstück zur Morgenansicht für den Abend. Oben steht, was noch fehlt, darunter je Person: Schulbeginn, Termine von morgen, die Schultasche für morgen und die Aufgaben, die heute noch offen sind. Dazu kommen die Tiere (offene Aufgaben und Medikamente), eine Reise, die morgen beginnt, das Essen und das Wetter von morgen mit Kleidungshinweis.
+
+- **Öffnen:** Aufgaben → „🌙 Bereit für morgen?“ (am Handy unter ⋯), auf der Familien-Tafel ab mittags.
+- **Automatik:** Verwaltung → Anzeige → „Bereit für morgen?“. Standard ist aus, das Zeitfenster 18 bis 20 Uhr. Nur das Wanddisplay wechselt von selbst, und erst nach einer Minute ohne Berührung. Freitags und samstags bleibt sie aus, wenn du sie nicht dazuschaltest; vor einer Reise erscheint sie trotzdem.
+- **„Für heute fertig“** beendet sie bis zum nächsten Abend.
+- **Schultasche:** Was abends abgehakt wird, ist in der Morgenansicht schon gepackt.
+- **Essen:** „Essen planen“ erscheint nur, wenn ihr den Essensplan in letzter Zeit benutzt habt und für morgen noch gar nichts eingetragen ist.
+- **Vorrang:** Im Zeitfenster bleibt das Display an, Fotorahmen und Ruhemodus warten. Nur die Ruhe von Home Assistant geht vor.
 
 ## Fotorahmen und Ruhemodus
 
@@ -141,6 +153,8 @@ Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre 
 **Allgemeine Aufgaben** gehören niemandem fest. Haben sie Punkte, erscheint beim Abhaken die Frage „Wer war’s?“, und die Punkte bekommt, wer dort angetippt wird. Das gilt für die Spaltenansicht der Aufgaben und die Morgenansicht, am Wanddisplay auch für die Pflege-Knöpfe bei den Tieren. Welche Person oben ausgewählt ist, spielt dabei keine Rolle. Danach steht der Name auf der Karte. In der Handy-Ansicht der Aufgaben wird nicht gefragt, dort zählt die angezeigte Person.
 
 **Aufgaben ändern:** Eltern tippen auf der Aufgabenseite auf den Stift neben der Karte (am Wanddisplay nach der PIN). Bei wiederkehrenden Aufgaben gilt die Änderung für alle Tage. Alle Aufgaben auf einmal stehen unter Verwaltung → Aufgaben.
+
+**Für heute auslassen** (nur Eltern): Stift neben der Aufgabe → „Für heute auslassen“, bei Krankheit auch gleich alle offenen Aufgaben der Person. Es gibt keine Punkte, und auch Überfälliges ist damit weg. Wiederkehrende Aufgaben kommen beim nächsten Termin wieder, einmalige am nächsten Tag. Beim Abwechseln bleibt dieselbe Person dran, eine Schatzkarte wertet die Aufgabe an dem Tag wie nicht fällig. Unter den Aufgaben steht „Heute ausgelassen“ mit „Zurückholen“.
 
 **Schätze:** Fehlen noch Punkte, zeigt die Karte „Noch 37 Punkte“ für das angemeldete Kind oder die oben gewählte Person. Offene Anfragen sind schon abgezogen, derselbe Punkt lässt sich also nicht zweimal ausgeben.
 

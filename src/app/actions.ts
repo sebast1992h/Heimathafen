@@ -4,7 +4,7 @@ import { markNewsSeen } from "@/lib/news-state";
 
 import { LOCKED } from "@/lib/locked";
 import { freePoints } from "@/lib/queries";
-import { withCarry } from "@/lib/due";
+import { dueOn, withCarry } from "@/lib/due";
 import { parseRhythm } from "@/lib/rhythm";
 import { audited } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
@@ -13,7 +13,7 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
-  bringAccounts, bringLinks, calendarSources, choreCategories, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, timetable, users,
+  bringAccounts, bringLinks, calendarSources, choreCategories, choreSkips, chores, extEvents, choreCompletions, events, families, googleAccounts, listItems, lists, pointLedger, redemptions, rewards, sessions, timetable, users,
 } from "@/db/schema";
 import {
   allowAttempt, clearAttempts, cookieOpts, createSession, destroySession, failAttempt, getContext,
@@ -38,7 +38,7 @@ import { isState } from "@/lib/holidays";
 import { ensureSchoolHolidays, schoolFetchedAt } from "@/lib/school-holidays";
 import { clampBack, getViewSettings } from "@/lib/view-settings";
 import { occursOn } from "@/lib/rules";
-import { isKind, resolveAssignee } from "@/lib/pet-core";
+import { applyAssignees, isKind, resolveAssignee } from "@/lib/pet-core";
 import { getExpedition } from "@/lib/expeditions";
 import { getAbsences, getPet } from "@/lib/pets";
 import { petLogs } from "@/db/schema";
@@ -599,6 +599,38 @@ export const toggleChore = audited("toggleChore", async (choreId: number, date: 
     refresh();
     return { ...ok, ...extra };
   }
+  refresh();
+  return ok;
+});
+
+/**
+ * Für heute auslassen (nur Eltern): keine Punkte, morgen geht es normal weiter, auch Überfälliges ist damit weg.
+ * `all` nimmt alle offenen Aufgaben derselben Person mit, etwa wenn ein Kind krank ist. Beim Abwechseln bleibt dieselbe Person dran.
+ */
+export const skipChore = audited("skipChore", async (choreId: number, all = false): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb(), today = nowIn(ctx.tz).date;
+  const due = applyAssignees(dueOn(db.select().from(chores).where(and(eq(chores.familyId, ctx.family.id), eq(chores.active, true))).all(), today, today), today, getAbsences(ctx.family.id));
+  const one = due.find((c) => c.id === choreId);
+  if (!one) return fail("Die Aufgabe steht heute nicht an.");
+  if (one.tripId) return fail("Diese Aufgabe erledigt sich über die Packliste.");
+  const done = new Set(db.select({ id: choreCompletions.choreId }).from(choreCompletions).where(and(eq(choreCompletions.date, today), inArray(choreCompletions.choreId, due.map((c) => c.id)))).all().map((c) => c.id));
+  if (done.has(one.id)) return fail("Die Aufgabe ist schon erledigt.");
+  const list = all && one.assigneeId !== null ? due.filter((c) => c.assigneeId === one.assigneeId && !c.tripId && !done.has(c.id)) : [one];
+  db.insert(choreSkips).values(list.map((c) => ({ choreId: c.id, date: today, skippedBy: ctx.user.id }))).onConflictDoNothing().run();
+  await settleCards(ctx.family.id); // war es das Letzte, was für heute fehlte?
+  refresh();
+  return ok;
+});
+
+/** Ausgelassenes doch wieder auf die heutige Liste setzen. */
+export const unskipChore = audited("unskipChore", async (choreId: number): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const db = getDb();
+  if (!db.select().from(chores).where(and(eq(chores.id, choreId), eq(chores.familyId, ctx.family.id))).get()) return fail("Aufgabe nicht gefunden.");
+  db.delete(choreSkips).where(and(eq(choreSkips.choreId, choreId), eq(choreSkips.date, nowIn(ctx.tz).date))).run();
   refresh();
   return ok;
 });
@@ -1208,7 +1240,8 @@ export const togglePack = audited("togglePack", async (personId: number, date: s
   const ctx = await needLogin();
   if (!isDate(date)) return fail("Ungültiges Datum.");
   if (!ctx.people.some((p) => p.id === personId)) return fail("Person nicht gefunden.");
-  if (date !== nowIn(ctx.tz).date) return fail("Nur für heute.");
+  const today = nowIn(ctx.tz).date;
+  if (date !== today && date !== addDays(today, 1)) return fail("Nur für heute und morgen."); // morgen: abends schon packen
   const it = item.trim().slice(0, 40);
   if (!it) return fail("Ungültig.");
   const db = getDb();
@@ -1219,6 +1252,21 @@ export const togglePack = audited("togglePack", async (personId: number, date: s
   return ok;
 });
 
+
+// ============ Bereit für morgen? ============
+export const saveEveningSettings = audited("saveEveningSettings", async (fd: FormData): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const start = str(fd, "start"), end = str(fd, "end");
+  if (!isTime(start) || !isTime(end)) return fail("Bitte Beginn und Ende angeben.");
+  if (toMin(end) <= toMin(start)) return fail("Das Ende muss nach dem Beginn liegen.");
+  setSetting("evening_on", fd.get("on") === "on" ? "1" : "0");
+  setSetting("evening_start", start);
+  setSetting("evening_end", end);
+  setSetting("evening_weekend", fd.get("weekend") === "on" ? "1" : "0");
+  refresh();
+  return ok;
+});
 
 // ============ Familien-Tafel ============
 export const saveBoardSettings = audited("saveBoardSettings", async (fd: FormData): Promise<Result> => {

@@ -2,14 +2,14 @@ import { wasRejected } from "@/lib/chore-done";
 import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { choreCompletions, chores } from "@/db/schema";
+import { choreCompletions, choreSkips, chores } from "@/db/schema";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
-import { ChoreCard } from "@/components/ChoreCard";
+import { ChoreCard, type SkipInfo } from "@/components/ChoreCard";
 import { More } from "@/components/Compact";
 import { MobileChores } from "@/components/MobileChores";
 import { ModalButton } from "@/components/Modal";
-import { approveAll, approveCompletion, rejectCompletion } from "@/app/actions";
+import { approveAll, approveCompletion, rejectCompletion, unskipChore } from "@/app/actions";
 import { requireCtx } from "@/lib/auth";
 import { colorVars } from "@/lib/colors";
 import { addDays, dowLabel, fmtDM, isDate, nowIn } from "@/lib/dates";
@@ -64,12 +64,18 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
   // Tieraufgaben ohne Person stehen beim Tier statt unter „Allgemein“
   const activePets = pets.filter((p) => p.active);
   const petLabel = (id: number | null) => { const p = activePets.find((x) => x.id === id); return p ? `${p.emoji ?? "🐾"} ${p.name}` : ""; };
+  // Auslassen gibt es nur für heute und nur, solange die Aufgabe offen ist
+  const skipOf = (c: (typeof list)[number]): SkipInfo | undefined => {
+    if (date !== today || c.tripId || stateOf(c.id) !== "open") return undefined;
+    const name = nameOf(c.assigneeId);
+    return name ? { once: !!c.onceDate, person: { name, open: list.filter((x) => x.assigneeId === c.assigneeId && !x.tripId && stateOf(x.id) === "open").length } } : { once: !!c.onceDate };
+  };
   const mobileItems = mp
     ? list.filter((c) => c.assigneeId === mp.id || c.assigneeId == null)
         .sort((a, b) => Number(b.assigneeId === mp.id) - Number(a.assigneeId === mp.id))
         .map((c) => ({
           id: c.id, title: c.title, emoji: c.emoji, timeOfDay: c.timeOfDay, own: c.assigneeId === mp.id, pet: forPet(c, activePets) ? petLabel(c.petId) : undefined,
-          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id), href: packHref(c), chore: ctx.canEdit ? rawOf(c.id) : undefined,
+          sub: subOf(c), state: stateOf(c.id) as "open" | "pending" | "done", byMe: byMe(c.id), href: packHref(c), chore: ctx.canEdit ? rawOf(c.id) : undefined, skip: ctx.canEdit ? skipOf(c) : undefined,
         }))
     : [];
 
@@ -105,6 +111,26 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
     </section>
   );
 
+  // Ausgelassen: unter den Aufgaben, damit niemand rätselt, wo sie geblieben sind. Eltern holen sie von dort zurück.
+  const skipIds = new Set(db.select({ id: choreSkips.choreId }).from(choreSkips).where(eq(choreSkips.date, date)).all().map((s) => s.id));
+  const skipped = applyAssignees(withHistory(all.filter((c) => c.active && skipIds.has(c.id) && !comps.some((x) => x.choreId === c.id))), date, absences);
+  const left = (kind: "desk" | "mob") => {
+    const only = kind === "mob" ? mp?.id ?? null : ctx.filterId;
+    const rows = skipped.filter((c) => only === null || c.assigneeId === null || c.assigneeId === only);
+    return rows.length > 0 && (
+      <section className={`upcoming skipped ${kind}`} aria-label="Ausgelassen">
+        <h2>{date === today ? "Heute ausgelassen" : "Ausgelassen"}</h2>
+        <ul>
+          {rows.map((c) => (
+            <li key={c.id}><span>{c.emoji} {c.title}</span><small>{nameOf(c.assigneeId) ?? (petLabel(c.petId) || "Allgemein")}</small>
+              {ctx.canEdit && date === today && <ActionButton action={unskipChore.bind(null, c.id)} className="btn small">Zurückholen</ActionButton>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  };
+
   const faces = ctx.people.map((p) => ({ id: p.id, name: p.name, colorKey: p.colorKey, emoji: p.emoji, photoName: p.photoName })); // nur, was der Browser braucht
   const label = date === today ? "Heute" : `${dowLabel(date)}, ${fmtDM(date)}`;
   const link = (n: number) => `?d=${addDays(date, n)}`;
@@ -118,7 +144,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         sub={subOf(c)}
         state={!comp ? "open" : comp.status === "pending" ? "pending" : "done"}
         disabled={date !== today && !ctx.canEdit} href={packHref(c)}
-        edit={ctx.canEdit ? { chore: rawOf(c.id)!, people: faces, today } : undefined}
+        edit={ctx.canEdit ? { chore: rawOf(c.id)!, people: faces, today, skip: skipOf(c) } : undefined}
         ask={shared && c.points > 0 ? { people: faces, points: c.points } : undefined}
         by={shared && comp ? nameOf(comp.pointsUserId ?? comp.doneBy) : undefined}
       />
@@ -134,6 +160,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         {date !== today && <Link className="pill round" href="?">Heute</Link>}
         <div className="grow" />
         <More badge={pending.length}>
+        {date === today && <Link className="btn" href="/abend?preview=1">🌙 Bereit für morgen?</Link>}
         {ctx.canEdit && <Link className="btn" href="/aufgaben/expeditionen">🧭 Expeditionen</Link>}
         {ctx.canEdit && <Link className="btn" href="/aufgaben/backlog">Backlog{backlogCount ? ` (${backlogCount})` : ""}</Link>}
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>
@@ -168,6 +195,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           hour={date === today ? Number(nowIn(ctx.tz).time.slice(0, 2)) : 12}
           doses={mobileDoses} dosesLocked={date !== today} doseAs={ctx.filterId ?? undefined}
         >
+          {left("mob")}
           {soon("mob")}
         </MobileChores>
       )}
@@ -230,6 +258,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
           })}
         </div>
       )}
+      {left("desk")}
       {soon("desk")}
     </>
   );

@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { choreCompletions, petLogs, pointLedger, type Chore } from "@/db/schema";
+import { choreCompletions, choreSkips, petLogs, pointLedger, type Chore } from "@/db/schema";
 import type { Ctx } from "./auth";
 import { isKind } from "./pet-core";
 import { notify } from "./push";
@@ -42,6 +42,7 @@ export async function finishChore(ctx: Actor, chore: Chore, date: string, who: {
   // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
   const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);
   const created = getDb().transaction((tx) => {
+    tx.delete(choreSkips).where(and(eq(choreSkips.choreId, chore.id), eq(choreSkips.date, date))).run(); // doch noch gemacht
     const c = tx.insert(choreCompletions).values({
       choreId: chore.id, date, ...who, points: chore.points, status: approved ? "approved" : "pending", approvedBy: approved ? ctx.user?.id ?? null : null,
     }).returning().get();

@@ -105,6 +105,7 @@ export default async function TafelPage() {
             {tomorrow.map((e) => <div key={e.key} className={`bline${e.mark ? " marked" : ""}`} style={markVars(e.mark)}><b>{e.allDay || !e.startTime ? "ganztägig" : startLabel(e, addDays(today, 1))}</b><span>{label(e)}</span></div>)}
           </Link>
         )}
+        {now.time >= "12:00" && <Link href="/abend?preview=1" className="bsec bnight">🌙 Bereit für morgen? <span>›</span></Link>}
         {later.length > 0 && (
           <Link href="/kalender" className="bsec">
             <h2>Die nächsten Tage</h2>

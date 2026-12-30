@@ -25,7 +25,7 @@ import { NewsSection } from "@/components/NewsSection";
 import { BackupNowButton, BackupSettingsForm, RestoreButton } from "@/components/BackupParts";
 import { BringSection } from "@/components/BringSection";
 import { DevicePanel } from "@/components/DevicePanel";
-import { BoardSettingsForm, ChoreForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
+import { BoardSettingsForm, ChoreForm, EveningSettingsForm, FramePhotos, FrameSettingsForm, MorningSettingsForm, UserForm, ViewSettingsForm } from "@/components/Forms";
 import { GoogleSection } from "@/components/GoogleSection";
 import { MealieSection } from "@/components/MealieSection";
 import { ImmichPhotosForm } from "@/components/ImmichPhotos";
@@ -40,6 +40,7 @@ import { getBoardSettings } from "@/lib/board";
 import { framePhotoUrls, getFrameSettings, listFramePhotos } from "@/lib/frame";
 import { STATES } from "@/lib/holidays";
 import { getMorningSettings } from "@/lib/morning";
+import { getEveningSettings } from "@/lib/evening";
 import { repeatLabel } from "@/lib/rules";
 import { schoolFetchedAt, schoolHolidayRows } from "@/lib/school-holidays";
 import { getSetting } from "@/lib/settings";
@@ -190,7 +191,7 @@ function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; peo
 
 async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
   const vs = getViewSettings(), ns = getNoteSettings();
-  const ms = getMorningSettings(), bs = getBoardSettings();
+  const ms = getMorningSettings(), es = getEveningSettings(), bs = getBoardSettings();
   const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = await framePhotoUrls(ctx.family.id);
   const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : fs.source === "immich" ? " aus Immich" : ""}`;
   const imm = !!immichConfig(), ist = immichState();
@@ -224,6 +225,18 @@ async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
           <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
             <Link className="btn small" href="/morgen?preview=1">Ansehen</Link>
             {ctx.canEdit && <ModalButton label="Ändern" title="Morgenansicht" className="btn small"><MorningSettingsForm settings={ms} /></ModalButton>}
+          </span>
+        </div>
+      </div>
+
+      <h2 className="h3">Bereit für morgen?</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{es.on ? `Automatisch ${es.start}–${es.end} Uhr${es.weekend ? ", jeden Abend" : ", So–Do"}` : "Aus"}</span>
+          <small className="hint">Zeigt abends, was für morgen noch fehlt</small>
+          <span style={{ marginLeft: "auto", display: "flex", gap: ".4rem" }}>
+            <Link className="btn small" href="/abend?preview=1">Ansehen</Link>
+            {ctx.canEdit && <ModalButton label="Ändern" title="Bereit für morgen?" className="btn small"><EveningSettingsForm settings={es} /></ModalButton>}
           </span>
         </div>
       </div>

@@ -22,6 +22,8 @@ import { choreProgress } from "@/lib/queries";
 import { nowIn } from "@/lib/dates";
 import { getUpcomingBirthdays } from "@/lib/birthdays";
 import { MorningWatcher } from "@/components/MorningParts";
+import { EveningWatcher } from "@/components/EveningParts";
+import { eveningToday } from "@/lib/evening";
 import { BoardReturn } from "@/components/BoardReturn";
 import { getBoardSettings } from "@/lib/board";
 import { FrameOverlay } from "@/components/FrameOverlay";
@@ -50,6 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const post = getNoteSettings();
   const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
   const board = ctx.isDisplay ? getBoardSettings() : null, tafel = board?.on ? board : null; // Familien-Tafel nur am Wanddisplay
+  const evening = ctx.isDisplay ? eveningToday(ctx.family.id, now.date) : null;
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   // Neuigkeiten und neue Version: nur für Eltern am eigenen Gerät, nicht an der Wand
   const news = ctx.canEdit && !ctx.isDisplay && ctx.user.role !== "child" ? newsNotice(ctx.user.id) : null;
@@ -85,8 +88,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <FailToast />
       <AutoRefresh />
       {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
+      {evening?.on && <EveningWatcher settings={evening} tz={ctx.tz} mode="enter" />}
       {tafel && <BoardReturn backMin={tafel.backMin} except={departing[0] && `/listen/packen/${departing[0].id}`} />}
-      {ctx.isDisplay && <FrameOverlay board={tafel} settings={getFrameSettings()} morning={morning} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
+      {ctx.isDisplay && <FrameOverlay board={tafel} settings={getFrameSettings()} morning={morning} evening={evening ?? undefined} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
     </PetsProvider>
     </ExpeditionsProvider>

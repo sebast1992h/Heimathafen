@@ -120,6 +120,19 @@ export const choreCompletions = sqliteTable(
   (t) => [uniqueIndex("completion_unique").on(t.choreId, t.date)],
 );
 
+// „Für heute auslassen“: An diesem Tag ist die Aufgabe nicht fällig und bleibt danach auch nicht als überfällig stehen.
+export const choreSkips = sqliteTable(
+  "chore_skips",
+  {
+    id: pk(),
+    choreId: integer("chore_id").notNull(),
+    date: text("date").notNull(),
+    skippedBy: integer("skipped_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("chore_skip_unique").on(t.choreId, t.date)],
+);
+
 // Nur anhängen, nie ändern. Guthaben = Summe der Einträge.
 export const pointLedger = sqliteTable("point_ledger", {
   id: pk(),
