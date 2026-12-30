@@ -4,6 +4,10 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.24.0", date: "30.12.2026", items: [
+    { emoji: "🔤", title: "Terminregeln können mehr", text: "Nur für bestimmte Personen, auch als Wortteil, mit mehreren Aufgaben davor und danach, Erinnerung aufs Handy und „kein Unterricht“. Beispiele zum Antippen helfen beim Start.", href: "/verwaltung?tab=regeln", link: "Zu den Regeln" },
+    { emoji: "📅", title: "Regel direkt aus dem Termin", text: "Öffne einen Termin und tippe „Regel für solche Termine“." },
+  ] },
   { version: "0.23.0", date: "30.12.2026", items: [
     { emoji: "🔤", title: "Terminregeln", text: "Stichwörter wie „Büro“ oder „Schwimmen“ setzen ein Symbol und eine Farbe, zeigen einen Tageshinweis, legen eine Pack-Aufgabe an oder blenden den Termin aus.", href: "/verwaltung?tab=regeln", link: "Regel anlegen" },
     { emoji: "📖", title: "Rezept direkt öffnen", text: "Beim geöffneten Essen führt ein Knopf zum Rezept. Am Wanddisplay gibt es dazu einen QR-Code fürs Handy." },

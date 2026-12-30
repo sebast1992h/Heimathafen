@@ -218,6 +218,20 @@
       "when": 1798630714034,
       "tag": "0030_terminregeln",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1798631918773,
+      "tag": "0031_regeln_erweitert",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798631919448,
+      "tag": "0032_regeln_aufgaben",
+      "breakpoints": true
     }
   ]
 }

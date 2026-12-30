@@ -312,7 +312,17 @@ Eine **Expedition** bündelt viele kleine Aufgaben zu einem Vorhaben, etwa „Ki
 
 ## Terminregeln
 
-Unter Verwaltung → Terminregeln legst du Stichwörter fest, etwa „Büro“ oder „Schwimmen“. Sie gelten für eigene und Google-Termine und nur für ganze Wörter. Eine Regel kann ein Symbol setzen, den Termin farbig hervorheben, am Termintag einen Hinweis mit Uhrzeit auf Familien-Tafel und Morgenansicht zeigen und eine Pack-Aufgabe anlegen (Tage vorher, Tageszeit, Person, Schätze, Freigabe). Die Pack-Aufgabe erscheint frühestens am Vortag ihrer Fälligkeit und verschwindet nach dem Termin, wenn sie nicht abgehakt wurde. Bei mehrtägigen Terminen zählt der erste Tag.
+Unter Verwaltung → Terminregeln legst du Stichwörter fest, etwa „Büro“ oder „Schwimmen“. Sie gelten für eigene und Google-Termine, standardmäßig nur für ganze Wörter, auf Wunsch auch als Wortteil („Büro“ trifft dann „Bürotag“). „Gilt nur für“ beschränkt die Regel auf Termine dieser Personen. Beispiele zum Antippen stehen unter der Liste, und an jedem Termin gibt es für Eltern „Regel für solche Termine“.
+
+Eine Regel kann:
+
+- ein Symbol setzen und den Termin farbig hervorheben,
+- am Termintag einen Hinweis mit Uhrzeit auf Familien-Tafel und Morgenansicht zeigen,
+- als „Kein Unterricht oder Kita zu“ gelten,
+- bis zu acht Aufgaben anlegen, davor oder danach (Tage, Tageszeit, Person, Schätze, Freigabe),
+- eine Erinnerung aufs Handy schicken (nur Termine mit Uhrzeit).
+
+Eine Aufgabe erscheint frühestens am Vortag ihrer Fälligkeit. Aufgaben davor verschwinden nach dem Termin, wenn sie nicht abgehakt wurden; Aufgaben danach bleiben überfällig stehen. Bei mehrtägigen Terminen zählt davor der erste und danach der letzte Tag.
 
 Mit „Termin nicht anzeigen“ fehlt der Termin im Kalender, in den Terminlisten auf Tafel und Morgenansicht und im Tagesüberblick der Schnittstelle. Tageshinweis und Pack-Aufgabe bleiben, Erinnerungen am Termin auch. Im Kalender holt ihn „Ausgeblendete anzeigen“ blass zurück, die Terminsuche findet ihn weiter.
 

@@ -5,11 +5,11 @@ import { occursOn, choreActiveOn } from "./rules";
 export const wallMin = (date: string, time: string) => dayIndex(date) * 1440 + toMin(time);
 
 export type Plan = { userId: number; kind: "event" | "chore"; title: string; body: string; url: string; dedupeKey: string };
-type User = { id: number; remEventMin: number };
+type User = { id: number; remEventMin: number; role?: string };
 
 type Ev = {
   title: string; emoji: string | null; date: string; endDate: string | null; startTime: string | null; endTime: string | null; allDay: boolean;
-  repeat: string; skipDates?: string; location: string | null; personIds: number[]; remindMin?: number | null;
+  repeat: string; skipDates?: string; location: string | null; personIds: number[]; remindMin?: number | null; reminds?: { min: number; who: string; personIds: number[] }[];
 };
 
 const GRACE = 5; // so viele Minuten nach Beginn wird eine Erinnerung noch zugestellt
@@ -29,18 +29,27 @@ export function planEventReminders(items: Ev[], users: User[], today: string, no
       if (e.allDay || !e.startTime || !occursOn(e, d) || (e.endDate && e.repeat === "none" && d !== e.date)) continue; // über Nacht: nur zum Beginn
       const start = wallMin(d, e.startTime);
       if (nowMin >= start + GRACE) continue;
+      const plan = (userId: number, dedupeKey: string): Plan => ({
+        userId, kind: "event",
+        title: `${e.emoji ?? ""} ${e.title}`.trim(),
+        body: [`${minutesText(start - nowMin)} · ${e.startTime} Uhr`, e.location].filter(Boolean).join(" · "),
+        url: `/kalender?v=day&d=${d}`,
+        dedupeKey,
+      });
+      // Erinnerungen aus Terminregeln
+      for (const r of e.reminds ?? []) {
+        if (start - r.min > nowMin) continue;
+        const parents = users.filter((u) => u.role !== "child");
+        const own = users.filter((u) => r.personIds.includes(u.id));
+        const who = r.who === "parents" ? parents : r.who === "event" ? (own.length ? own : parents) : users.filter((u) => u.id === Number(r.who));
+        for (const u of who) out.push(plan(u.id, `ev:${d}:${e.startTime}:${e.title}`));
+      }
       const targets = e.personIds.length ? users.filter((u) => e.personIds.includes(u.id)) : users;
       for (const u of targets) {
         const lead = e.remindMin ?? (u.remEventMin > 0 ? u.remEventMin : null);
         if (lead === null || lead < 0) continue;
         if (start - lead > nowMin) continue;
-        out.push({
-          userId: u.id, kind: "event",
-          title: `${e.emoji ?? ""} ${e.title}`.trim(),
-          body: [`${minutesText(start - nowMin)} · ${e.startTime} Uhr`, e.location].filter(Boolean).join(" · "),
-          url: `/kalender?v=day&d=${d}`,
-          dedupeKey: `ev:${d}:${e.startTime}:${e.title}`,
-        });
+        out.push(plan(u.id, `ev:${d}:${e.startTime}:${e.title}`));
       }
     }
   }

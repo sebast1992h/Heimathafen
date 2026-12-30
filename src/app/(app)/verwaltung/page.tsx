@@ -67,7 +67,7 @@ const userFormData = (p: User) => ({
 });
 type Tab = (typeof TABS)[number][0];
 
-export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ tab?: string; google?: string; google_error?: string } & AuditQuery> }) {
+export default async function VerwaltungPage({ searchParams }: { searchParams: Promise<{ tab?: string; google?: string; google_error?: string; neu?: string } & AuditQuery> }) {
   const ctx = await requireCtx();
   if (!ctx.canEdit) redirect(ctx.isDisplay ? "/kalender" : "/konto"); // Verwaltung nur für Eltern (am Wandtablet nach der PIN)
   const q = await searchParams;
@@ -108,7 +108,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
       <AbsenceSection ctx={ctx} />
           </>
         )}
-        {tab === "regeln" && <RuleSection ctx={ctx} />}
+        {tab === "regeln" && <RuleSection ctx={ctx} neu={q.neu?.slice(0, 100)} />}
         {tab === "aufgaben" && <AufgabenTab ctx={ctx} today={today} people={people} who={who} />}
         {tab === "anzeige" && <AnzeigeTab ctx={ctx} />}
         {tab === "verbindungen" && (

@@ -3,14 +3,29 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { eventRules } from "@/db/schema";
+import { eventRules, type RuleTask } from "@/db/schema";
 import { audited } from "@/lib/audit";
 import { getContext } from "@/lib/auth";
 import { isColorKey } from "@/lib/colors";
-import { nowIn } from "@/lib/dates";
+import { addDays, nowIn } from "@/lib/dates";
 import { LOCKED } from "@/lib/locked";
 import { dropPackTasks, syncPackTasks } from "@/lib/pack-tasks";
 import { splitKeywords } from "@/lib/rule-core";
+
+function parseTasks(json: string, knownId: (v: unknown) => number | null): RuleTask[] | null {
+  let list: Partial<RuleTask>[];
+  try { list = JSON.parse(json || "[]"); } catch { return null; }
+  if (!Array.isArray(list)) return null;
+  const int = (v: unknown, max: number) => Math.min(max, Math.max(0, Math.round(Number(v)) || 0));
+  const out = list.slice(0, 8).map((t, i) => ({
+    // neue Aufgaben bekommen eine Nummer, die es noch nie gab
+    id: typeof t.id === "number" ? int(t.id, 2e9) : Math.floor(Date.now() / 1000) + i,
+    title: String(t.title ?? "").trim().slice(0, 100), after: t.after === true, days: int(t.days, 14),
+    time: t.time === "morning" || t.time === "day" ? t.time : ("evening" as const),
+    assigneeId: knownId(t.assigneeId), points: int(t.points, 100), approval: t.approval === true,
+  }));
+  return out.every((t) => t.title) ? out : null;
+}
 
 type Result = { ok: true } | { error: string };
 const str = (fd: FormData, k: string, max = 100) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -29,19 +44,23 @@ export const saveRule = audited("saveRule", async (fd: FormData): Promise<Result
   const person = (k: string) => ctx.people.find((p) => p.id === Number(fd.get(k)))?.id ?? null;
   const keywords = splitKeywords(str(fd, "keywords", 200)).join(", ");
   if (!keywords) return { error: "Bitte mindestens ein Stichwort eingeben." };
-  const color = str(fd, "colorKey"), time = str(fd, "packTime");
+  const color = str(fd, "colorKey");
+  const knownId = (v: unknown) => ctx.people.find((p) => p.id === Number(v))?.id ?? null;
+  const tasks = parseTasks(str(fd, "tasks", 20000), knownId);
+  if (!tasks) return { error: "Jede Aufgabe braucht einen Namen." };
+  const remind = str(fd, "remindMin"), who = str(fd, "remindWho");
   const values = {
     keywords, emoji: str(fd, "emoji", 8) || null, colorKey: isColorKey(color) ? color : null, hint: str(fd, "hint", 60) || null, personId: person("personId"),
-    packTitle: str(fd, "packTitle") || null, packDaysBefore: num(fd, "packDaysBefore", 14),
-    packTime: (time === "morning" || time === "day" ? time : "evening") as "morning" | "day" | "evening",
-    packAssigneeId: person("packAssigneeId"), packPoints: num(fd, "packPoints", 100), packApproval: fd.get("packApproval") === "on",
-    hideEvent: fd.get("hideEvent") === "on",
+    hideEvent: fd.get("hideEvent") === "on", partial: fd.get("partial") === "on", noSchool: fd.get("noSchool") === "on",
+    onlyPersons: fd.getAll("only").map(knownId).filter(Boolean).join(","),
+    remindMin: remind === "" ? null : num(fd, "remindMin", 1440), remindWho: who === "parents" || knownId(who) ? who : "event",
+    tasks,
   };
-  if (!values.emoji && !values.colorKey && !values.hint && !values.packTitle && !values.hideEvent) return { error: "Wähle mindestens eines: Symbol, Hervorhebung, Tageshinweis, Pack-Aufgabe oder Ausblenden." };
+  if (!values.emoji && !values.colorKey && !values.hint && !tasks.length && !values.hideEvent && !values.noSchool && values.remindMin === null) return { error: "Die Regel macht noch nichts. Wähle zum Beispiel ein Symbol oder eine Aufgabe." };
   const db = getDb();
   if (id) {
     db.update(eventRules).set(values).where(and(eq(eventRules.id, id), eq(eventRules.familyId, ctx.family.id))).run();
-    dropPackTasks(ctx.family.id, id); // Offenes wird mit den neuen Angaben neu angelegt
+    dropPackTasks(ctx.family.id, id, addDays(nowIn(ctx.tz).date, -1)); // Offenes wird mit den neuen Angaben neu angelegt
   } else db.insert(eventRules).values({ familyId: ctx.family.id, ...values }).run();
   syncPackTasks(ctx.family.id, nowIn(ctx.tz).date);
   revalidatePath("/", "layout");
