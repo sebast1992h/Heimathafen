@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/EmptyState";
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { redemptions, rewards } from "@/db/schema";
@@ -11,6 +12,8 @@ import { requireCtx } from "@/lib/auth";
 import { PointsHistory, PointsTabs } from "@/components/PointsHistory";
 import { COLOR_KEYS, colorVars } from "@/lib/colors";
 import { balances, freePoints } from "@/lib/queries";
+
+const EXAMPLES = [{ title: "Eis essen", emoji: "🍦", cost: 10 }, { title: "Länger aufbleiben", emoji: "🌙", cost: 20 }, { title: "Kinoabend", emoji: "🎬", cost: 50 }];
 
 export default async function SchaetzePage({ searchParams }: { searchParams: Promise<{ v?: string; p?: string; n?: string }> }) {
   const ctx = await requireCtx();
@@ -67,7 +70,13 @@ export default async function SchaetzePage({ searchParams }: { searchParams: Pro
 
       <h2 className="h3">Schätze</h2>
       {list.length === 0 ? (
-        <p className="empty">Noch keine Schätze. Mit dem Plus legst du den ersten an, zum Beispiel ein Eis oder einen Kinoabend.</p>
+        <EmptyState emoji="💎" title="Noch keine Schätze" help="schatz"
+          text={ctx.canEdit ? "Für erledigte Aufgaben gibt es Punkte, und die tauschen die Kinder hier gegen Belohnungen. Fang mit einer kleinen und einer großen an:" : "Hier tauschst du bald deine Punkte gegen Belohnungen. Ein Elternteil legt sie an. Was wünschst du dir?"}>
+          {ctx.canEdit && <>
+            {EXAMPLES.map((x) => <ModalButton key={x.title} label={`${x.emoji} ${x.title}`} title="Neuer Schatz" className="btn small"><RewardForm preset={x} /></ModalButton>)}
+            <ModalButton label="+ Eigener Schatz" title="Neuer Schatz" className="btn primary small"><RewardForm /></ModalButton>
+          </>}
+        </EmptyState>
       ) : (
         <div className="rewards">
           {list.map((r, i) => (

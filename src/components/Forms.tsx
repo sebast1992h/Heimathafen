@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
@@ -6,13 +7,14 @@ import { colorVars } from "@/lib/colors";
 import { useWriteTargets } from "./TargetsContext";
 import { ColorPicker, EmojiPicker, MinutesInput, PersonChoice, PersonMulti, PersonPicker, PointsInput } from "./Pickers";
 import {
-  deleteChore, saveBacklogItem, saveViewSettings, saveBoardSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption,  saveEvent, saveList, saveReward, saveUser, unlock,
+  deleteChore, saveBacklogItem, saveViewSettings, saveBoardSettings, saveFrameSettings, addFramePhoto, deleteFramePhoto, saveLesson, saveMorningSettings, saveEveningSettings, findPlaces, deleteLesson, deleteEvent, deleteGoogleEvent, deleteList, deleteReward, deleteUser, requestRedemption,  saveEvent, saveList, saveReward, saveUser, unlock,
 } from "@/app/actions";
 import { DAY_SHORT, dowLabel, fmtDM } from "@/lib/dates";
 import type { Chore, EventRow, Lesson, Reward, User } from "@/db/schema";
 import { STATES } from "@/lib/holidays";
 import type { ViewSettings } from "@/lib/view-settings";
 import type { MorningSettings } from "@/lib/morning-core";
+import type { EveningSettings } from "@/lib/evening-core";
 import type { FrameSettings } from "@/lib/frame-core";
 import type { BoardSettings } from "@/lib/board-core";
 import { useRouter } from "next/navigation";
@@ -192,7 +194,7 @@ export function BacklogForm({ people, chore }: { people: Person[]; chore?: Chore
   );
 }
 
-export function RewardForm({ reward }: { reward?: Reward }) {
+export function RewardForm({ reward, preset }: { reward?: Reward; preset?: { title: string; emoji: string; cost: number } }) {
   return (
     <ActionForm
       action={saveReward}
@@ -200,9 +202,9 @@ export function RewardForm({ reward }: { reward?: Reward }) {
       extra={reward && <ActionButton action={() => deleteReward(reward.id)} className="btn danger" confirm="Diesen Schatz löschen?">Löschen</ActionButton>}
     >
       {reward && <input type="hidden" name="id" value={reward.id} />}
-      <Field label="Titel"><input name="title" required defaultValue={reward?.title} /></Field>
-      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={reward?.emoji ?? "🍦"} /></Field>
-      <Field label="Preis in Punkten"><input type="number" name="cost" min={1} required defaultValue={reward?.cost ?? 10} /></Field>
+      <Field label="Titel"><input name="title" required defaultValue={reward?.title ?? preset?.title} /></Field>
+      <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={reward?.emoji ?? preset?.emoji ?? "🍦"} /></Field>
+      <Field label="Preis in Punkten"><input type="number" name="cost" min={1} required defaultValue={reward?.cost ?? preset?.cost ?? 10} /></Field>
     </ActionForm>
   );
 }
@@ -255,7 +257,7 @@ export function UserForm({ user, canDelete, defaultColor = "teal" }: { user?: Us
   );
 }
 
-export function ListForm({ list }: { list?: typeof lists.$inferSelect }) {
+export function ListForm({ list, title }: { list?: typeof lists.$inferSelect; title?: string }) {
   return (
     <ActionForm
       action={saveList}
@@ -263,7 +265,7 @@ export function ListForm({ list }: { list?: typeof lists.$inferSelect }) {
       extra={list && <ActionButton action={() => deleteList(list.id)} className="btn danger" confirm="Diese Liste mit allen Einträgen löschen?">Löschen</ActionButton>}
     >
       {list && <input type="hidden" name="id" value={list.id} />}
-      <Field label="Name"><input name="title" required defaultValue={list?.title} /></Field>
+      <Field label="Name"><input name="title" required defaultValue={list?.title ?? title} /></Field>
       <Field label="Symbol" as="div"><EmojiPicker name="emoji" defaultValue={list?.emoji ?? "🛒"} /></Field>
       <label className="check"><input type="checkbox" name="grouped" defaultChecked={list?.grouped ?? true} /> Nach Kategorien gruppieren (Obst, Milch, Vorrat …)</label>
       <Field label="Sortierung" as="div" hint="Bei „Eigene Reihenfolge“ ziehst du die Einträge am Griff ⠿ an die richtige Stelle.">
@@ -419,6 +421,20 @@ export function MorningSettingsForm({ settings }: { settings: MorningSettings })
   );
 }
 
+export function EveningSettingsForm({ settings }: { settings: EveningSettings }) {
+  return (
+    <ActionForm action={saveEveningSettings} submitLabel="Speichern">
+      <label className="check"><input type="checkbox" name="on" defaultChecked={settings.on} /> Abends automatisch zeigen (nur am Wanddisplay)</label>
+      <div className="row">
+        <Field label="Beginn"><input type="time" name="start" required defaultValue={settings.start} /></Field>
+        <Field label="Ende"><input type="time" name="end" required defaultValue={settings.end} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" name="weekend" defaultChecked={settings.weekend} /> Auch am Freitag- und Samstagabend</label>
+      <small className="hint">Sie erscheint, sobald eine Minute lang niemand das Display berührt hat. „Für heute fertig“ beendet sie bis zum nächsten Abend.</small>
+    </ActionForm>
+  );
+}
+
 /** Fotorahmen und Ruhemodus. */
 export function BoardSettingsForm({ settings }: { settings: BoardSettings }) {
   return (
@@ -466,7 +482,7 @@ export function FrameSettingsForm({ settings, immich }: { settings: FrameSetting
           <option value="black">Ganz schwarz</option>
         </select>
       </Field>
-      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an, außer Home Assistant schaltet die Ruhe ein (siehe Anleitung). Der Browser kann die Hintergrundbeleuchtung nicht ausschalten, siehe README.</small>
+      <small className="hint">Eine Berührung weckt das Display für 2 Minuten. Vorrang: Morgenansicht, dann Ruhemodus, dann Fotorahmen. In der Morgenansicht bleibt das Display immer an, außer Home Assistant schaltet die Ruhe ein . Der Browser kann die Hintergrundbeleuchtung nicht ausschalten. <Link href="/hilfe?t=nachts">Mehr dazu</Link></small>
     </ActionForm>
   );
 }

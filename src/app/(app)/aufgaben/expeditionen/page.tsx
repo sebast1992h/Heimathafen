@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ExpeditionForm, ProgressBar } from "@/components/ExpeditionParts";
@@ -38,7 +39,11 @@ export default async function ExpeditionenPage() {
         <ModalButton label={`+ ${EXP.one} anlegen`} title={`Neue ${EXP.one}`} className="btn primary"><ExpeditionForm /></ModalButton>
       </div>
       {all.length > 0 && <p className="hint pagehint">Eine {EXP.one} ist ein größeres Vorhaben aus vielen kleinen Aufgaben.</p>}
-      {all.length === 0 && <p className="empty">Noch keine {EXP.one}. Eine {EXP.one} bündelt viele kleine Aufgaben zu einem größeren Vorhaben, zum Beispiel „Kinderzimmer umgestalten“.</p>}
+      {all.length === 0 && (
+        <EmptyState emoji={EXP.emoji} title={`Noch keine ${EXP.one}`} help="expedition" text={`Eine ${EXP.one} bündelt viele kleine Aufgaben zu einem größeren Vorhaben und zeigt, wie weit ihr seid. Zum Beispiel „Kinderzimmer umgestalten“ oder „Garten winterfest machen“.`}>
+          <ModalButton label="Erste anlegen" title={`Neue ${EXP.one}`} className="btn primary small"><ExpeditionForm /></ModalButton>
+        </EmptyState>
+      )}
       {open.length > 0 && <div className="expgrid">{open.map(card)}</div>}
       {done.length > 0 && <><h3 className="sect">Geschafft 🎉</h3><div className="expgrid">{done.map(card)}</div></>}
       {archived.length > 0 && <><h3 className="sect">Archiv</h3><div className="expgrid">{archived.map(card)}</div></>}

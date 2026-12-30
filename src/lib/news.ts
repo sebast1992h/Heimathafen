@@ -4,6 +4,11 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.25.0", date: "30.12.2026", items: [
+    { emoji: "❓", title: "Hilfe in der App", text: "Am Handy und am Computer erklärt das „?“ oben jede Seite. Im Hilfebereich findest du Antworten mit der Suche.", href: "/hilfe", link: "Hilfe öffnen" },
+    { emoji: "🌙", title: "Bereit für morgen?", text: "Abends sehen, was noch fehlt: Schultasche, offene Aufgaben, Essen. Am Wanddisplay erscheint die Ansicht auf Wunsch von selbst.", href: "/verwaltung?tab=anzeige", link: "Einschalten" },
+    { emoji: "⏭️", title: "Für heute auslassen", text: "Kind krank? Über den Stift neben der Aufgabe nimmst du sie für heute heraus, auf Wunsch alle auf einmal. Ohne Punkte, aber auch ohne „Überfällig“.", href: "/aufgaben", link: "Zu den Aufgaben" },
+  ] },
   { version: "0.24.0", date: "30.12.2026", items: [
     { emoji: "🔤", title: "Terminregeln können mehr", text: "Nur für bestimmte Personen, auch als Wortteil, mit mehreren Aufgaben davor und danach, Erinnerung aufs Handy und „kein Unterricht“. Beispiele zum Antippen helfen beim Start.", href: "/verwaltung?tab=regeln", link: "Zu den Regeln" },
     { emoji: "📅", title: "Regel direkt aus dem Termin", text: "Öffne einen Termin und tippe „Regel für solche Termine“." },

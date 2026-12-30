@@ -38,6 +38,7 @@ Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede 
 | <img src="docs/screenshots/handy-kalender.png" alt="Kalender auf dem Handy" width="250"> | <img src="docs/screenshots/handy-aufgaben.png" alt="Aufgaben auf dem Handy" width="250"> | <img src="docs/screenshots/handy-einkauf.png" alt="Einkaufsliste auf dem Handy" width="250"> |
 
 ### Außerdem
+- **Bereit für morgen?** Abends sehen, was noch fehlt: Schultasche, offene Aufgaben, Essen
 - **Schatzkarten**: mehrere Tage am Stück schaffen und einen Schatz gewinnen
 - **Verlauf**: Eltern sehen, wer was geändert hat, und nehmen es zurück
 - **Stundenplan**, Feiertage und Schulferien
@@ -76,6 +77,7 @@ Für Push-Mitteilungen und die Installation als App auf dem iPhone braucht es HT
 | Du möchtest … | Hier steht es |
 | --- | --- |
 | HTTPS, Wanddisplay, Datensicherung, Benachrichtigungen einrichten | [Installation und Betrieb](docs/installation.md) |
+| schnelle Antworten auf häufige Fragen (auch in der App unter „?“) | [Häufige Fragen](docs/hilfe.md) |
 | wissen, wie Morgenansicht, Fotorahmen, Haustiere, Packlisten, Bring! oder Mealie funktionieren | [Handbuch](docs/handbuch.md) |
 | Home Assistant oder Google-Kalender anbinden | [Anbindungen](docs/home-assistant.md) |
 | am Code mitarbeiten | [Entwicklung](docs/entwicklung.md) |

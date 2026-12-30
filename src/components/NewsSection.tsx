@@ -21,6 +21,7 @@ export function NewsSection() {
   return (
     <>
       <MarkNewsSeen />
+      <p className="hint">Fragen zu einer Funktion? Am Handy und am Computer hilft auf jeder Seite das „?“ oben. <Link href="/hilfe">Alle Fragen durchsuchen</Link></p>
       <h2 className="h3">Neu in Version {latest.version}</h2>
       <Items r={latest} />
       {older.map((r) => (

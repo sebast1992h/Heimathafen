@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState } from "./EmptyState";
 import { useEffect, useRef, useState } from "react";
 import { useSafeTransition } from "@/lib/use-safe-transition";
 import { assignBacklog, reorderBacklog, returnToBacklog, saveBacklogItem } from "@/app/actions";
@@ -184,7 +185,7 @@ export function BacklogView({ items, people, load, today, initialExp = null }: {
       </p>
 
       <div className="list">
-        {visible.length === 0 && <p className="empty">{items.length === 0 ? "Das Backlog ist leer. Oben kannst du Aufgaben sammeln." : "Nichts für diesen Filter."}</p>}
+        {visible.length === 0 && (items.length > 0 ? <p className="empty">Nichts für diesen Filter.</p> : <EmptyState emoji="💡" title="Das Backlog ist leer" help="backlog" text="Sammle hier, was irgendwann dran ist: „Keller aufräumen“, „Fahrrad flicken“. Oben eintippen und Enter drücken. Wenn Zeit ist, legst du die Aufgabe auf einen Tag." />)}
         {visible.map((c) => (
           <div
             className={`row-item bl-row${drag && hover.row?.id === c.id ? (hover.row.after ? " drop-after" : " drop-before") : ""}`}

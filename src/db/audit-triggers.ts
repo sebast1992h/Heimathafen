@@ -16,7 +16,7 @@ export const SECRET_COLUMNS: Record<string, string[]> = { users: ["password_hash
 // Nur diese Einstellungen werden aufgezeichnet; alle anderen können Zugangsdaten enthalten.
 export const TRACKED_SETTINGS = [
   "week_mode", "week_back", "holiday_state", "show_holidays", "show_school_holidays", "calendar_write_target",
-  "morning_on", "morning_start", "morning_end", "morning_weekend", "weather_place", "weather_lat", "weather_lon",
+  "morning_on", "morning_start", "morning_end", "morning_weekend", "evening_on", "evening_start", "evening_end", "evening_weekend", "weather_place", "weather_lat", "weather_lon",
   "frame_on", "frame_idle", "frame_seconds", "frame_source", "frame_folder", "sleep_on", "sleep_start", "sleep_end", "sleep_mode",
   "notes_on", "notes_days", "notes_phrases", "backup_on", "backup_at", "backup_keep", "audit_keep_days",
 ];

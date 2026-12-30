@@ -2,20 +2,17 @@ import { dueOn } from "./due";
 import { VERSION } from "./version";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { choreCompletions, chores, mealPlan, packChecks, timetable, users, type families } from "@/db/schema";
-import { allHolidayItems, loadCalItems } from "./calendar-items";
+import { choreCompletions, chores, mealPlan, packChecks, users, type families } from "@/db/schema";
+import { loadDays } from "./day";
 import { sortDishes } from "./courses";
 import { addDays, isoWeekday, nowIn } from "./dates";
-import { holidaysBetween } from "./holidays";
-import { packItems } from "./morning-core";
 import { rollOverChores } from "./overdue";
 import { announcement } from "./overview-core";
 import { applyAssignees } from "./pet-core";
 import { quickItems } from "./pet-view";
 import { dosesOn, getAbsences, listPets } from "./pets";
-import { daySpan, occursOn } from "./rules";
+import { daySpan } from "./rules";
 import { listTrips } from "./trips";
-import { getViewSettings } from "./view-settings";
 import type { CalItem } from "./cal";
 
 const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
@@ -23,27 +20,13 @@ const SLOTS = { breakfast: "frueh", lunch: "mittag", dinner: "abend" } as const;
 const TIMES = { morning: "morgens", day: "tagsueber", evening: "abends" } as const;
 
 export function dayOverview(family: typeof families.$inferSelect) {
-  const db = getDb(), now = nowIn(family.timezone), today = now.date, tomorrow = addDays(today, 1), vs = getViewSettings();
+  const db = getDb(), now = nowIn(family.timezone), today = now.date, tomorrow = addDays(today, 1);
   rollOverChores(family.id, today);
   const people = db.select().from(users).where(and(eq(users.familyId, family.id), eq(users.active, true))).all();
   const nameOf = (id: number | null) => people.find((p) => p.id === id)?.name ?? null;
 
   // Termine und schulfrei für heute und morgen (wie in der Morgenansicht)
-  const items = loadCalItems({ people, family: { id: family.id }, canEdit: false }, today, tomorrow);
-  const day = (d: string) => {
-    const own = items.filter((e) => occursOn(e, d));
-    const events = [...own.filter((e) => !e.hidden), ...allHolidayItems(d, d, vs)].sort((a, b) => (a.allDay || !a.startTime ? "" : daySpan(a, d).from).localeCompare(b.allDay || !b.startTime ? "" : daySpan(b, d).from));
-    const groupOff = holidaysBetween(d, d, vs.state)[0]?.name ?? events.find((e) => e.schoolHoliday)?.title ?? null;
-    const lessons = db.select().from(timetable).where(and(eq(timetable.familyId, family.id), eq(timetable.weekday, isoWeekday(d)))).all();
-    const school = (personId: number) => {
-      const les = lessons.filter((l) => l.personId === personId).sort((a, b) => a.startTime.localeCompare(b.startTime));
-      if (!les.length || !people.find((p) => p.id === personId)?.inSchool) return null;
-      const off = groupOff ?? own.find((e) => (e.row?.noSchool && (e.personIds.length === 0 || e.personIds.includes(personId))) || (e.offFor && (e.offFor.length === 0 || e.offFor.includes(personId))))?.title ?? null;
-      if (off) return { frei_wegen: off, beginn: null, ende: null, faecher: [] as string[], tasche: [] as string[] };
-      return { frei_wegen: null, beginn: les[0].startTime, ende: les.map((l) => l.endTime).sort().at(-1)!, faecher: les.map((l) => l.subject), tasche: packItems(les) };
-    };
-    return { events, school };
-  };
+  const day = loadDays({ people, family: { id: family.id }, canEdit: false }, today, tomorrow);
   const t = day(today), m = day(tomorrow);
   const event = (d: string) => (e: CalItem) => ({
     titel: e.title, von: e.allDay || !e.startTime ? null : daySpan(e, d).from, bis: e.allDay || !e.startTime ? null : daySpan(e, d).to, ganztaegig: e.allDay || !e.startTime,

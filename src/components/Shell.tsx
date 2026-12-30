@@ -155,7 +155,7 @@ export function Fab({ mode, people, today, capture, post }: { mode: "edit" | "un
     return () => { for (const [n, fn] of events) document.removeEventListener(n, fn, true); };
   }, []);
   useEffect(() => setTucked(false), [path]);
-  if (path.startsWith("/verwaltung") || path.startsWith("/konto") || path.startsWith("/erfassen")) return null; // dort gibt es nichts anzulegen
+  if (path.startsWith("/verwaltung") || path.startsWith("/konto") || path.startsWith("/erfassen") || path.startsWith("/hilfe")) return null; // dort gibt es nichts anzulegen
   const title = mode === "edit" ? "Neu anlegen" : writing ? "Zettel schreiben" : mode === "unlock" ? "Bearbeiten entsperren" : post ? "Neu" : "Nur für Eltern";
   const note = post && <NoteForm people={people} {...post} />;
   return (

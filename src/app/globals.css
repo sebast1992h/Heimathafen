@@ -495,6 +495,28 @@ a.btn { text-decoration: none; }
 .pack.done .pk { background: var(--strong); }
 .pack.busy { opacity: .5; }
 @media (max-width: 700px) { .mcols { grid-auto-columns: 86%; } .mclock { font-size: 2.2rem; } }
+/* Bereit für morgen? */
+.evening { background: linear-gradient(#e3e4f6, var(--bg, #f5f6fa) 60%); }
+.emissing { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; font-size: 1.1rem; font-weight: 700; }
+.emissing b { font-weight: 800; }
+.emissing span { background: #fff; border-radius: 999px; padding: .35rem .9rem; }
+.emissing.ok { background: #dff3e3; border-radius: 1.2rem; padding: .6rem 1.1rem; font-size: 1.3rem; }
+.elink { text-decoration: none; color: inherit; }
+.elink.todo { border: 2px dashed var(--strong); }
+.bnight { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; background: #e3e4f6; border-radius: 1rem; padding: .8rem 1rem; }
+.mcol > .cardrow { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 700px) {
+  .evening { overflow: auto; padding: 1rem; }
+  .evening .mclock, .evening .mhead > .grow { display: none; }
+  .evening .mhead { gap: .8rem; justify-content: space-between; }
+  .evening .mhead > div:first-child { flex: 1; }
+  .evening .mgreet { font-size: 1.5rem; }
+  .evening .mweather { order: 1; flex: 1 1 100%; flex-wrap: wrap; }
+  .evening .mweather .wt { flex: 1; }
+  .evening .mweather .wh { flex: 1 1 100%; max-width: none; border: 0; padding: 0; }
+  .evening .mcols { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; flex: none; }
+  .evening .mcol { overflow: visible; }
+}
 
 /* Fotorahmen und Ruhemodus */
 .frame { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; touch-action: manipulation; cursor: none; }
@@ -1038,6 +1060,49 @@ a.btn { text-decoration: none; }
 .upcoming li b { flex: none; min-width: 4.6rem; font-size: .85rem; }
 .upcoming li span { flex: 1; min-width: 0; font-weight: 800; }
 .upcoming li small { color: var(--muted); }
+.upcoming.skipped li { align-items: center; }
+.upcoming.skipped li > span { font-weight: 700; color: var(--ink2); }
+.skipbox { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; background: var(--side); border-radius: 1rem; padding: .7rem .9rem; margin: 0 0 1rem; }
+.skipbox .btn, .upcoming.skipped .btn { background: #fff; }
+.skipbox p { flex: 1 1 100%; margin: 0; font-size: .95rem; }
+/* Hilfe */
+.helpbtn { font-weight: 900; color: var(--ink2); }
+.helpsteps { list-style: decimal; margin: .2rem 0 .8rem; padding-left: 1.4rem; display: grid; gap: .45rem; line-height: 1.4; }
+.helpsteps li::marker { font-weight: 800; color: var(--muted); }
+.helphead { margin: 1.2rem 0 .5rem; font-size: 1.05rem; font-weight: 800; }
+.helpq { background: var(--side); border-radius: 1rem; margin-bottom: .5rem; scroll-margin: 1rem; }
+.helpq summary { list-style: none; cursor: pointer; font-weight: 800; padding: .8rem 1rem; display: flex; gap: .8rem; justify-content: space-between; align-items: center; min-height: 3rem; }
+.helpq summary::-webkit-details-marker { display: none; }
+.helpq summary::after { content: "▾"; color: var(--muted); flex: none; }
+.helpq[open] summary::after { content: "▴"; }
+.helpanswer { padding: 0 1rem 1rem; line-height: 1.45; user-select: text; }
+.helpanswer p { margin: 0 0 .7rem; }
+.helpanswer .btn { background: #fff; display: inline-block; }
+.helpnote { color: var(--ink2); font-size: .95rem; }
+.helpall { margin: 1.2rem 0 0; }
+.helpcenter { width: 100%; max-width: 52rem; margin: 0 auto; padding: 1.2rem 1.5rem 7rem; }
+.helpcenter h1 { font-size: 1.7rem; font-weight: 800; margin: 0 0 .8rem; }
+.helpcenter h2 { font-size: 1.15rem; font-weight: 800; margin: 1.5rem 0 .6rem; }
+.helpcenter input { width: 100%; border: 2px solid var(--line); border-radius: 1rem; padding: .8rem 1rem; font: inherit; font-size: 1.1rem; background: #fff; color: var(--ink); margin-bottom: .8rem; }
+
+@media (max-width: 767px) {
+  /* Reise, Post, Geburtstag und „?“ passen nicht alle in eine Zeile: Wetter und Geburtstag weichen zuerst (beides steht auch woanders) */
+  .top:has(.tripchip):has(.envelope) :is(.wchip, .birthdays-mobile), .top:has(.tripchip):has(.birthdays-mobile) .wchip { display: none; }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) { .top:has(.tripchip):has(.envelope):has(.helpbtn) .wchip { display: none; } }
+
+/* Leere Seiten, die sich erklären */
+.emptystate { margin: 1.5rem auto; padding: 1.5rem; width: min(38rem, calc(100% - 2rem)); display: grid; justify-items: center; gap: .6rem; text-align: center; background: var(--side); border-radius: 1.6rem; }
+.emptystate h2 { margin: 0; font-size: 1.3rem; font-weight: 800; }
+.emptystate p { margin: 0; color: var(--ink2); line-height: 1.45; }
+.esemoji { font-size: 2.6rem; line-height: 1; }
+.esactions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .3rem; }
+.esactions .btn:not(.primary) { background: #fff; }
+.eshelp { font-weight: 700; text-decoration: underline; padding: .4rem; }
+[data-display] .eshelp { display: none; } /* am Wanddisplay keine Hilfe-Verweise */
+.emptystate.left { margin: 0; width: 100%; }
+
 .nextdates { margin: -.4rem 0 .9rem; }
 
 /* Eltern: Stift neben der Aufgabe */

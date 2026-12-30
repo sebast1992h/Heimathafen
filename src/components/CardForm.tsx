@@ -69,26 +69,30 @@ function Fields({ people, rewards, values, canDelete }: { people: CardPerson[]; 
   );
 }
 
-function NewCard({ people, rewards, today }: { people: CardPerson[]; rewards: { id: number; label: string }[]; today: string }) {
+type NewCardProps = { people: CardPerson[]; rewards: { id: number; label: string }[]; today: string; template?: number };
+function NewCard({ people, rewards, today, template }: NewCardProps) {
   const empty: CardValues = { title: "", emoji: "🗺️", mode: "each", days: 10, startsOn: today, bonus: 5, rewardId: null, repeats: false, members: {} };
-  const [state, setState] = useState<{ key: string; values: CardValues }>({ key: "", values: empty });
-  const apply = (t: (typeof TEMPLATES)[number]) => {
+  const from = (t: (typeof TEMPLATES)[number]) => {
     const members = Object.fromEntries(people
       .map((p) => [p.id, p.chores.filter((c) => t.match.test(c.title)).map((c) => c.id)] as const)
       .filter(([, ids]) => ids.length));
-    setState({ key: t.label, values: { ...empty, title: t.title, emoji: t.emoji, days: t.days, mode: t.mode, members } });
+    return { key: t.label, values: { ...empty, title: t.title, emoji: t.emoji, days: t.days, mode: t.mode, members } };
   };
+  const [state, setState] = useState<{ key: string; values: CardValues }>(() => (template === undefined ? { key: "", values: empty } : from(TEMPLATES[template])));
   return (
     <>
       <div className="chips card-templates" aria-label="Vorlagen">
-        {TEMPLATES.map((t) => <button type="button" className={`btn small${state.key === t.label ? " primary" : ""}`} key={t.label} onClick={() => apply(t)}>{t.label}</button>)}
+        {TEMPLATES.map((t) => <button type="button" className={`btn small${state.key === t.label ? " primary" : ""}`} key={t.label} onClick={() => setState(from(t))}>{t.label}</button>)}
       </div>
       <Fields key={state.key} people={people} rewards={rewards} values={state.values} canDelete={false} />
     </>
   );
 }
 
-export function NewCardButton(p: { people: CardPerson[]; rewards: { id: number; label: string }[]; today: string }) {
+/** Zum Starten von einer leeren Seite: je Vorlage ein Knopf. */
+export const CardTemplateButtons = (p: NewCardProps) => <>{TEMPLATES.map((t, i) => <ModalButton key={t.label} label={t.label} title="Neue Schatzkarte" className="btn small"><NewCard {...p} template={i} /></ModalButton>)}</>;
+
+export function NewCardButton(p: NewCardProps) {
   return <ModalButton label="+ Schatzkarte" title="Neue Schatzkarte" className="btn small primary"><NewCard {...p} /></ModalButton>;
 }
 export function EditCardButton({ people, rewards, values }: { people: CardPerson[]; rewards: { id: number; label: string }[]; values: CardValues }) {

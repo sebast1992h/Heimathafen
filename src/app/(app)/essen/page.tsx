@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { More, ViewSelect } from "@/components/Compact";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
@@ -40,6 +41,9 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   });
   const byId = new Map(recs.map((r) => [r.id, info(r)]));
   const meals = db.select().from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, days[0]), lte(mealPlan.date, days[6]))).all();
+
+  // ganz am Anfang, noch nie etwas geplant: eine Zeile, wie es geht
+  const fresh = ctx.canEdit && recs.length === 0 && !db.select({ id: mealPlan.id }).from(mealPlan).where(eq(mealPlan.familyId, ctx.family.id)).get();
 
   const linked = new Set(db.select().from(bringLinks).all().map((l) => l.listId));
   const listOpts: ListOpt[] = db.select().from(lists).where(and(eq(lists.familyId, ctx.family.id), eq(lists.active, true), eq(lists.hidden, false))).orderBy(lists.id).all()
@@ -92,6 +96,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
+      {tab === "plan" && fresh && <p className="hint pagehint">Tippe auf ein Feld und wähle ein Gericht. Was dafür fehlt, landet auf der Einkaufsliste. <Link className="link" href="/hilfe?t=essen">Mehr dazu</Link></p>}
       {tab === "plan" ? (
         <div className="weekwrap">
           <div className="meals">
@@ -116,7 +121,10 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
           </div>
         </div>
       ) : recs.length === 0 ? (
-        <p className="empty">Noch keine Rezepte. {ctx.canEdit ? "Mit „+ Rezept hinzufügen“ holst du eines aus Mealie oder von einer Webseite." : "Ein Elternteil kann Rezepte hinzufügen."}</p>
+        <EmptyState emoji="📖" title="Noch keine Rezepte" help="rezepte"
+          text={ctx.canEdit ? "Füge die Adresse einer Rezeptseite ein: Bild und Zutaten holt Heimathafen selbst. Die Zutaten kommen beim Planen mit einem Tipp auf die Einkaufsliste." : "Hier sammelt ihr eure Lieblingsrezepte. Ein Elternteil kann welche hinzufügen."}>
+          {ctx.canEdit && <ModalButton label="Erstes Rezept hinzufügen" title="Rezept hinzufügen" className="btn primary small"><MealDialog mode="add" {...common} /></ModalButton>}
+        </EmptyState>
       ) : (
         <div className="scroll">
           <div className="recipes">{recs.map((r) => <RecipeCard key={r.id} recipe={info(r)} {...common} />)}</div>

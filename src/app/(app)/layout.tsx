@@ -22,6 +22,8 @@ import { choreProgress } from "@/lib/queries";
 import { nowIn } from "@/lib/dates";
 import { getUpcomingBirthdays } from "@/lib/birthdays";
 import { MorningWatcher } from "@/components/MorningParts";
+import { EveningWatcher } from "@/components/EveningParts";
+import { eveningToday } from "@/lib/evening";
 import { BoardReturn } from "@/components/BoardReturn";
 import { getBoardSettings } from "@/lib/board";
 import { FrameOverlay } from "@/components/FrameOverlay";
@@ -30,6 +32,7 @@ import { getMorningSettings } from "@/lib/morning";
 import { departingToday, nextTrip } from "@/lib/trips";
 import { getProblems } from "@/lib/health";
 import { ProblemNotice } from "@/components/ProblemNotice";
+import { HelpButton } from "@/components/HelpParts";
 import { FailToast } from "@/components/FailToast";
 import { NewsNotice } from "@/components/NewsNotice";
 import { newsNotice } from "@/lib/news-state";
@@ -50,6 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const post = getNoteSettings();
   const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
   const board = ctx.isDisplay ? getBoardSettings() : null, tafel = board?.on ? board : null; // Familien-Tafel nur am Wanddisplay
+  const evening = ctx.isDisplay ? eveningToday(ctx.family.id, now.date) : null;
   const mode = ctx.canEdit ? "edit" : ctx.user.role !== "child" ? "unlock" : "denied";
   // Neuigkeiten und neue Version: nur für Eltern am eigenen Gerät, nicht an der Wand
   const news = ctx.canEdit && !ctx.isDisplay && ctx.user.role !== "child" ? newsNotice(ctx.user.id) : null;
@@ -58,7 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <CategoriesProvider categories={listCategories(ctx.family.id)}>
     <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
     <PetsProvider pets={listPets(ctx.family.id).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji ?? "🐾" }))}>
-    <div className="app">
+    <div className="app" data-display={ctx.isDisplay || undefined}>
       <Nav showTimetable={ctx.people.some((p) => p.inSchool)} showBoard={!!tafel} />
       <header className="top">
         <div className="title">
@@ -72,6 +76,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <PersonFilter people={people} filterId={ctx.filterId} meId={ctx.user.id} progress={choreProgress(ctx.family.id, now.date, now.date)} />
         {ctx.isDisplay && <LockButton canEdit={ctx.canEdit} />}
         <NotifyBell unread={unread} items={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, url: n.url, kind: n.kind, at: n.createdAt, read: n.readAt !== null }))} />
+        {/* Das Wanddisplay bleibt ruhig: Hilfe gibt es nur an eigenen Geräten */}
+        {!ctx.isDisplay && <Suspense fallback={null}><HelpButton viewer={{ kid: ctx.user.role === "child", canEdit: ctx.canEdit }} /></Suspense>}
         {ctx.canEdit
           ? <Link href="/verwaltung" className="iconbtn" aria-label="Verwaltung">⚙️</Link>
           : !ctx.isDisplay && <Link href="/konto" className="iconbtn" aria-label="Mein Gerät" title="Mein Gerät">👤</Link>}
@@ -85,8 +91,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <FailToast />
       <AutoRefresh />
       {ctx.isDisplay && <MorningWatcher settings={morning} tz={ctx.tz} mode="enter" except={departing[0] && `/listen/packen/${departing[0].id}`} />}
+      {evening?.on && <EveningWatcher settings={evening} tz={ctx.tz} mode="enter" />}
       {tafel && <BoardReturn backMin={tafel.backMin} except={departing[0] && `/listen/packen/${departing[0].id}`} />}
-      {ctx.isDisplay && <FrameOverlay board={tafel} settings={getFrameSettings()} morning={morning} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
+      {ctx.isDisplay && <FrameOverlay board={tafel} settings={getFrameSettings()} morning={morning} evening={evening ?? undefined} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
     </PetsProvider>
     </ExpeditionsProvider>

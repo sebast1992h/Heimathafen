@@ -232,6 +232,13 @@
       "when": 1798631919448,
       "tag": "0032_regeln_aufgaben",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798636941312,
+      "tag": "0033_auslassen",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,7 @@ export function changesOf(sqlite: Database.Database, token: string): Change[] {
 }
 
 // Welche der Änderungen benennt die Handlung am besten?
-const MAIN = ["event_rules", "chore_completions", "redemptions", "users", "pets", "trips", "trip_gear", "expeditions", "lists", "rewards", "treasure_cards", "chores", "events", "timetable", "meal_plan", "recipes", "list_items", "trip_items"];
+const MAIN = ["event_rules", "chore_completions", "chore_skips", "redemptions", "users", "pets", "trips", "trip_gear", "expeditions", "lists", "rewards", "treasure_cards", "chores", "events", "timetable", "meal_plan", "recipes", "list_items", "trip_items"];
 const rank = (t: string) => { const i = MAIN.indexOf(t); return i < 0 ? MAIN.length : i; };
 
 /** Kurzer Gegenstand der Handlung, z. B. der Titel der Aufgabe. */
@@ -23,6 +23,7 @@ export function describe(sqlite: Database.Database, changes: Change[]): string {
   let text = String(row.title ?? row.name ?? row.text ?? row.subject ?? row.item ?? "");
   let who: string | undefined;
   if (main[0].tbl === "chore_completions") { text = get("chores", "title", row.chore_id) ?? ""; who = get("users", "name", row.points_user_id ?? row.done_by); }
+  else if (main[0].tbl === "chore_skips") text = get("chores", "title", row.chore_id) ?? "";
   else if (main[0].tbl === "redemptions") { text = get("rewards", "title", row.reward_id) ?? ""; who = get("users", "name", row.user_id); }
   else if (!text && row.card_id) text = get("treasure_cards", "title", row.card_id) ?? "";
   else if (!text && row.pet_id) text = get("pets", "name", row.pet_id) ?? "";

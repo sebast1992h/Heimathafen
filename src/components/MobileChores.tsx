@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
-import { ChoreCard } from "./ChoreCard";
+import { ChoreCard, type SkipInfo } from "./ChoreCard";
 import { ChoreForm, UnlockForm } from "./Forms";
 import { DoseButton } from "./PetParts";
 import { ModalShell } from "./Modal";
@@ -15,7 +15,7 @@ import type { Person } from "@/lib/types";
 type Seg = "morning" | "day" | "evening";
 export type MobileItem = {
   id: number; title: string; emoji: string | null; timeOfDay: Seg; sub: string;
-  state: "open" | "pending" | "done"; own: boolean; byMe: boolean; href?: string; chore?: Chore; // byMe: von dieser Person erledigt
+  state: "open" | "pending" | "done"; own: boolean; byMe: boolean; href?: string; chore?: Chore; skip?: SkipInfo; // byMe: von dieser Person erledigt
   pet?: string; // Tieraufgabe ohne Person: steht unter dem Tier
 };
 
@@ -69,7 +69,7 @@ export function MobileChores({
     <ChoreCard
       key={i.id} choreId={i.id} emoji={i.emoji} title={i.title} date={date} state={i.state} disabled={disabled}
       sub={i.own || i.pet ? i.sub : `Für alle · ${i.sub}`} asUserId={person.id} href={i.href}
-      edit={i.chore ? { chore: i.chore, people: newChore.people, today: newChore.today } : undefined}
+      edit={i.chore ? { chore: i.chore, people: newChore.people, today: newChore.today, skip: i.skip } : undefined}
     />
   );
   const segName = SEGS.find((s) => s[0] === seg)![1];

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { berlinNow } from "@/components/MorningParts";
+import { eveningActive } from "@/components/EveningParts";
+import type { EveningSettings } from "@/lib/evening-core";
 import { framePhase, type BoardSettings } from "@/lib/board-core";
 import { frameState, inSleep, type FrameSettings, type FrameState } from "@/lib/frame-core";
 import { inMorning, type MorningSettings } from "@/lib/morning-core";
@@ -10,7 +12,7 @@ const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 /** Fotorahmen und Ruhemodus fürs Wanddisplay: legt sich über die aktuelle Seite, die erste Berührung blendet nur aus. */
-export function FrameOverlay({ settings, morning, photos, tz, mail, board }: { settings: FrameSettings; morning: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; photos: string[]; tz: string; mail?: boolean; board?: Pick<BoardSettings, "boardSec" | "photoSec"> | null }) {
+export function FrameOverlay({ settings, morning, evening, photos, tz, mail, board }: { settings: FrameSettings; morning: Pick<MorningSettings, "on" | "start" | "end" | "weekend">; evening?: EveningSettings; photos: string[]; tz: string; mail?: boolean; board?: Pick<BoardSettings, "boardSec" | "photoSec"> | null }) {
   // Mit Familien-Tafel wechseln sich Fotos und Tafel ab; während der Tafel-Phase liegt nichts darüber
   const [showBoard, setShowBoard] = useState(false);
   const router = useRouter();
@@ -40,10 +42,10 @@ export function FrameOverlay({ settings, morning, photos, tz, mail, board }: { s
     setMinute(n.min);
     if (board) setShowBoard(framePhase(Date.now() - last.current, settings.idleMin, board) === "board");
     setState(frameState({
-      sleeping: inSleep(settings, n.min), morning: inMorning(morning, n.weekday, n.min), hasPhotos: photos.length > 0,
+      sleeping: inSleep(settings, n.min), morning: inMorning(morning, n.weekday, n.min) || (!!evening && eveningActive(evening, tz)), hasPhotos: photos.length > 0,
       frameOn: settings.frameOn, idleMs: Date.now() - last.current, idleMin: settings.idleMin, remote: remote.current !== null,
     }));
-  }, [settings, morning, photos.length, tz, board?.boardSec, board?.photoSec]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settings, morning, evening, photos.length, tz, board?.boardSec, board?.photoSec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const endRemote = useCallback(() => {
     const since = remote.current;

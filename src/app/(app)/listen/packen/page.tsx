@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ProgressBar } from "@/components/ExpeditionParts";
@@ -74,7 +75,16 @@ export default async function PackenPage({ searchParams }: { searchParams: Promi
       </div>
       {draft && <OpenModal title={`Neue ${TRIP.one}`} back="/listen/packen"><TripForm opts={opts} trip={draft} note={`Aus dem Termin „${draft.title}“ übernommen`} /></OpenModal>}
       {copy && <OpenModal key={copy.copyFrom} title="Als Kopie neu starten" back="/listen/packen"><TripForm opts={opts} trip={copy} note={`Wie „${copy.title}“, mit neuem Datum und ohne Haken`} /></OpenModal>}
-      {all.length === 0 && <p className="empty">Noch keine {TRIP.one}. {ctx.canEdit ? `Mit „+ Neue ${TRIP.one}“ planst du die erste Reise oder den nächsten Ausflug.` : "Ein Elternteil kann eine anlegen."}</p>}
+      {all.length === 0 && (
+        <EmptyState emoji="🧳" title={`Noch keine ${TRIP.one}`} help="packliste"
+          text={!ctx.canEdit ? "Vor der nächsten Reise steht hier, was in deinen Koffer muss. Ein Elternteil legt die Liste an."
+            : opts.types.length ? "Sag, wann es losgeht, wohin und wer mitkommt. Heimathafen stellt die Liste für jede Person zusammen, mit den richtigen Mengen."
+            : "Aus Vorlagen wird für jede Reise eine passende Liste. Übernimm zuerst die Startvorlage mit 10 Reisearten, danach planst du die erste Reise."}>
+          {ctx.canEdit && (opts.types.length
+            ? <ModalButton label="Erste Reise planen" title={`Neue ${TRIP.one}`} className="btn primary small"><TripForm opts={opts} trip={{ title: "", emoji: "", from: "", to: "", place: "", typeIds: [], bagIds: [], userIds: ctx.people.map((p) => p.id), petIds: [] }} /></ModalButton>
+            : <Link className="btn primary small" href="/listen/vorlagen">Zu den Vorlagen</Link>)}
+        </EmptyState>
+      )}
       {planned.length > 0 && <><h3 className="sect tsect">Geplant</h3><div className="expgrid">{planned.map((t) => card(t, "planned"))}</div></>}
       {review.length > 0 && <><h3 className="sect tsect">{ctx.canEdit ? "Rückblick offen" : "Gerade vorbei"}</h3><div className="expgrid">{review.map((t) => card(t, "review"))}</div></>}
       {archive.length > 0 && <><h3 className="sect tsect">Archiv</h3><div className="expgrid">{archive.map((t) => card(t, "archive"))}</div></>}

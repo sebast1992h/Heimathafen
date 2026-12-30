@@ -1,7 +1,7 @@
 /** Schatzkarten aus der Datenbank: Stand berechnen und gewonnene Belohnungen ausgeben. */
 import { and, asc, eq, inArray, gte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { cardMembers, cardPauses, cardWins, choreCompletions, chores, families, pointLedger, redemptions, rewards, treasureCards, users } from "@/db/schema";
+import { cardMembers, cardPauses, cardWins, choreCompletions, choreSkips, chores, families, pointLedger, redemptions, rewards, treasureCards, users } from "@/db/schema";
 import { addDays, nowIn } from "./dates";
 import { dayState, eligible, parseIds, progress, type DayState, type Done, type Member } from "./card-core";
 import { getAbsences } from "./pets";
@@ -22,6 +22,9 @@ export type Track = {
 };
 export type CardState = { card: CardRow; paused: boolean; members: Member[]; tracks: Track[] };
 
+/** Ausgelassene Aufgaben ab diesem Tag als „Aufgabe:Tag“. */
+const skipsFrom = (from: string) => new Set(getDb().select().from(choreSkips).where(gte(choreSkips.date, from)).all().map((s) => `${s.choreId}:${s.date}`));
+
 const today = (familyId: number) => nowIn(getDb().select().from(families).where(eq(families.id, familyId)).get()!.timezone).date;
 
 export function cardStates(familyId: number, cardId?: number): CardState[] {
@@ -40,7 +43,7 @@ export function cardStates(familyId: number, cardId?: number): CardState[] {
   const first = cards.reduce((a, c) => (c.startsOn < a ? c.startsOn : a), now);
   const done = new Map<string, Done>(db.select().from(choreCompletions).where(gte(choreCompletions.date, first)).all()
     .map((d) => [`${d.choreId}:${d.date}`, { choreId: d.choreId, date: d.date, userId: d.pointsUserId ?? d.doneBy, status: d.status }]));
-  const absences = getAbsences(familyId);
+  const absences = getAbsences(familyId), skipped = skipsFrom(first);
 
   return cards.map((card) => {
     const members = allMembers.filter((m) => m.cardId === card.id && active.has(m.userId)).map((m) => ({ userId: m.userId, choreIds: parseIds(m.choreIds) }));
@@ -55,9 +58,9 @@ export function cardStates(familyId: number, cardId?: number): CardState[] {
       const last = wins.at(-1)?.wonOn;
       const from = last && last >= card.startsOn ? addDays(last, 1) : card.startsOn;
       const p = broken || finished ? { streak: 0, waiting: 0 } : progress({
-        from, today: now, days: card.days, repeats: false, pauses, state: (d) => dayState(d, ms, choreMap, done, absences, team),
+        from, today: now, days: card.days, repeats: false, pauses, state: (d) => dayState(d, ms, choreMap, done, absences, team, skipped),
       });
-      return { owner, userIds: ms.map((m) => m.userId), streak: p.streak, waiting: p.waiting, today: dayState(now, ms, choreMap, done, absences, team), wins, finished, broken };
+      return { owner, userIds: ms.map((m) => m.userId), streak: p.streak, waiting: p.waiting, today: dayState(now, ms, choreMap, done, absences, team, skipped), wins, finished, broken };
     });
     // Anzeige: läuft gerade eine Pause? Der Tag des Weitermachens ist zwar noch geschützt, die Karte läuft aber wieder.
     return { card, paused: pauses.some((p) => p.toDate === null), members, tracks };
@@ -121,8 +124,8 @@ function firstWin(familyId: number, card: CardRow, members: Member[], last: stri
   const choreMap = new Map(withHistory(db.select().from(chores).where(eq(chores.familyId, familyId)).all()).map((c) => [c.id, c]));
   const done = new Map<string, Done>(db.select().from(choreCompletions).where(gte(choreCompletions.date, from)).all()
     .map((d) => [`${d.choreId}:${d.date}`, { choreId: d.choreId, date: d.date, userId: d.pointsUserId ?? d.doneBy, status: d.status }]));
-  const absences = getAbsences(familyId);
-  return progress({ from, today: now, days: card.days, repeats: false, pauses, state: (d) => dayState(d, members, choreMap, done, absences, card.mode === "team") }).wonOn[0];
+  const absences = getAbsences(familyId), skipped = skipsFrom(from);
+  return progress({ from, today: now, days: card.days, repeats: false, pauses, state: (d) => dayState(d, members, choreMap, done, absences, card.mode === "team", skipped) }).wonOn[0];
 }
 
 /** Rückmeldung beim Abhaken: auf welchem Feld steht die Karte jetzt? */
