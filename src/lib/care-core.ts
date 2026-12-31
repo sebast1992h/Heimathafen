@@ -1,7 +1,7 @@
-// „Unser Alltag“: wer denkt woran, wer macht was. Ohne Datenbank, damit testbar und im Browser nutzbar.
+// „Alle Hände an Deck“: wer denkt woran, wer macht was. Ohne Datenbank, damit testbar und im Browser nutzbar.
 
 /** So heißt das Ganze in der Oberfläche (hier ändern, wenn dir ein anderer Name besser gefällt). */
-export const CARE = { name: "Unser Alltag", emoji: "💛" } as const;
+export const CARE = { name: "Alle Hände an Deck", emoji: "💛" } as const;
 
 export type Half = { who: string; min: number };
 export type Values = { thinkWho: string; thinkMin: number; doWho: string; doMin: number };

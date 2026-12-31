@@ -1321,7 +1321,7 @@ a.bigrow { text-decoration: none; }
 @media (max-width: 767px) { .rocketbtn { right: auto; left: .8rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); width: 3.4rem; height: 5.1rem; } .nygreet { bottom: calc(5rem + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .nystars i, .rocketbtn .spark, .rocketbtn.lit .rocket { animation: none; } }
 
-/* ---------- Unser Alltag ---------- */
+/* ---------- Alle Hände an Deck ---------- */
 .care { padding: 0 1.5rem 1.5rem; max-width: 60rem; display: grid; gap: 1.6rem; }
 .care .emptystate { width: 100%; margin: 0 auto; }
 .care .sheet { text-align: left; }

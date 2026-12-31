@@ -8,7 +8,7 @@
 - [Bereit für morgen?](#bereit-für-morgen)
 - [Fotorahmen und Ruhemodus](#fotorahmen-und-ruhemodus)
 - [Haustiere](#haustiere)
-- [Unser Alltag](#unser-alltag)
+- [Alle Hände an Deck](#alle-hände-an-deck)
 - [Ablauf Aufgaben und Punkte](#ablauf-aufgaben-und-punkte)
 - [Listen und Bring!](#listen-und-bring)
 - [Packlisten](#packlisten)
@@ -139,9 +139,9 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 
 Einmalige Aufgaben verschwinden unter Verwaltung → Aufgaben, sobald sie erledigt (und gegebenenfalls freigegeben) sind.
 
-## Unser Alltag
+## Alle Hände an Deck
 
-Unter **Aufgaben → 💛 Unser Alltag** sehen Eltern, wer woran denkt, wer was macht und wie viel Erwerbsarbeit dazukommt. Es geht ums Sehen und Wertschätzen, deshalb gibt es weder Punkte noch Rangliste.
+Unter **Aufgaben → 💛 Alle Hände an Deck** sehen Eltern, wer woran denkt, wer was macht und wie viel Erwerbsarbeit dazukommt. Es geht ums Sehen und Wertschätzen, deshalb gibt es weder Punkte noch Rangliste.
 
 - **Bereiche:** Eine Vorlage schlägt typische Bereiche vor, „Haustiere“ nur, wenn Tiere angelegt sind. Eigene lassen sich ergänzen.
 - **Verdeckt schätzen:** Jedes Elternteil mit eigener Anmeldung gibt je Bereich an, wer daran denkt und wer es macht. Aufgedeckt wird erst, wenn alle fertig sind. Bei nur einer Person entfällt dieser Schritt.

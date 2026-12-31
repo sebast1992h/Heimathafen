@@ -277,7 +277,7 @@ Beim Abwechseln wird die Person übersprungen. Andere feste Aufgaben bleiben ste
 
 ### Wie machen wir sichtbar, wer woran denkt?
 
-1. Bei den Aufgaben **Unser Alltag** öffnen (am Handy unter ⋯) und **Bereiche wählen** antippen.
+1. Bei den Aufgaben **Alle Hände an Deck** öffnen (am Handy unter ⋯) und **Bereiche wählen** antippen.
 2. Jedes Elternteil schätzt am eigenen Handy ein, wer an etwas denkt und wer es macht. Das bleibt verdeckt, bis alle fertig sind.
 3. Gemeinsam ansehen, was ihr verschieden seht, und mit **Einigen** einen gemeinsamen Stand festhalten.
 

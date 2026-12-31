@@ -4,9 +4,11 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.27.0 – 31.12.2026
+
 ### Neu
 
-- **Unser Alltag:** macht für Eltern sichtbar, wer woran denkt und wer was macht. Beide schätzen verdeckt am eigenen Gerät, dann wird gemeinsam aufgedeckt, zuerst das, was ihr verschieden seht. Daraus entsteht ein Wochenbild mit Erwerbsarbeit, Machen und Denken. Zu finden unter Aufgaben. Kinder, Wanddisplay und Verlauf zeigen nichts davon.
+- **Alle Hände an Deck:** macht für Eltern sichtbar, wer woran denkt und wer was macht. Beide schätzen verdeckt am eigenen Gerät, dann wird gemeinsam aufgedeckt, zuerst das, was ihr verschieden seht. Daraus entsteht ein Wochenbild mit Erwerbsarbeit, Machen und Denken. Zu finden unter Aufgaben. Kinder, Wanddisplay und Verlauf zeigen nichts davon.
 
 ### Beim Update
 

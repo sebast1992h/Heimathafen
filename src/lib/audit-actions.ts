@@ -95,5 +95,5 @@ export const NOT_AUDITED = [
   "dismissNews", "hideStart", "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
   "shoppingSuggestions", "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote", "immichChoices", "previewImmichPhotos", "syncImmichNow",
-  "startCareRound", "saveCareView", "finishCareView", "reopenCareView", "acceptCareSame", "saveCareArea", "deleteCareArea", "saveCareWork", // „Unser Alltag“ bleibt unter den Eltern
+  "startCareRound", "saveCareView", "finishCareView", "reopenCareView", "acceptCareSame", "saveCareArea", "deleteCareArea", "saveCareWork", // „Alle Hände an Deck“ bleibt unter den Eltern
 ];

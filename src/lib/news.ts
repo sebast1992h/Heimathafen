@@ -4,6 +4,9 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.27.0", date: "31.12.2026", items: [
+    { emoji: "💛", title: "Alle Hände an Deck", text: "Macht sichtbar, wer woran denkt und wer was macht. Jedes Elternteil schätzt für sich am eigenen Gerät, dann deckt ihr gemeinsam auf. Kinder und Wanddisplay sehen davon nichts.", href: "/alltag", link: "Loslegen" },
+  ] },
   { version: "0.26.0", date: "31.12.2026", items: [
     { emoji: "🚀", title: "Silvesterfeuerwerk", text: "An Silvester steht auf jeder Seite eine Rakete zum Zünden. Um Mitternacht startet das Feuerwerk von selbst, wenn die App offen ist." },
     { emoji: "🎈", title: "Geburtstagsballons", text: "Wer Geburtstag hat, bekommt einen kleinen Ballon ans Bild. Antippen lässt die Ballons steigen." },

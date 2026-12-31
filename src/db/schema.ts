@@ -778,7 +778,7 @@ export const eventRules = sqliteTable("event_rules", {
 });
 export type EventRule = typeof eventRules.$inferSelect;
 
-// ---- Unser Alltag: wer denkt woran, wer macht was (nur Eltern am eigenen Gerät) ----
+// ---- Alle Hände an Deck: wer denkt woran, wer macht was (nur Eltern am eigenen Gerät) ----
 // Alle drei Tabellen stehen nicht im Verlauf (UNTRACKED), sonst wäre die verdeckte Einschätzung dort zu lesen.
 // „who“: "3" = eine Person, "1,3" = gemeinsam, "x" = jemand anderes, leer = noch offen. Minuten gelten pro Woche.
 export const careAreas = sqliteTable(

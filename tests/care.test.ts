@@ -24,7 +24,7 @@ beforeAll(async () => {
   C = await import("@/lib/care");
 });
 
-describe("Unser Alltag: Rechnen", () => {
+describe("Alle Hände an Deck: Rechnen", () => {
   it("teilt Gemeinsames, zählt jemand anderes nicht und lässt die Arbeitszeit offen", () => {
     const [a, b] = weekOf([v("1", 60, "1,2", 120), v("x", 999, "2", 30)], [{ id: 1, workMin: 600 }, { id: 2, workMin: null }]);
     expect(a).toEqual({ id: 1, work: 600, think: 60, do: 60, total: 720 });
@@ -44,7 +44,7 @@ describe("Unser Alltag: Rechnen", () => {
   });
 });
 
-describe("Unser Alltag: Ablauf", () => {
+describe("Alle Hände an Deck: Ablauf", () => {
   it("ist für Kinder und Wanddisplay gesperrt", async () => {
     as(3); expect(await A.startCareRound(fd({ key: "essen" }))).toHaveProperty("error");
     as(1, true); expect(await A.startCareRound(fd({ key: "essen" }))).toHaveProperty("error");
