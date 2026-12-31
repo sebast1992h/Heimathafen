@@ -98,3 +98,20 @@ export function whoText(who: string, people: { id: number; name: string }[]): st
   return people.find((p) => p.id === ids[0])!.name;
 }
 export const halfText = (h: Half, people: { id: number; name: string }[]) => `${whoText(h.who, people)}${idsOf(h.who, people.map((p) => p.id)).length && h.min ? `, ${about(h.min)}` : ""}`;
+
+// ---------- Momente, Danke, Monatsrückblick ----------
+export const MOMENT_MAX = 100, ANSWER_MAX = 500;
+export const MOMENT_IDEAS = ["Nachts aufgestanden", "Krankes Kind versorgt", "Lange getröstet", "An etwas Wichtiges gedacht", "Termin organisiert", "Streit geschlichtet"];
+export const oneLine = (s: unknown, max: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
+
+/** Vorschläge für den Zettel. Kurz genug für die Familienpost (140 Zeichen). */
+export const thanksForArea = (title: string, part: { think: boolean; do: boolean }) => [
+  ...(part.think ? [`Danke, dass du bei „${title}“ an alles denkst. 💛`] : []),
+  ...(part.do ? [`Danke, dass du dich um „${title}“ kümmerst. 💛`] : []),
+  "Ich sehe, was du alles machst. Danke! 💛",
+];
+export const thanksForMoment = (text: string) => [`Danke! „${text}“ habe ich gesehen. 💛`, "Das war nicht selbstverständlich. Danke! 💛", "Beim nächsten Mal bin ich dran. Danke! 💛"];
+
+export const monthOf = (day: string) => day.slice(0, 7);
+/** Erinnerung an den Rückblick: am ersten Sonntag im Monat ab 19 Uhr. */
+export const reviewReminderDue = (day: string, weekday: number, nowMin: number) => weekday === 7 && Number(day.slice(8)) <= 7 && nowMin >= 19 * 60;

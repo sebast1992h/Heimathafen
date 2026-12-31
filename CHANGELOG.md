@@ -4,6 +4,18 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.28.0 – 31.12.2026
+
+### Neu
+
+- **Alle Hände an Deck – Momente und Danke:** festhalten, was sonst niemand sieht, und sich mit einem Tipp über die Familienpost bedanken, auch direkt für einen Bereich.
+- **Monatsrückblick:** drei kurze Fragen, jedes Elternteil verdeckt für sich, danach gemeinsam ansehen. Auf Wunsch erinnert Heimathafen am ersten Sonntag im Monat.
+- **Bereich ganz übergeben:** Denken und Machen wechseln mit einem Tipp zusammen die Person.
+
+### Beim Update
+
+- Die Datenbank bekommt automatisch zwei neue Tabellen. Zurück auf eine ältere Version geht es nur mit einer Sicherung von vorher.
+
 ## 0.27.0 – 31.12.2026
 
 ### Neu

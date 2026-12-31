@@ -823,3 +823,37 @@ export const carePeople = sqliteTable("care_people", {
   workMin: integer("work_min"), // leer = keine Angabe
   readyAt: integer("ready_at"),
 });
+
+/** Momente: was sonst niemand sieht. Zählen nicht ins Wochenbild. */
+export const careMoments = sqliteTable(
+  "care_moments",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    byId: integer("by_id").notNull(), // wer es festgehalten hat
+    forId: integer("for_id").notNull(), // wer es getan hat
+    text: text("text").notNull(),
+    day: text("day").notNull(),
+    thankedBy: text("thanked_by").notNull().default(""), // "1,3": wer sich schon bedankt hat
+    createdAt: createdAt(),
+  },
+  (t) => [index("care_moments_family").on(t.familyId, t.day)],
+);
+export type CareMoment = typeof careMoments.$inferSelect;
+
+/** Rückblick eines Monats je Elternteil. Verdeckt, bis alle geantwortet haben. */
+export const careReviews = sqliteTable(
+  "care_reviews",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    month: text("month").notNull(), // JJJJ-MM
+    userId: integer("user_id").notNull(),
+    seen: text("seen").notNull().default(""), // fast übersehen
+    much: text("much").notNull().default(""), // zu viel
+    areaIds: text("area_ids").notNull().default(""), // Bereiche, die wandern sollen
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("care_review_unique").on(t.userId, t.month)],
+);
+export type CareReview = typeof careReviews.$inferSelect;

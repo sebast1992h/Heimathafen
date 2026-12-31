@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { deleteCareArea, finishCareView, saveCareArea, saveCareView, saveCareWork, startCareRound } from "@/app/care-actions";
-import { allWho, complete, EMPTY, halfText, hintsFor, hoursField, LEVELS, OTHER, parseHours, think, doing, type Half, type Template, type Values } from "@/lib/care-core";
+import { addCareMoment, saveCareReview, thankCare, deleteCareArea, finishCareView, saveCareArea, saveCareView, saveCareWork, startCareRound } from "@/app/care-actions";
+import { allWho, ANSWER_MAX, complete, MOMENT_IDEAS, MOMENT_MAX, EMPTY, halfText, hintsFor, hoursField, LEVELS, OTHER, parseHours, think, doing, type Half, type Template, type Values } from "@/lib/care-core";
 import { useSafeTransition } from "@/lib/use-safe-transition";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
@@ -130,6 +130,12 @@ export function CareAreaForm({ area, start = EMPTY, views = [], people }: { area
     <ActionForm action={saveCareArea} submitLabel="Gemeinsam festhalten" extra={area && <ActionButton action={() => deleteCareArea(area.id)} className="btn danger" confirm={`„${area.title}“ endgültig löschen? Das lässt sich nicht zurücknehmen.`}>Löschen</ActionButton>}>
       {area && <input type="hidden" name="id" value={area.id} />}
       {(Object.keys(EMPTY) as (keyof Values)[]).map((k) => <input key={k} type="hidden" name={k} value={v[k]} />)}
+      {start !== EMPTY && people.length > 1 && (
+        <div className="field"><span className="lbl">Bereich ganz übergeben</span>
+          <div className="chips">{people.map((p) => <button type="button" key={p.id} className="carechip" style={colorVars(p.colorKey)} aria-pressed={v.thinkWho === String(p.id) && v.doWho === String(p.id)} onClick={() => setV({ ...v, thinkWho: String(p.id), doWho: String(p.id) })}><Avatar p={p} size="sm" />An {p.name}</button>)}</div>
+          <span className="hint">Wandert nur das Machen, bleibt das Erinnern oft bei derselben Person.</span>
+        </div>
+      )}
       {views.length > 1 && <CareCompare views={views} people={people} />}
       <BothHalves area={{ key: area?.key ?? null }} value={v} people={people} onChange={setV} />
       <details className="caremore" open={!area}>
@@ -164,6 +170,50 @@ export function CareWorkForm({ person, workMin }: { person: CareFace; workMin: n
       <input type="hidden" name="userId" value={person.id} />
       <label className="field"><span className="lbl">Stunden pro Woche, mit Arbeitsweg</span><input name="hours" inputMode="decimal" defaultValue={hoursField(workMin)} placeholder="z. B. 38,5" />
         <span className="hint">Gerade Urlaub oder Elternzeit? Dann trag ein, was im Moment gilt. Leer heißt: keine Angabe.</span></label>
+    </ActionForm>
+  );
+}
+
+/** Einen Moment festhalten: ein Vorschlag, ein Tipp, fertig. */
+export function CareMomentForm({ people, meId }: { people: CareFace[]; meId: number }) {
+  const [text, setText] = useState(""), [who, setWho] = useState(meId);
+  return (
+    <ActionForm action={addCareMoment} submitLabel="Festhalten">
+      <input type="hidden" name="forId" value={who} />
+      <div className="field"><span className="lbl">Wer hat es getan?</span>
+        <div className="chips">{people.map((p) => <button type="button" key={p.id} className="carechip" style={colorVars(p.colorKey)} aria-pressed={who === p.id} onClick={() => setWho(p.id)}><Avatar p={p} size="sm" />{p.id === meId ? "Ich" : p.name}</button>)}</div>
+      </div>
+      <label className="field"><span className="lbl">Was war es?</span><input name="text" value={text} maxLength={MOMENT_MAX} required onChange={(e) => setText(e.target.value)} placeholder="z. B. dreimal nachts aufgestanden" /></label>
+      <div className="chips">{MOMENT_IDEAS.map((t) => <button type="button" key={t} className="carechip" aria-pressed={text === t} onClick={() => setText(t)}>{t}</button>)}</div>
+    </ActionForm>
+  );
+}
+
+export function CareThankForm({ to, ideas, momentId }: { to: CareFace[]; ideas: string[]; momentId?: number }) {
+  const [text, setText] = useState(ideas[0] ?? ""), [toId, setTo] = useState(to[0].id);
+  return (
+    <ActionForm action={thankCare} submitLabel="Zettel senden" className="noteform">
+      <input type="hidden" name="toId" value={toId} />
+      {momentId && <input type="hidden" name="momentId" value={momentId} />}
+      {to.length > 1 && <div className="chips">{to.map((p) => <button type="button" key={p.id} className="carechip" aria-pressed={toId === p.id} onClick={() => setTo(p.id)}><Avatar p={p} size="sm" />{p.name}</button>)}</div>}
+      <label className="field"><span className="lbl">Dein Zettel{to.length === 1 ? ` an ${to[0].name}` : ""}</span><textarea name="text" rows={3} maxLength={140} value={text} onChange={(e) => setText(e.target.value)} required /></label>
+      {ideas.length > 1 && <div className="chips careideas">{ideas.map((t) => <button type="button" key={t} className="carechip" aria-pressed={text === t} onClick={() => setText(t)}>{t}</button>)}</div>}
+      <p className="hint">Kommt als Familienpost aufs Handy, nicht ans Wanddisplay.</p>
+    </ActionForm>
+  );
+}
+
+export function CareReviewForm({ areas, others, mine }: { areas: Area[]; others: string; mine: { seen: string; much: string; areaIds: string } | null }) {
+  const picked = (mine?.areaIds ?? "").split(",").map(Number);
+  return (
+    <ActionForm action={saveCareReview} submitLabel="Fertig" className="noteform">
+      <p className="lead">{others ? "Deine Antworten bleiben verdeckt, bis alle fertig sind. Du darfst auch etwas leer lassen." : "Nimm dir kurz Zeit. Du darfst auch etwas leer lassen."}</p>
+      <label className="field"><span className="lbl">{others ? `Was hat ${others} getan, das ich fast übersehen hätte?` : "Was habe ich getan, das niemand gesehen hat?"}</span><textarea name="seen" rows={3} maxLength={ANSWER_MAX} defaultValue={mine?.seen} /></label>
+      <label className="field"><span className="lbl">Was war mir zu viel?</span><textarea name="much" rows={3} maxLength={ANSWER_MAX} defaultValue={mine?.much} /></label>
+      <div className="field"><span className="lbl">Stimmt unser Bild noch, oder sollte ein Bereich wandern?</span>
+        <div className="chips">{areas.map((a) => <label className="opt" key={a.id}><input type="checkbox" name="areaId" value={a.id} defaultChecked={picked.includes(a.id)} />{a.emoji} {a.title}</label>)}</div>
+        <span className="hint">Nichts antippen heißt: passt so.</span>
+      </div>
     </ActionForm>
   );
 }

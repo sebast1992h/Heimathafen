@@ -1324,7 +1324,8 @@ a.bigrow { text-decoration: none; }
 /* ---------- Alle Hände an Deck ---------- */
 .care { padding: 0 1.5rem 1.5rem; max-width: 60rem; display: grid; gap: 1.6rem; }
 .care .emptystate { width: 100%; margin: 0 auto; }
-.care .sheet { text-align: left; }
+.care .sheet { --ink: #2b2d42; text-align: left; }
+.carerow > button { justify-self: end; }
 .care .pagehint, .care > .sect { padding: 0; margin: 0; }
 .care h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
 .care h3 { margin: 0; font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
@@ -1349,7 +1350,16 @@ a.bigrow { text-decoration: none; }
 .carecompare b { display: flex; align-items: center; gap: .3rem; }
 .sheet .carecompare { margin-bottom: 1rem; }
 .sheet .carecompare li { background: var(--side); }
-.carerow { width: 100%; display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: .3rem 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.carerow { width: 100%; display: grid; grid-template-columns: 1.4fr 1fr 1fr 12rem; gap: .3rem 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.carebtns { display: flex; gap: .4rem; justify-content: flex-end; flex-wrap: wrap; }
+.caremoments { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: .5rem; }
+.caremoments li { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border-radius: 1rem; background: var(--side); flex-wrap: wrap; }
+.caremoments li > span:nth-child(2) { flex: 1 1 10rem; min-width: 0; overflow-wrap: break-word; }
+.caremoments small, .carecompare small { display: block; color: var(--ink2); font-weight: 600; font-size: .85rem; }
+.carecompare span { overflow-wrap: anywhere; white-space: pre-line; }
+.carelist > .carecompare li { background: var(--side); }
+.carelist .caremore { width: 100%; display: grid; gap: .8rem; }
+.careideas .carechip { text-align: left; }
 .careweek { display: grid; gap: 1rem; }
 .careweek article { display: grid; gap: .5rem; justify-items: start; }
 .careweek h3 span { color: var(--ink2); font-weight: 700; }
@@ -1360,4 +1370,4 @@ a.bigrow { text-decoration: none; }
 .carelegend li { display: flex; align-items: center; gap: .35rem; }
 .carelegend i { width: .9rem; height: .9rem; border-radius: .25rem; }
 .caremind { margin: 0; color: var(--ink2); line-height: 1.5; }
-@media (max-width: 767px) { .care { padding: 0 1rem 1rem; } .carerow { grid-template-columns: 1fr auto; } .carerow b, .carerow > span { grid-column: 1; } .carerow > button { grid-column: 2; grid-row: 1 / span 3; } }
+@media (max-width: 767px) { .care { padding: 0 1rem 1rem; } .carerow { grid-template-columns: 1fr auto; } .carerow b, .carerow > span { grid-column: 1; } .carerow > button, .carerow > .carebtns { grid-column: 2; grid-row: 1 / span 3; } .carebtns { flex-direction: column; align-items: flex-end; } }

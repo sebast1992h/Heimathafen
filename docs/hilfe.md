@@ -283,6 +283,14 @@ Beim Abwechseln wird die Person übersprungen. Andere feste Aufgaben bleiben ste
 
 Kinder und Wanddisplay sehen davon nichts, und es steht auch nicht im Verlauf. Gelöschte Bereiche lassen sich deshalb nicht zurückholen.
 
+### Wie halte ich fest, was sonst niemand sieht, und sage Danke?
+
+1. Bei den Aufgaben **Alle Hände an Deck** öffnen und **+ Moment** antippen.
+2. Wählen, wer es getan hat, und einen Vorschlag antippen oder selbst schreiben.
+3. Mit **Danke sagen** wird daraus ein Zettel in der Familienpost.
+
+Momente ändern das Wochenbild nicht. Beim **Rückblick starten** beantwortet jedes Elternteil einmal im Monat drei Fragen. **Monatlich erinnern** schaltet die Erinnerung für alle ein.
+
 ### Wie schreibe ich jemandem einen Zettel?
 
 1. Auf das große **+** tippen und **Zettel** wählen.
