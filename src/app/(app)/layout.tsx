@@ -36,6 +36,9 @@ import { HelpButton } from "@/components/HelpParts";
 import { FailToast } from "@/components/FailToast";
 import { NewsNotice } from "@/components/NewsNotice";
 import { newsNotice } from "@/lib/news-state";
+import { effectState } from "@/lib/effects";
+import { FxProvider } from "@/components/Fx";
+import { Effects } from "@/components/Effects";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Neuigkeiten und neue Version: nur für Eltern am eigenen Gerät, nicht an der Wand
   const news = ctx.canEdit && !ctx.isDisplay && ctx.user.role !== "child" ? newsNotice(ctx.user.id) : null;
   return (
+    <FxProvider value={effectState(ctx, now.date)}>
     <TargetsProvider targets={wt.targets} defaultTarget={wt.defaultTarget}>
     <CategoriesProvider categories={listCategories(ctx.family.id)}>
     <ExpeditionsProvider expeditions={listExpeditions(ctx.family.id).map((x) => ({ id: x.id, title: x.title, emoji: x.emoji ?? "🧭" }))}>
@@ -99,5 +103,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     </ExpeditionsProvider>
     </CategoriesProvider>
     </TargetsProvider>
+    <Effects />
+    </FxProvider>
   );
 }

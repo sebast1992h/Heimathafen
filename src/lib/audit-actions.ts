@@ -61,6 +61,7 @@ export const ACTIONS = {
   bulkGear: a("reisen", "Vorlagen gesammelt geändert"), saveTripMeta: a("reisen", "Reiseart oder Kategorie gespeichert"),
   moveTripMeta: a("reisen", "Reihenfolge geändert", { minor: true }), deleteTripMeta: a("reisen", "Reiseart oder Kategorie gelöscht"), runImport: a("reisen", "Vorlagen importiert"),
   saveViewSettings: a("einstellungen", "Ansicht eingestellt"), saveMorningSettings: a("einstellungen", "Morgenansicht eingestellt"), saveEveningSettings: a("einstellungen", "„Bereit für morgen?“ eingestellt"),
+  saveEffectSettings: a("einstellungen", "Effekte eingestellt"),
   saveBoardSettings: a("einstellungen", "Familien-Tafel eingestellt"),
   saveFrameSettings: a("einstellungen", "Fotorahmen eingestellt"), addFramePhoto: a("einstellungen", "Foto hinzugefügt"), deleteFramePhoto: a("einstellungen", "Foto gelöscht"),
   saveUpdateCheck: a("einstellungen", "Hinweis auf neue Versionen eingestellt"), checkUpdateNow: a("einstellungen", "Nach neuer Version gesucht", { always: "Eine Prüfung muss man nicht zurücknehmen." }),

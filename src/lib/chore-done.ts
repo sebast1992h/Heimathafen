@@ -37,7 +37,7 @@ export function reopenChore(tx: Pick<ReturnType<typeof getDb>, "insert" | "delet
 }
 
 /** Aufgabe als erledigt eintragen: Freigabe oder Punkte, Tier-Protokoll, Meldung an die Eltern. Ob der Tag erlaubt ist, prüft der Aufrufer. */
-export async function finishChore(ctx: Actor, chore: Chore, date: string, who: { doneBy: number | null; pointsUserId: number | null }): Promise<{ note?: string; win?: string }> {
+export async function finishChore(ctx: Actor, chore: Chore, date: string, who: { doneBy: number | null; pointsUserId: number | null }): Promise<{ note?: string; win?: string; cheer?: "small" | "big" }> {
   auditOff(() => deleteSetting(rejectedKey(chore.id, date)));
   // Eltern auf dem eigenen Handy brauchen keine Freigabe; am Display immer, wenn die Aufgabe sie verlangt.
   const approved = !chore.needsApproval || (ctx.canEdit && !ctx.isDisplay);

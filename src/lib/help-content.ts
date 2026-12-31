@@ -177,6 +177,10 @@ export const HELP_TOPICS: HelpTopic[] = [
     text: "Unter Verwaltung → **Anzeige** bei **Fotorahmen und Ruhemodus** den **Ruhemodus in der Nacht** einschalten und die Zeiten wählen. Eine Berührung weckt das Display für 2 Minuten.",
     note: "Der Bildschirm wird schwarz, die Beleuchtung bleibt aber an. Ganz aus geht nur über das Gerät selbst, beim Raspberry Pi zum Beispiel mit einem Zeitplan.", href: "/verwaltung?tab=anzeige", link: "Zur Anzeige" },
 
+  { id: "effekte", area: "display", q: "Wie schalte ich Konfetti, Ballons und Feuerwerk ein oder aus?", words: "effekte animation silvester geburtstag schatztruhe rakete konfetti",
+    text: "Unter Verwaltung → **Anzeige** bei **Effekte** auf **Ändern** tippen. Jeden Effekt kannst du für Wanddisplay, Eltern und Kinder getrennt wählen.",
+    note: "An Silvester zündest du mit der Rakete ein Feuerwerk. Am Geburtstag lässt ein Tipp auf den kleinen Ballon die Ballons steigen.", kid: "Am Geburtstag tippst du auf den kleinen Ballon. An Silvester tippst du auf die Rakete.", href: "/verwaltung?tab=anzeige", link: "Zur Anzeige" },
+
   // ---------- Verwaltung ----------
   { id: "rueckgaengig", area: "einstellungen", q: "Etwas ist weg oder falsch geändert. Kann ich es zurückholen?", words: "gelöscht rückgängig wiederherstellen verlauf wer hat undo",
     text: "Meistens ja: Verwaltung → **Verlauf** zeigt, wer wann was geändert hat. Beim Eintrag auf **Rückgängig** tippen.",

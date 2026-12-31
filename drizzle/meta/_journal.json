@@ -239,6 +239,13 @@
       "when": 1798636941312,
       "tag": "0033_auslassen",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798701815749,
+      "tag": "0034_einloesen_zeit",
+      "breakpoints": true
     }
   ]
 }

@@ -158,6 +158,7 @@ export const redemptions = sqliteTable("redemptions", {
   rewardId: integer("reward_id").notNull(),
   userId: integer("user_id").notNull(),
   cost: integer("cost").notNull(),
+  decidedAt: integer("decided_at"), // Zeitpunkt der Freigabe (ms), für die Truhen-Animation
   status: text("status", { enum: ["voucher", "requested", "approved", "rejected"] }).notNull().default("requested"),
   createdAt: createdAt(),
 });

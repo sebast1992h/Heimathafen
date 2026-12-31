@@ -4,6 +4,14 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.26.0 – 31.12.2026
+
+### Neu
+
+- **Konfetti beim Abhaken:** ein kurzer Wurf von der Aufgabe aus und ein großer Regen, wenn für die Person heute alles erledigt ist. Nicht beim Zurücknehmen und nicht bei „Bewegung reduzieren“.
+- **Effekte:** Schatztruhe beim Freigeben eines Schatzes, Ballons am Geburtstag (mit kleinem Ballon am Bild der Person, Antippen wiederholt die Animation), Feuerwerk an Silvester mit einer Rakete zum selbst Zünden.
+- Jeder Effekt lässt sich in der Verwaltung getrennt für Wanddisplay, Eltern und Kinder ein- und ausschalten.
+
 ## 0.25.0 – 30.12.2026
 
 ### Neu

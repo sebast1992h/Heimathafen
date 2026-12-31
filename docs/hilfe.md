@@ -334,6 +334,12 @@ Unter Verwaltung → **Anzeige** bei **Fotorahmen und Ruhemodus** den **Ruhemodu
 
 Der Bildschirm wird schwarz, die Beleuchtung bleibt aber an. Ganz aus geht nur über das Gerät selbst, beim Raspberry Pi zum Beispiel mit einem Zeitplan.
 
+### Wie schalte ich Konfetti, Ballons und Feuerwerk ein oder aus?
+
+Unter Verwaltung → **Anzeige** bei **Effekte** auf **Ändern** tippen. Jeden Effekt kannst du für Wanddisplay, Eltern und Kinder getrennt wählen.
+
+An Silvester zündest du mit der Rakete ein Feuerwerk. Am Geburtstag lässt ein Tipp auf den kleinen Ballon die Ballons steigen.
+
 ## ⚙️ Verwaltung
 
 ### Etwas ist weg oder falsch geändert. Kann ich es zurückholen?
