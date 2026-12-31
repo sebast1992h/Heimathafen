@@ -12,6 +12,7 @@ import { applyAssignees, foodLeft, planFoodReminders, planHealthReminders, planM
 import { toMin } from "./dates";
 import { planTripReminders } from "./trip-core";
 import { tripsForReminder } from "./trips";
+import { reviewReminders } from "./care";
 import { dosesOn, getAbsences, healthOf, listPets } from "./pets";
 
 /** Ein Durchlauf: fällige Erinnerungen für Termine und Aufgaben erzeugen und senden. `at` nur für Tests. */
@@ -39,6 +40,8 @@ export async function runReminders(at: Date = new Date()) {
       plans.push(...planChoreReminders(dueOn(all, now.date, now.date), new Set(login.map((u) => u.id)), done, now.date, nowMin));
     }
     await notify(plans.map((p) => ({ familyId: fam.id, ...p })));
+
+    await notify(reviewReminders(fam.id, people, now.date, toMin(now.time)).map((p) => ({ familyId: fam.id, ...p })));
 
     // Haustiere: Gesundheitstermine, Medikamente und Futter melden wir den Eltern
     const parents = login.filter((u) => u.role !== "child").map((u) => u.id);

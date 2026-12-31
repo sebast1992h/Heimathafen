@@ -147,6 +147,9 @@ Unter **Aufgaben → 💛 Alle Hände an Deck** sehen Eltern, wer woran denkt, w
 - **Verdeckt schätzen:** Jedes Elternteil mit eigener Anmeldung gibt je Bereich an, wer daran denkt und wer es macht. Aufgedeckt wird erst, wenn alle fertig sind. Bei nur einer Person entfällt dieser Schritt.
 - **Aufdecken:** Oben steht, wo ihr verschiedene Personen nennt. Unterschiedliche Zeiten allein gelten als einig, vorgeschlagen wird dann die Mitte.
 - **Wochenbild:** Gemeinsames zählt zu gleichen Teilen. „Jemand anderes“ (Kinder, Großeltern, Putzhilfe) zählt nicht. Erledigte Aufgaben fließen nicht ein.
+- **Momente:** Kleine Dinge festhalten, für sich oder für den anderen. Eine Meldung bekommt nur, wer von jemand anderem gesehen wurde. Löschen können beide.
+- **Danke sagen:** Schickt einen Zettel über die Familienpost, für einen Moment oder einen Bereich. Er erscheint nur auf dem Handy. Der Versand ohne Text steht wie bei jedem Zettel im Verlauf. Ist die Familienpost aus oder hat die Person kein eigenes Konto, fehlt der Knopf.
+- **Monatsrückblick:** Drei Fragen, verdeckt bis alle geantwortet haben. Fehlt am Monatsende eine Antwort, bleiben die Antworten dieses Monats verdeckt. **Monatlich erinnern** gilt für alle Beteiligten: am ersten Sonntag im Monat ab 19 Uhr, wenn die eigene Antwort noch fehlt.
 - **Neue Runde:** Die alten Einschätzungen entfallen, abgewählte Bereiche werden gelöscht.
 - **Mehr als zwei Profile mit Elternrolle:** Beim Start wählt ihr, wer mitmacht.
 - **Wer es sieht:** nur Eltern am eigenen Gerät, nie das Wanddisplay. Im Verlauf steht nichts davon, Rückgängig gibt es hier also nicht. In der Datensicherung ist es enthalten.

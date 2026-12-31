@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { about, cleanWho, differences, parseHours, suggestion, weekOf, whoText, type Values } from "@/lib/care-core";
+import { about, cleanWho, differences, MOMENT_MAX, parseHours, reviewReminderDue, suggestion, thanksForArea, thanksForMoment, weekOf, whoText, type Values } from "@/lib/care-core";
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "hh-care-"));
 let ctx: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -12,7 +12,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<object>()), getContext: async () => ctx }));
 
 const people = [{ id: 1, name: "Mia", role: "admin", email: "m@example.org" }, { id: 2, name: "Jonas", role: "parent", email: "j@example.org" }, { id: 3, name: "Lina", role: "child", email: "l@example.org" }];
-const as = (id: number, isDisplay = false, list = people) => { ctx = { user: list.find((p) => p.id === id), family: { id: 1 }, people: list, isDisplay, canEdit: id !== 3 }; };
+const as = (id: number, isDisplay = false, list = people) => { ctx = { user: list.find((p) => p.id === id), family: { id: 1 }, people: list, isDisplay, canEdit: id !== 3, tz: "Europe/Berlin" }; };
 const fd = (o: Record<string, string | string[]>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) for (const x of [v].flat()) f.append(k, x); return f; };
 const v = (thinkWho: string, thinkMin: number, doWho: string, doMin: number): Values => ({ thinkWho, thinkMin, doWho, doMin });
 
@@ -103,5 +103,67 @@ describe("Alle Hände an Deck: Ablauf", () => {
     await A.saveCareView(state().areas[0].id, v("1", 60, "1", 60));
     await A.finishCareView("0");
     expect(state().areas[0].agreedAt).not.toBeNull();
+  });
+});
+
+describe("Alle Hände an Deck: Momente, Danke, Rückblick", () => {
+  const bell = (id: number) => sql.prepare("select body from notifications where user_id = ? and kind = 'care' order by id desc").all(id).map((r) => (r as { body: string }).body);
+  const agreed = async () => {
+    sql.exec("delete from care_people; delete from care_areas; delete from care_views; delete from notifications; delete from notes");
+    as(1); await A.startCareRound(fd({ key: "essen" }));
+    const id = state().areas[0].id;
+    for (const u of [1, 2]) { as(u); await A.saveCareView(id, v("1", 60, "2", 60)); await A.finishCareView(""); }
+    await A.acceptCareSame();
+    return id;
+  };
+  it("Dankestexte passen in einen Zettel, auch bei langen Namen", () => {
+    expect([...thanksForMoment("x".repeat(MOMENT_MAX)), ...thanksForArea("x".repeat(60), { think: true, do: true })].filter((t) => t.length > 140)).toEqual([]);
+  });
+  it("meldet Momente nur dem, der gesehen wurde, und bedankt sich über die Familienpost", async () => {
+    await agreed();
+    sql.exec("delete from notifications");
+    as(1);
+    await A.addCareMoment(fd({ forId: "1", text: "selbst" }));
+    expect(bell(2)).toEqual([]);
+    await A.addCareMoment(fd({ forId: "2", text: "  dreimal \n nachts auf " }));
+    expect(bell(2)).toEqual(["Mia hat gesehen, was du getan hast."]);
+    expect(await A.addCareMoment(fd({ forId: "3", text: "Kind" }))).toHaveProperty("error");
+    const [m] = C.careMomentsOf(1, [1, 2]);
+    expect(m.text).toBe("dreimal nachts auf");
+    expect(await A.thankCare(fd({ toId: "1", text: "an mich" }))).toHaveProperty("error");
+    expect(await A.thankCare(fd({ toId: "2", text: "Danke!", momentId: String(m.id) }))).toEqual({ ok: true });
+    expect(C.careMomentsOf(1, [1, 2])[0].thankedBy).toBe("1");
+    expect(sql.prepare("select from_id f, to_id t, text from notes").all()).toEqual([{ f: 1, t: 2, text: "Danke!" }]);
+    as(1, true); expect(await A.addCareMoment(fd({ forId: "2", text: "Wand" }))).toHaveProperty("error");
+    as(2); expect(await A.deleteCareMoment(m.id)).toEqual({ ok: true });
+    expect(C.careMomentsOf(1, [1, 2])).toHaveLength(1);
+  });
+  it("hält den Rückblick verdeckt, bis beide geantwortet haben", async () => {
+    const id = await agreed(), { monthOf } = await import("@/lib/care-core"), { nowIn } = await import("@/lib/dates");
+    const month = monthOf(nowIn("Europe/Berlin").date), review = (me: number) => C.careReviewOf(1, state().people, me, month);
+    as(1);
+    await A.saveCareReview(fd({ seen: "Geheim", areaId: String(id) }));
+    expect(review(2)).toMatchObject({ mine: null, all: [], missing: [2] });
+    expect(JSON.stringify(review(2))).not.toContain("Geheim");
+    await A.saveCareReview(fd({ seen: "Geheim 2" })); // ändern geht bis zum Aufdecken
+    as(2);
+    await A.saveCareReview(fd({ much: "Wäsche" }));
+    expect(review(1).all.map((r) => [r.seen, r.much])).toEqual([["Geheim 2", ""], ["", "Wäsche"]]);
+    expect(await A.saveCareReview(fd({ much: "anders" }))).toHaveProperty("error");
+    sql.exec("update care_reviews set month = '2020-01'; insert into care_reviews (family_id, month, user_id, seen, created_at) values (1, '2020-02', 1, 'nie aufgedeckt', 0)");
+    expect(review(2).past.map((p) => p.month)).toEqual(["2020-01"]);
+  });
+  it("erinnert am ersten Sonntag ab 19 Uhr, nur wenn gewünscht und wer noch fehlt", async () => {
+    await agreed();
+    expect([reviewReminderDue("2027-01-03", 7, 1140), reviewReminderDue("2027-01-03", 7, 1139), reviewReminderDue("2027-01-10", 7, 1200), reviewReminderDue("2027-01-04", 1, 1200)]).toEqual([true, false, false, false]);
+    const due = () => C.reviewReminders(1, ctx.people, "2027-01-03", 1140).map((r) => r.userId);
+    expect(due()).toEqual([]);
+    await A.setCareReminder(true);
+    expect(due()).toEqual([1, 2]);
+    sql.exec("insert into care_reviews (family_id, month, user_id, created_at) values (1, '2027-01', 1, 0)");
+    expect(due()).toEqual([2]);
+  });
+  it("lässt keinen Text in den Verlauf", () => {
+    expect(JSON.stringify([sql.prepare("select * from audit_activity").all(), sql.prepare("select * from audit_change").all()])).not.toMatch(/Geheim|nachts auf|Danke!|care_/);
   });
 });

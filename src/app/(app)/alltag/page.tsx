@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { acceptCareSame, reopenCareView } from "@/app/care-actions";
+import { acceptCareSame, deleteCareMoment, reopenCareView, setCareReminder } from "@/app/care-actions";
 import { ActionButton } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
-import { CareAreaForm, CareCompare, CareEstimate, CareRoundForm, CareWorkForm } from "@/components/CareParts";
+import { CareAreaForm, CareCompare, CareEstimate, CareMomentForm, CareReviewForm, CareRoundForm, CareThankForm, CareWorkForm } from "@/components/CareParts";
 import { EmptyState } from "@/components/EmptyState";
 import { ModalButton } from "@/components/Modal";
-import type { CareArea } from "@/db/schema";
+import type { CareArea, CareReview } from "@/db/schema";
 import { requireCtx } from "@/lib/auth";
-import { careState, mayCare, type CarePerson } from "@/lib/care";
-import { about, CARE, differences, doing, EMPTY, halfText, idsOf, suggestion, TEMPLATES, think, weekOf } from "@/lib/care-core";
+import { careMomentsOf, careReviewOf, careState, mayCare, remindReview, type CarePerson } from "@/lib/care";
+import { about, CARE, differences, doing, EMPTY, halfText, idsOf, monthOf, suggestion, TEMPLATES, thanksForArea, thanksForMoment, think, weekOf } from "@/lib/care-core";
 import { colorVars } from "@/lib/colors";
+import { fmtDM, monthLabel, nowIn } from "@/lib/dates";
+import { getNoteSettings } from "@/lib/notes";
 import { listPets } from "@/lib/pets";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +45,65 @@ function WeekPicture({ areas, people, meId }: { areas: CareArea[]; people: CareP
   );
 }
 
+function Moments({ familyId, people, meId, post }: { familyId: number; people: CarePerson[]; meId: number; post: boolean }) {
+  const all = careMomentsOf(familyId, people.map((p) => p.id)), name = (id: number) => people.find((p) => p.id === id)!.name;
+  const row = (m: (typeof all)[number]) => {
+    const who = people.find((p) => p.id === m.forId)!, thanked = idsOf(m.thankedBy, people.map((p) => p.id));
+    return (
+      <li key={m.id} style={colorVars(who.colorKey)}>
+        <Avatar p={face(who)} size="sm" />
+        <span><b>{m.text}</b><small>{who.name}, {fmtDM(m.day)}{m.byId !== m.forId && ` · gesehen von ${name(m.byId)}`}{thanked.length > 0 && ` · 💛 Danke von ${thanked.map(name).join(" und ")}`}</small></span>
+        {post && m.forId !== meId && who.email && !thanked.includes(meId) && <ModalButton label="Danke sagen" title="Danke sagen" className="btn small"><CareThankForm to={[face(who)]} ideas={thanksForMoment(m.text)} momentId={m.id} /></ModalButton>}
+        {(m.byId === meId || m.forId === meId) && <ActionButton action={deleteCareMoment.bind(null, m.id)} className="x" confirm="Diesen Moment löschen?" keepOpen><span aria-label="Moment löschen">✕</span></ActionButton>}
+      </li>
+    );
+  };
+  return (
+    <section className="carelist">
+      <h2>Momente</h2>
+      <p className="hint">Kleine Dinge, die sonst niemand sieht. Sie ändern das Wochenbild nicht.</p>
+      {all.length > 0 && <ul className="caremoments">{all.slice(0, 5).map(row)}</ul>}
+      {all.length > 5 && <details className="caremore"><summary>Frühere Momente ({all.length - 5})</summary><ul className="caremoments">{all.slice(5).map(row)}</ul></details>}
+      <ModalButton label="+ Moment" title="Moment festhalten" className="btn"><CareMomentForm people={people.map(face)} meId={meId} /></ModalButton>
+    </section>
+  );
+}
+
+function Answers({ reviews, people, areas }: { reviews: CareReview[]; people: CarePerson[]; areas: CareArea[] }) {
+  return (
+    <ul className="carecompare">
+      {reviews.map((r) => {
+        const p = people.find((x) => x.id === r.userId)!, move = idsOf(r.areaIds, areas.map((a) => a.id)).map((id) => areas.find((a) => a.id === id)!);
+        return (
+          <li key={r.id} style={colorVars(p.colorKey)}>
+            <b><Avatar p={face(p)} size="sm" />{p.name}</b>
+            <span><small>Fast übersehen</small>{r.seen || "–"}</span>
+            <span><small>Zu viel</small>{r.much || "–"}</span>
+            <span><small>Sollte wandern</small>{move.map((a) => `${a.emoji ?? ""} ${a.title}`.trim()).join(", ") || "passt so"}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Review({ familyId, people, meId, areas, today }: { familyId: number; people: CarePerson[]; meId: number; areas: CareArea[]; today: string }) {
+  const r = careReviewOf(familyId, people, meId, monthOf(today)), on = remindReview();
+  const others = people.filter((p) => p.id !== meId).map((p) => p.name).join(" und ");
+  const form = (label: string, cls: string) => <ModalButton label={label} title={`Rückblick ${monthLabel(today)}`} className={cls}><CareReviewForm areas={areas.map(brief)} others={others} mine={r.mine} /></ModalButton>;
+  return (
+    <section className="carelist">
+      <h2>Rückblick {monthLabel(today)}</h2>
+      {!r.mine && <><p className="hint">Drei kurze Fragen, jeder für sich. Danach seht ihr die Antworten gemeinsam an.</p>{form("Rückblick starten", "btn primary")}</>}
+      {r.mine && r.missing.length > 0 && <><p className="hint">Du bist fertig. Es fehlt noch {people.filter((p) => r.missing.includes(p.id)).map((p) => p.name).join(" und ")}.</p>{form("Antworten ändern", "btn small")}</>}
+      {r.all.length > 0 && <><Answers reviews={r.all} people={people} areas={areas} />{r.all.some((x) => x.areaIds) && <p className="hint">Einen Bereich gebt ihr unten bei „Eure Bereiche“ mit „Ändern“ ab, am besten ganz.</p>}</>}
+      {r.past.length > 0 && <details className="caremore"><summary>Frühere Rückblicke</summary>{r.past.map((x) => <div key={x.month}><h3>{monthLabel(`${x.month}-01`)}</h3><Answers reviews={x.reviews} people={people} areas={areas} /></div>)}</details>}
+      <p className="hint">{on ? "Erinnerung ist an: am ersten Sonntag im Monat um 19 Uhr." : "Auf Wunsch erinnert euch Heimathafen am ersten Sonntag im Monat um 19 Uhr."}</p>
+      <ActionButton action={setCareReminder.bind(null, !on)} className="btn small" keepOpen>{on ? "Erinnerung ausschalten" : "Monatlich erinnern"}</ActionButton>
+    </section>
+  );
+}
+
 export default async function AlltagPage() {
   const ctx = await requireCtx();
   if (!mayCare(ctx)) redirect("/aufgaben");
@@ -61,6 +122,15 @@ export default async function AlltagPage() {
     </div>
   );
 
+  const post = getNoteSettings().on, today = nowIn(ctx.tz).date;
+  const moments = me && <Moments familyId={ctx.family.id} people={s.people} meId={me.id} post={post} />;
+  /** Danke für einen Bereich, an dem jemand anderes beteiligt ist. */
+  const thank = (a: CareArea) => {
+    const ids = s.people.filter((p) => p.email && p.id !== ctx.user.id).map((p) => p.id), t = idsOf(a.thinkWho, ids), d = idsOf(a.doWho, ids);
+    const to = people.filter((p) => t.includes(p.id) || d.includes(p.id));
+    return post && to.length > 0 && <ModalButton label="💛 Danke" title={`Danke für „${a.title}“`} className="btn small"><CareThankForm to={to} ideas={thanksForArea(a.title, { think: t.length > 0, do: d.length > 0 })} /></ModalButton>;
+  };
+
   let body;
   if (!s.people.length) body = (
     <EmptyState emoji={CARE.emoji} title="Wer denkt woran, wer macht was?" help="alltag" text="Vieles, was eine Familie am Laufen hält, sieht niemand. Schätzt es jeder für sich ein und deckt es dann gemeinsam auf. Es geht ums Sehen und Wertschätzen, nicht ums Aufrechnen.">
@@ -77,6 +147,7 @@ export default async function AlltagPage() {
           <ActionButton action={reopenCareView} className="btn small">Noch einmal ändern</ActionButton>
         </EmptyState>
         {before.length > 0 && <><h3 className="sect">Stand der letzten Runde</h3><WeekPicture areas={before} people={s.people} meId={me.id} /></>}
+        {moments}
       </>
     );
   } else {
@@ -111,10 +182,12 @@ export default async function AlltagPage() {
         )}
         {agreed.length > 0 && <WeekPicture areas={agreed.map((x) => x.a)} people={s.people} meId={me.id} />}
         {agreed.length > 0 && open.length > 0 && <p className="hint pagehint">Offene Bereiche fehlen noch im Wochenbild.</p>}
+        {moments}
+        {agreed.length > 0 && <Review familyId={ctx.family.id} people={s.people} meId={me.id} areas={agreed.map((x) => x.a)} today={today} />}
         {agreed.length > 0 && (
           <section className="carelist">
             <h2>Eure Bereiche</h2>
-            {agreed.map((x) => <div className="carerow" key={x.a.id}><b>{x.a.emoji} {x.a.title}</b><span>💭 {halfText(think(x.a), people)}</span><span>✋ {halfText(doing(x.a), people)}</span>{edit(x, "Ändern", "btn small")}</div>)}
+            {agreed.map((x) => <div className="carerow" key={x.a.id}><b>{x.a.emoji} {x.a.title}</b><span>💭 {halfText(think(x.a), people)}</span><span>✋ {halfText(doing(x.a), people)}</span><div className="carebtns">{thank(x.a)}{edit(x, "Ändern", "btn small")}</div></div>)}
           </section>
         )}
         {s.areas.length === 0 && <EmptyState emoji={CARE.emoji} title="Keine Bereiche mehr" text="Ergänzt oben einen Bereich oder startet eine neue Runde." />}

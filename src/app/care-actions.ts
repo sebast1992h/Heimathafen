@@ -4,11 +4,14 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { careAreas, carePeople, careViews } from "@/db/schema";
+import { careAreas, careMoments, carePeople, careReviews, careViews } from "@/db/schema";
 import { getContext } from "@/lib/auth";
-import { careState, mayCare } from "@/lib/care";
-import { CARE, cleanWho, complete, MAX_MIN, OTHER, parseHours, suggestion, TEMPLATES, type Values } from "@/lib/care-core";
+import { sendNote } from "@/app/note-actions";
+import { careReviewOf, careState, mayCare } from "@/lib/care";
+import { ANSWER_MAX, CARE, cleanWho, complete, idsOf, MAX_MIN, MOMENT_MAX, monthOf, oneLine, OTHER, parseHours, suggestion, TEMPLATES, type Values } from "@/lib/care-core";
+import { nowIn } from "@/lib/dates";
 import { notify } from "@/lib/push";
+import { setSetting } from "@/lib/settings";
 import type { Result } from "@/lib/types";
 
 // Nichts hiervon steht im Verlauf: Den sehen Eltern auch am entsperrten Wanddisplay, und die Einschätzungen bleiben verdeckt.
@@ -179,6 +182,80 @@ export async function saveCareWork(fd: FormData): Promise<Result> {
   const workMin = parseHours(String(fd.get("hours") ?? ""));
   if (workMin === undefined) return fail("Bitte Stunden pro Woche eintragen, zum Beispiel 38,5.");
   getDb().update(carePeople).set({ workMin }).where(eq(carePeople.userId, p.id)).run();
+  refresh();
+  return ok;
+}
+
+// ---------- Momente, Danke, Monatsrückblick ----------
+export async function addCareMoment(fd: FormData): Promise<Result> {
+  const m = await member();
+  if (!m) return DENIED;
+  const { ctx, state } = m;
+  const who = state.people.find((p) => p.id === Number(fd.get("forId"))), text = oneLine(fd.get("text"), MOMENT_MAX);
+  if (!who) return fail("Bitte wählen, wer es getan hat.");
+  if (!text) return fail("Bitte kurz schreiben, was es war.");
+  const id = getDb().insert(careMoments).values({ familyId: ctx.family.id, byId: ctx.user.id, forId: who.id, text, day: nowIn(ctx.tz).date }).returning().get().id;
+  refresh();
+  // Nur wer gesehen wurde, bekommt eine Meldung. Eigenes meldet niemandem etwas, sonst klingt es wie eine Rechnung.
+  if (who.id !== ctx.user.id && who.email)
+    await notify([{ familyId: ctx.family.id, userId: who.id, kind: "care", title: `${CARE.emoji} ${CARE.name}`, body: `${ctx.user.name} hat gesehen, was du getan hast.`, url: "/alltag", dedupeKey: `care-moment:${id}` }]).catch(() => {});
+  return ok;
+}
+
+/** Löschen darf, wer den Moment festgehalten hat oder um wen es geht. */
+export async function deleteCareMoment(id: number): Promise<Result> {
+  const m = await member();
+  if (!m) return DENIED;
+  const row = getDb().select().from(careMoments).where(and(eq(careMoments.id, Number(id)), eq(careMoments.familyId, m.ctx.family.id))).get();
+  if (row && row.byId !== m.ctx.user.id && row.forId !== m.ctx.user.id) return fail("Diesen Moment kannst du nicht löschen.");
+  if (row) getDb().delete(careMoments).where(eq(careMoments.id, row.id)).run();
+  refresh();
+  return ok;
+}
+
+/** Danke sagen: ein Zettel in der Familienpost. Zwischen Eltern erscheint er nur auf dem Handy. */
+export async function thankCare(fd: FormData): Promise<Result> {
+  const m = await member();
+  if (!m) return DENIED;
+  const { ctx, state } = m, toId = Number(fd.get("toId"));
+  if (toId === ctx.user.id || !state.people.some((p) => p.id === toId)) return fail("Bitte wählen, wem du danken möchtest.");
+  const note = new FormData();
+  note.set("toId", String(toId));
+  note.set("text", String(fd.get("text") ?? ""));
+  const r = await sendNote(note);
+  if ("error" in r) return r;
+  const moment = Number(fd.get("momentId")) || 0;
+  const row = moment ? getDb().select().from(careMoments).where(and(eq(careMoments.id, moment), eq(careMoments.familyId, ctx.family.id), eq(careMoments.forId, toId))).get() : undefined;
+  if (row) getDb().update(careMoments).set({ thankedBy: [...new Set([...idsOf(row.thankedBy, ctx.people.map((p) => p.id)), ctx.user.id])].join(",") }).where(eq(careMoments.id, row.id)).run();
+  refresh();
+  return ok;
+}
+
+export async function saveCareReview(fd: FormData): Promise<Result> {
+  const m = await member();
+  if (!m) return DENIED;
+  const { ctx, state } = m;
+  if (!state.revealed) return EARLY;
+  const month = monthOf(nowIn(ctx.tz).date), before = careReviewOf(ctx.family.id, state.people, ctx.user.id, month);
+  if (before.mine && !before.missing.length) return fail("Der Rückblick ist schon aufgedeckt.");
+  const picked = fd.getAll("areaId").map(Number);
+  const set = { seen: String(fd.get("seen") ?? "").trim().slice(0, ANSWER_MAX), much: String(fd.get("much") ?? "").trim().slice(0, ANSWER_MAX), areaIds: state.areas.filter((a) => picked.includes(a.id)).map((a) => a.id).join(",") };
+  getDb().insert(careReviews).values({ ...set, familyId: ctx.family.id, userId: ctx.user.id, month }).onConflictDoUpdate({ target: [careReviews.userId, careReviews.month], set }).run();
+  refresh();
+  if (before.mine) return ok; // nur geändert, nicht noch einmal melden
+  const missing = careReviewOf(ctx.family.id, state.people, ctx.user.id, month).missing;
+  const to = missing.length ? missing : state.people.filter((p) => p.email && p.id !== ctx.user.id).map((p) => p.id);
+  await notify(to.map((userId) => ({
+    familyId: ctx.family.id, userId, kind: "care", title: `${CARE.emoji} ${CARE.name}`,
+    body: missing.length ? `${ctx.user.name} hat den Monatsrückblick ausgefüllt. Jetzt fehlst noch du.` : "Euer Monatsrückblick ist komplett. Schaut ihn euch zusammen an.",
+    url: "/alltag", dedupeKey: `care-reviewed:${month}:${ctx.user.id}:${userId}`,
+  }))).catch(() => {});
+  return ok;
+}
+
+export async function setCareReminder(on: boolean): Promise<Result> {
+  if (!(await member())) return DENIED;
+  setSetting("care_review_remind", on ? "1" : "0");
   refresh();
   return ok;
 }
