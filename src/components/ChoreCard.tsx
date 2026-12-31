@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useSafeTransition } from "@/lib/use-safe-transition";
 import { skipChore, toggleChore } from "@/app/actions";
+import { throwConfetti } from "@/lib/confetti";
+import { useFx } from "./Fx";
 import { ActionButton } from "./ActionForm";
 import { Confetti } from "./Confetti";
 import { WhoDialog } from "./WhoDialog";
@@ -42,13 +44,18 @@ export function ChoreCard({
   const [won, setWon] = useState("");
   const [asking, setAsking] = useState(false);
   const closeAsk = useCallback(() => setAsking(false), []);
-  const toggle = (as?: number) =>
+  const card = useRef<HTMLButtonElement>(null);
+  const { konfetti } = useFx().on;
+  const toggle = (as?: number) => {
+    const from = card.current?.getBoundingClientRect() ?? null; // vor dem Abhaken, danach kann die Karte woanders sein
     start(async () => {
       const r = await toggleChore(choreId, date, as);
       setError("error" in r ? r.error : "");
       setNote("error" in r ? "" : r.note ?? "");
       setWon("error" in r ? "" : r.win ?? "");
+      if (!("error" in r) && r.cheer && konfetti) throwConfetti(from, r.cheer === "big" || !!r.win);
     });
+  };
   const tap = () => {
     if (!ask || state !== "open") return toggle(asUserId);
     if (ask.people.length === 1) return toggle(ask.people[0].id);
@@ -87,13 +94,13 @@ export function ChoreCard({
     <>
     <button
       type="button"
+      ref={card}
       className={`card ${state}${pending ? " busy" : ""}`}
       disabled={disabled || pending}
       aria-pressed={state !== "open"}
       onClick={tap}
     >
       {inner}
-      {won && <Confetti full />}
     </button>
     {asking && ask && <WhoDialog task={`${emoji ?? ""} ${title}`.trim()} points={ask.points} people={ask.people} onClose={closeAsk} onPick={(id) => { setAsking(false); toggle(id); }} />}
     </>,

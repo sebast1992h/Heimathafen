@@ -1,4 +1,5 @@
 import { colorVars } from "@/lib/colors";
+import { Balloon } from "@/components/Balloon";
 
 export function Avatar({
   p,
@@ -8,8 +9,10 @@ export function Avatar({
   size?: "sm" | "md" | "lg";
 }) {
   return (
+    <Balloon name={p.name} size={size}>
     <span className={`avatar ${size}`} style={colorVars(p.colorKey)} aria-hidden>
       {p.photoName ? <img src={`/api/img/${p.photoName}`} alt="" /> : p.emoji || p.name.slice(0, 1).toUpperCase()}
     </span>
+    </Balloon>
   );
 }

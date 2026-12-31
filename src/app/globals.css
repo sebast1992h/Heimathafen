@@ -1288,3 +1288,35 @@ a.bigrow { text-decoration: none; }
 .rulehits { margin: -.4rem 0 .6rem; }
 .ruletask { border: 2px solid var(--line); border-radius: 1rem; padding: .7rem; margin: 0 0 .6rem; min-width: 0; }
 [data-modal] form h3.h3 { padding-left: 0; }
+/* Konfetti beim Abhaken */
+.burst { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 200; }
+.burst i { position: absolute; width: .55rem; height: .85rem; border-radius: 2px; }
+
+/* ---------- Effekte ---------- */
+.fxshow { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 10000; }
+.hasballoon { position: relative; display: inline-flex; flex: none; }
+.balloon { position: absolute; z-index: 3; right: -.45rem; top: -.55rem; width: 1.3rem; cursor: pointer; filter: drop-shadow(0 1px 2px rgba(30, 35, 70, .3)); }
+.balloon::before { content: ""; position: absolute; inset: -.4rem -.35rem; } /* größere Fläche zum Treffen */
+.balloon svg { display: block; width: 100%; }
+.hasballoon.sm .balloon { width: 1rem; right: -.35rem; top: -.4rem; }
+.hasballoon.lg .balloon { width: 1.6rem; }
+.nystars { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+.nystars i { position: absolute; width: .4rem; height: .4rem; background: #f0b429; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: nytwinkle 4.5s ease-in-out infinite; }
+.nystars i:nth-child(3n) { width: .65rem; height: .65rem; }
+@keyframes nytwinkle { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: .9; transform: scale(1); } }
+.nygreet { position: fixed; left: 50%; bottom: .6rem; transform: translateX(-50%); z-index: 60; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: .35rem 1rem; font-weight: 800; white-space: nowrap; box-shadow: 0 .3rem 1rem rgba(43, 45, 66, .15); }
+.rocketbtn { position: fixed; right: 1rem; bottom: 1rem; z-index: 45; width: 4.4rem; height: 6.6rem; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 .3rem .5rem rgba(43, 45, 66, .35)); }
+.rocketbtn svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rocketbtn .spark { transform-origin: 48px 58px; animation: nyspark 1.6s ease-in-out infinite; }
+@keyframes nyspark { 0%, 100% { opacity: .55; transform: scale(.75); } 50% { opacity: 1; transform: scale(1.05); } }
+.rocketbtn.lit .spark { animation-duration: .35s; }
+.rocketbtn.lit .rocket { animation: nylaunch 1.5s cubic-bezier(.6, 0, .9, .5) forwards; }
+@keyframes nylaunch { 0%, 45% { transform: translateY(0); } 8%, 24%, 40% { transform: translate(-1px, 0); } 16%, 32% { transform: translate(1px, 0); } 100% { transform: translateY(-110vh); } }
+.fxtable { width: 100%; border-collapse: collapse; }
+.fxtable th, .fxtable td { padding: .55rem .3rem; border-bottom: 1px solid var(--line); text-align: center; }
+.fxtable th:first-child { text-align: left; }
+.fxtable thead th { font-size: .8rem; color: var(--muted); }
+.fxtable td label { display: grid; place-items: center; min-height: 2rem; }
+.fxtable input { width: 1.4rem; height: 1.4rem; }
+@media (max-width: 767px) { .rocketbtn { right: auto; left: .8rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); width: 3.4rem; height: 5.1rem; } .nygreet { bottom: calc(5rem + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .nystars i, .rocketbtn .spark, .rocketbtn.lit .rocket { animation: none; } }

@@ -1,5 +1,6 @@
 "use server";
 
+import { AUDIENCES, EFFECTS } from "@/lib/effects-core";
 import { markNewsSeen } from "@/lib/news-state";
 
 import { LOCKED } from "@/lib/locked";
@@ -597,7 +598,9 @@ export const toggleChore = audited("toggleChore", async (choreId: number, date: 
     const eff = resolveAssignee(withCarry(chore, date), date, getAbsences(ctx.family.id)); // Wechsel und Vertretung bei Tieraufgaben
     const extra = await finishChore(ctx, chore, date, { doneBy: as ?? ctx.filterId ?? eff ?? null, pointsUserId: eff ?? as ?? ctx.filterId ?? null });
     refresh();
-    return { ...ok, ...extra };
+    // Konfetti; der große Regen, wenn für diese Person (ohne Zuordnung: für alle) heute nichts mehr offen ist
+    const cheer: "small" | "big" = date === nowIn(ctx.tz).date && nothingLeft(ctx.family.id, date, eff ?? null) ? "big" : "small";
+    return { ...ok, ...extra, cheer };
   }
   refresh();
   return ok;
@@ -634,6 +637,14 @@ export const unskipChore = audited("unskipChore", async (choreId: number): Promi
   refresh();
   return ok;
 });
+
+function nothingLeft(familyId: number, date: string, person: number | null) {
+  const db = getDb();
+  const rows = db.select().from(chores).where(and(eq(chores.familyId, familyId), eq(chores.active, true))).all().filter((c) => !c.backlog);
+  const mine = applyAssignees(dueOn(rows, date, date), date, getAbsences(familyId)).filter((c) => person === null || c.assigneeId === person);
+  const done = new Set(db.select({ id: choreCompletions.choreId }).from(choreCompletions).where(eq(choreCompletions.date, date)).all().map((d) => d.id));
+  return mine.every((c) => done.has(c.id));
+}
 
 async function approveOne(ctx: Ctx, id: number): Promise<Result> {
   const db = getDb();
@@ -743,7 +754,7 @@ export const resolveRedemption = audited("resolveRedemption", async (id: number,
     );
     if (r.cost > 0 && balance < r.cost) return fail(`Dafür fehlen Punkte: ${balance} von ${r.cost} vorhanden.`);
     db.transaction((tx) => {
-      tx.update(redemptions).set({ status: "approved" }).where(eq(redemptions.id, id)).run();
+      tx.update(redemptions).set({ status: "approved", decidedAt: Date.now() }).where(eq(redemptions.id, id)).run();
       if (r.cost > 0) tx.insert(pointLedger).values({
         userId: r.userId, delta: -r.cost, reason: `Eingelöst: ${reward?.emoji ?? ""} ${reward?.title ?? "Schatz"}`.trim(),
         refType: "redemption", refId: id,
@@ -1264,6 +1275,16 @@ export const saveEveningSettings = audited("saveEveningSettings", async (fd: For
   setSetting("evening_start", start);
   setSetting("evening_end", end);
   setSetting("evening_weekend", fd.get("weekend") === "on" ? "1" : "0");
+  refresh();
+  return ok;
+});
+
+// ============ Effekte ============
+export const saveEffectSettings = audited("saveEffectSettings", async (fd: FormData): Promise<Result> => {
+  const ctx = await needEdit();
+  if (!ctx) return LOCKED;
+  const next = Object.fromEntries(EFFECTS.map(([k]) => [k, Object.fromEntries(AUDIENCES.map(([a]) => [a, fd.get(`${k}.${a}`) === "on"]))]));
+  setSetting("effects", JSON.stringify(next));
   refresh();
   return ok;
 });

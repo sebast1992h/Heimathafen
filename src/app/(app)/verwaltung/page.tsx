@@ -1,4 +1,7 @@
 import { AbsenceSection } from "@/components/AbsenceSection";
+import { EffectSettingsForm } from "@/components/EffectSettingsForm";
+import { getEffectSettings } from "@/lib/effects";
+import type { EffectSettings } from "@/lib/effects-core";
 import { RuleSection } from "@/components/RuleSection";
 import { TaskList } from "@/components/TaskList";
 import { listCategories } from "@/lib/chore-categories";
@@ -189,9 +192,15 @@ function AufgabenTab({ ctx, today, people, who }: { ctx: Ctx; today: string; peo
   );
 }
 
+const effectSummary = (s: EffectSettings) => {
+  const all = Object.values(s).flatMap((v) => Object.values(v));
+  return all.every(Boolean) ? "Alle an" : all.some(Boolean) ? "Teilweise an" : "Alle aus";
+};
+
 async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
   const vs = getViewSettings(), ns = getNoteSettings();
   const ms = getMorningSettings(), es = getEveningSettings(), bs = getBoardSettings();
+  const fx = getEffectSettings();
   const fs = getFrameSettings(), fphotos = listFramePhotos(ctx.family.id), fsrc = await framePhotoUrls(ctx.family.id);
   const nPhotos = fsrc.urls.length, photoWord = `${nPhotos} ${nPhotos === 1 ? "Foto" : "Fotos"}${fs.source === "folder" ? " im Ordner" : fs.source === "immich" ? " aus Immich" : ""}`;
   const imm = !!immichConfig(), ist = immichState();
@@ -205,6 +214,15 @@ async function AnzeigeTab({ ctx }: { ctx: Ctx }) {
           <span>{vs.weekMode === "rolling" ? `Wochenansicht rollierend (${vs.weekBack} zurück, heute, ${6 - vs.weekBack} voraus)` : "Wochenansicht Montag bis Sonntag"}</span>
           <small className="hint">{STATES[vs.state]}{vs.showHolidays ? ", Feiertage sichtbar" : ", Feiertage aus"}{vs.showSchoolHolidays ? `, Schulferien ${schoolStatus}` : ", Schulferien aus"}</small>
           {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Ansicht und Feiertage" className="btn small"><ViewSettingsForm settings={vs} /></ModalButton></span>}
+        </div>
+      </div>
+
+      <h2 className="h3">Effekte</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{effectSummary(fx)}</span>
+          <small className="hint">Konfetti, Schatztruhe, Geburtstag und Silvester, getrennt für Wanddisplay, Eltern und Kinder</small>
+          {ctx.canEdit && <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Effekte" className="btn small"><EffectSettingsForm settings={fx} /></ModalButton></span>}
         </div>
       </div>
 

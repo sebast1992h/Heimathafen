@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { getDb } from "@/db";
 import { choreCompletions, chores, mealPlan, packChecks } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
+import { Effects } from "@/components/Effects";
+import { FxProvider } from "@/components/Fx";
+import { effectState } from "@/lib/effects";
 import { BoardReturn } from "@/components/BoardReturn";
 import { ChoreCard, type SkipInfo } from "@/components/ChoreCard";
 import { EveningEnd, EveningWatcher } from "@/components/EveningParts";
@@ -116,6 +119,7 @@ export default async function AbendPage({ searchParams }: { searchParams: Promis
   const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
 
   return (
+    <FxProvider value={effectState(ctx, today)}>
     <div className="morning evening">
       {auto && <EveningWatcher settings={set} tz={ctx.tz} mode="stay" />}
       {ctx.isDisplay && !auto && getBoardSettings().on && <BoardReturn backMin={getBoardSettings().backMin} />}
@@ -180,5 +184,7 @@ export default async function AbendPage({ searchParams }: { searchParams: Promis
       <AutoRefresh />
       {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={ms} evening={set} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
+    <Effects />
+    </FxProvider>
   );
 }

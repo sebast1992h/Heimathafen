@@ -4,6 +4,11 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.26.0", date: "31.12.2026", items: [
+    { emoji: "🚀", title: "Silvesterfeuerwerk", text: "An Silvester steht auf jeder Seite eine Rakete zum Zünden. Um Mitternacht startet das Feuerwerk von selbst, wenn die App offen ist." },
+    { emoji: "🎈", title: "Geburtstagsballons", text: "Wer Geburtstag hat, bekommt einen kleinen Ballon ans Bild. Antippen lässt die Ballons steigen." },
+    { emoji: "🎉", title: "Konfetti und Schatztruhe", text: "Konfetti beim Abhaken, und nach der Freigabe öffnet sich die Schatztruhe. Jeden Effekt kannst du für Wanddisplay, Eltern und Kinder einstellen.", href: "/verwaltung?tab=anzeige", link: "Effekte einstellen" },
+  ] },
   { version: "0.25.0", date: "30.12.2026", items: [
     { emoji: "❓", title: "Hilfe in der App", text: "Am Handy und am Computer erklärt das „?“ oben jede Seite. Im Hilfebereich findest du Antworten mit der Suche.", href: "/hilfe", link: "Hilfe öffnen" },
     { emoji: "🌙", title: "Bereit für morgen?", text: "Abends sehen, was noch fehlt: Schultasche, offene Aufgaben, Essen. Am Wanddisplay erscheint die Ansicht auf Wunsch von selbst.", href: "/verwaltung?tab=anzeige", link: "Einschalten" },

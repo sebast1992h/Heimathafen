@@ -7,6 +7,9 @@ import { getDb } from "@/db";
 import { choreCompletions, chores, packChecks, timetable } from "@/db/schema";
 import { AutoRefresh, Clock } from "@/components/Shell";
 import { Avatar } from "@/components/Avatar";
+import { FxProvider } from "@/components/Fx";
+import { Effects } from "@/components/Effects";
+import { effectState } from "@/lib/effects";
 import { WeatherSource } from "@/components/WeatherSource";
 import { ChoreCard } from "@/components/ChoreCard";
 import { FrameOverlay } from "@/components/FrameOverlay";
@@ -115,6 +118,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
   const mail = post.on ? visibleNotes(openNotes(ctx.family.id, ctx.people), ctx.isDisplay, ctx.user.id) : [];
 
   return (
+    <FxProvider value={effectState(ctx, today)}>
     <div className="morning">
       <MorningWatcher settings={set} tz={ctx.tz} mode={preview ? "enter" : "stay"} />
       <header className="mhead">
@@ -205,5 +209,7 @@ export default async function MorgenPage({ searchParams }: { searchParams: Promi
       <AutoRefresh />
       {ctx.isDisplay && <FrameOverlay settings={getFrameSettings()} morning={set} photos={(await framePhotoUrls(ctx.family.id)).urls} tz={ctx.tz} mail={mail.length > 0} />}
     </div>
+    <Effects />
+    </FxProvider>
   );
 }
