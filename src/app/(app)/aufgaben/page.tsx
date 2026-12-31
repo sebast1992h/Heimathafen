@@ -1,3 +1,4 @@
+import { CARE } from "@/lib/care-core";
 import { EmptyState } from "@/components/EmptyState";
 import { ChoreForm } from "@/components/ChoreForm";
 import { wasRejected } from "@/lib/chore-done";
@@ -164,6 +165,7 @@ export default async function AufgabenPage({ searchParams }: { searchParams: Pro
         <div className="grow" />
         <More badge={pending.length}>
         {date === today && <Link className="btn" href="/abend?preview=1">🌙 Bereit für morgen?</Link>}
+        {ctx.canEdit && !ctx.isDisplay && <Link className="btn" href="/alltag">{CARE.emoji} {CARE.name}</Link>}
         {ctx.canEdit && <Link className="btn" href="/aufgaben/expeditionen">🧭 Expeditionen</Link>}
         {ctx.canEdit && <Link className="btn" href="/aufgaben/backlog">Backlog{backlogCount ? ` (${backlogCount})` : ""}</Link>}
         <ModalButton label={`Freigaben${pending.length ? ` (${pending.length})` : ""}`} title="Zur Freigabe" className={`btn${pending.length ? " primary" : ""}`}>

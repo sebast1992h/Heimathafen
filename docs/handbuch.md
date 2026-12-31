@@ -8,6 +8,7 @@
 - [Bereit für morgen?](#bereit-für-morgen)
 - [Fotorahmen und Ruhemodus](#fotorahmen-und-ruhemodus)
 - [Haustiere](#haustiere)
+- [Alle Hände an Deck](#alle-hände-an-deck)
 - [Ablauf Aufgaben und Punkte](#ablauf-aufgaben-und-punkte)
 - [Listen und Bring!](#listen-und-bring)
 - [Packlisten](#packlisten)
@@ -137,6 +138,18 @@ Haustiere sind Mitglieder ohne Anmeldung. Sie stehen unter **Tiere** (links in d
 - **Kategorien** (Start: Haushalt, Schule, Tiere) filtern die Liste unter Verwaltung → Aufgaben. Dort lassen sie sich anlegen, umbenennen und löschen; beim Löschen bleiben die Aufgaben erhalten.
 
 Einmalige Aufgaben verschwinden unter Verwaltung → Aufgaben, sobald sie erledigt (und gegebenenfalls freigegeben) sind.
+
+## Alle Hände an Deck
+
+Unter **Aufgaben → 💛 Alle Hände an Deck** sehen Eltern, wer woran denkt, wer was macht und wie viel Erwerbsarbeit dazukommt. Es geht ums Sehen und Wertschätzen, deshalb gibt es weder Punkte noch Rangliste.
+
+- **Bereiche:** Eine Vorlage schlägt typische Bereiche vor, „Haustiere“ nur, wenn Tiere angelegt sind. Eigene lassen sich ergänzen.
+- **Verdeckt schätzen:** Jedes Elternteil mit eigener Anmeldung gibt je Bereich an, wer daran denkt und wer es macht. Aufgedeckt wird erst, wenn alle fertig sind. Bei nur einer Person entfällt dieser Schritt.
+- **Aufdecken:** Oben steht, wo ihr verschiedene Personen nennt. Unterschiedliche Zeiten allein gelten als einig, vorgeschlagen wird dann die Mitte.
+- **Wochenbild:** Gemeinsames zählt zu gleichen Teilen. „Jemand anderes“ (Kinder, Großeltern, Putzhilfe) zählt nicht. Erledigte Aufgaben fließen nicht ein.
+- **Neue Runde:** Die alten Einschätzungen entfallen, abgewählte Bereiche werden gelöscht.
+- **Mehr als zwei Profile mit Elternrolle:** Beim Start wählt ihr, wer mitmacht.
+- **Wer es sieht:** nur Eltern am eigenen Gerät, nie das Wanddisplay. Im Verlauf steht nichts davon, Rückgängig gibt es hier also nicht. In der Datensicherung ist es enthalten.
 
 ## Neuigkeiten und neue Versionen
 

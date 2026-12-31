@@ -40,6 +40,7 @@ Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede 
 ### Außerdem
 - **Bereit für morgen?** Abends sehen, was noch fehlt: Schultasche, offene Aufgaben, Essen
 - **Schatzkarten**: mehrere Tage am Stück schaffen und einen Schatz gewinnen
+- **Alle Hände an Deck**: Eltern sehen, wer woran denkt und wer was macht
 - **Verlauf**: Eltern sehen, wer was geändert hat, und nehmen es zurück
 - **Stundenplan**, Feiertage und Schulferien
 - **Haustiere** mit Pflege, Medikamenten, Gesundheit und Tiersitter-Seite

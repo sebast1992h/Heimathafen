@@ -4,6 +4,16 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.27.0 – 31.12.2026
+
+### Neu
+
+- **Alle Hände an Deck:** macht für Eltern sichtbar, wer woran denkt und wer was macht. Beide schätzen verdeckt am eigenen Gerät, dann wird gemeinsam aufgedeckt, zuerst das, was ihr verschieden seht. Daraus entsteht ein Wochenbild mit Erwerbsarbeit, Machen und Denken. Zu finden unter Aufgaben. Kinder, Wanddisplay und Verlauf zeigen nichts davon.
+
+### Beim Update
+
+- Die Datenbank bekommt automatisch drei neue Tabellen. Zurück auf eine ältere Version geht es nur mit einer Sicherung von vorher.
+
 ## 0.26.0 – 31.12.2026
 
 ### Neu

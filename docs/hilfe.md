@@ -275,6 +275,14 @@ Beim Tier die Tiersitter-Seite öffnen und **Drucken oder als PDF speichern**. S
 
 Beim Abwechseln wird die Person übersprungen. Andere feste Aufgaben bleiben stehen, die kannst du für heute auslassen.
 
+### Wie machen wir sichtbar, wer woran denkt?
+
+1. Bei den Aufgaben **Alle Hände an Deck** öffnen (am Handy unter ⋯) und **Bereiche wählen** antippen.
+2. Jedes Elternteil schätzt am eigenen Handy ein, wer an etwas denkt und wer es macht. Das bleibt verdeckt, bis alle fertig sind.
+3. Gemeinsam ansehen, was ihr verschieden seht, und mit **Einigen** einen gemeinsamen Stand festhalten.
+
+Kinder und Wanddisplay sehen davon nichts, und es steht auch nicht im Verlauf. Gelöschte Bereiche lassen sich deshalb nicht zurückholen.
+
 ### Wie schreibe ich jemandem einen Zettel?
 
 1. Auf das große **+** tippen und **Zettel** wählen.

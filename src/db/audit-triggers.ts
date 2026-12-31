@@ -10,6 +10,7 @@ import { auditStore } from "../lib/audit-context";
 export const UNTRACKED = new Set([
   "sessions", "push_subscriptions", "notifications", "google_accounts", "bring_accounts", "ext_events",
   "school_holidays", "notes", "note_reads", "audit_activity", "audit_change",
+  "care_areas", "care_views", "care_people", // „Alle Hände an Deck“ geht nur die Eltern etwas an, und Einschätzungen bleiben verdeckt
 ]);
 // Spalten, die nie in den Verlauf kommen.
 export const SECRET_COLUMNS: Record<string, string[]> = { users: ["password_hash", "pin_hash"] };
