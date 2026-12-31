@@ -4,6 +4,8 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.28.0 – 31.12.2026
+
 ### Neu
 
 - **Alle Hände an Deck – Momente und Danke:** festhalten, was sonst niemand sieht, und sich mit einem Tipp über die Familienpost bedanken, auch direkt für einen Bereich.
