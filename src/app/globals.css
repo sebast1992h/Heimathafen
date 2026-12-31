@@ -1320,3 +1320,44 @@ a.bigrow { text-decoration: none; }
 .fxtable input { width: 1.4rem; height: 1.4rem; }
 @media (max-width: 767px) { .rocketbtn { right: auto; left: .8rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); width: 3.4rem; height: 5.1rem; } .nygreet { bottom: calc(5rem + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .nystars i, .rocketbtn .spark, .rocketbtn.lit .rocket { animation: none; } }
+
+/* ---------- Unser Alltag ---------- */
+.care { padding: 0 1.5rem 1.5rem; max-width: 60rem; display: grid; gap: 1.6rem; }
+.care .emptystate { width: 100%; margin: 0 auto; }
+.care .sheet { text-align: left; }
+.care .pagehint, .care > .sect { padding: 0; margin: 0; }
+.care h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.care h3 { margin: 0; font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.care .hint { margin: 0; font-size: .95rem; }
+.carestep { display: grid; gap: 1rem; max-width: 40rem; }
+.carebar { height: .5rem; border-radius: 999px; background: var(--side); overflow: hidden; }
+.carebar i { display: block; height: 100%; background: var(--blue); border-radius: inherit; transition: width .2s; }
+.carehalf { border: 0; margin: 0 0 .8rem; padding: 1rem; border-radius: 1.2rem; background: var(--side); display: grid; gap: .7rem; min-width: 0; }
+.carehalf legend { float: left; padding: 0; font-weight: 800; font-size: 1.1rem; }
+.carehalf legend small { display: block; font-weight: 600; color: var(--ink2); font-size: .9rem; }
+.carechip { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.8rem; padding: .3rem .9rem; border: 2px solid var(--line); border-radius: 999px; background: #fff; font-weight: 700; }
+.carechip:has(.avatar) { padding-left: .3rem; }
+.carechip small { color: var(--muted); font-weight: 600; }
+.carechip[aria-pressed="true"] { border-color: var(--blue); background: #eef3ff; box-shadow: inset 0 0 0 1px var(--blue); }
+.carehours { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+.carehours input:not([type=checkbox]):not([type=radio]) { width: 6rem; }
+.caremore summary { cursor: pointer; font-weight: 700; padding: .5rem 0; }
+.carelist { display: grid; gap: .8rem; justify-items: start; }
+.carelist article { width: 100%; background: var(--side); border-radius: 1.2rem; padding: 1rem; display: grid; gap: .7rem; justify-items: start; }
+.carecompare { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .6rem; }
+.carecompare li { display: grid; gap: .25rem; padding: .7rem .9rem; border-radius: 1rem; background: #fff; border-left: .3rem solid var(--strong); }
+.carecompare b { display: flex; align-items: center; gap: .3rem; }
+.sheet .carecompare { margin-bottom: 1rem; }
+.sheet .carecompare li { background: var(--side); }
+.carerow { width: 100%; display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: .3rem 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.careweek { display: grid; gap: 1rem; }
+.careweek article { display: grid; gap: .5rem; justify-items: start; }
+.careweek h3 span { color: var(--ink2); font-weight: 700; }
+.carestack { display: flex; gap: 2px; width: 100%; height: 2.4rem; }
+.carestack i { border-radius: .4rem; min-width: 3px; }
+.care i.work { background: #c3c7d3; } .care i.do { background: var(--tint); } .care i.think { background: var(--strong); }
+.carelegend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.carelegend li { display: flex; align-items: center; gap: .35rem; }
+.carelegend i { width: .9rem; height: .9rem; border-radius: .25rem; }
+.caremind { margin: 0; color: var(--ink2); line-height: 1.5; }
+@media (max-width: 767px) { .care { padding: 0 1rem 1rem; } .carerow { grid-template-columns: 1fr auto; } .carerow b, .carerow > span { grid-column: 1; } .carerow > button { grid-column: 2; grid-row: 1 / span 3; } }

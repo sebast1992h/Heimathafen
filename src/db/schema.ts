@@ -777,3 +777,49 @@ export const eventRules = sqliteTable("event_rules", {
   tasks: text("tasks", { mode: "json" }).$type<RuleTask[]>().notNull().default([]),
 });
 export type EventRule = typeof eventRules.$inferSelect;
+
+// ---- Unser Alltag: wer denkt woran, wer macht was (nur Eltern am eigenen Gerät) ----
+// Alle drei Tabellen stehen nicht im Verlauf (UNTRACKED), sonst wäre die verdeckte Einschätzung dort zu lesen.
+// „who“: "3" = eine Person, "1,3" = gemeinsam, "x" = jemand anderes, leer = noch offen. Minuten gelten pro Woche.
+export const careAreas = sqliteTable(
+  "care_areas",
+  {
+    id: pk(),
+    familyId: integer("family_id").notNull(),
+    key: text("key"), // Bereich aus der Vorlage, leer = eigener
+    title: text("title").notNull(),
+    emoji: text("emoji"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    thinkWho: text("think_who").notNull().default(""), // gemeinsamer Stand
+    thinkMin: integer("think_min").notNull().default(0),
+    doWho: text("do_who").notNull().default(""),
+    doMin: integer("do_min").notNull().default(0),
+    agreedAt: integer("agreed_at"), // leer = in dieser Runde noch nicht geeinigt
+  },
+  (t) => [index("care_areas_family").on(t.familyId, t.sortOrder)],
+);
+export type CareArea = typeof careAreas.$inferSelect;
+
+/** Verdeckte Einschätzung je Elternteil und Bereich. */
+export const careViews = sqliteTable(
+  "care_views",
+  {
+    id: pk(),
+    areaId: integer("area_id").notNull(),
+    userId: integer("user_id").notNull(),
+    thinkWho: text("think_who").notNull().default(""),
+    thinkMin: integer("think_min").notNull().default(0),
+    doWho: text("do_who").notNull().default(""),
+    doMin: integer("do_min").notNull().default(0),
+  },
+  (t) => [uniqueIndex("care_view_unique").on(t.areaId, t.userId)],
+);
+export type CareView = typeof careViews.$inferSelect;
+
+/** Wer mitmacht: Erwerbsarbeit samt Arbeitsweg pro Woche und ob die eigene Einschätzung fertig ist. */
+export const carePeople = sqliteTable("care_people", {
+  userId: integer("user_id").primaryKey(),
+  familyId: integer("family_id").notNull(),
+  workMin: integer("work_min"), // leer = keine Angabe
+  readyAt: integer("ready_at"),
+});
