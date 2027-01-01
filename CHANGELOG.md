@@ -4,6 +4,12 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.31.0 – 01.01.2027
+
+### Geändert
+- Einkauf: Zusätze wie „vegan“, „Bio“ oder „frisch“ stehen bei der Angabe statt im Namen („vegane Milch“ wird „Milch“, vegan).
+- Bring!: Namen werden mit dem Bring!-Katalog abgeglichen („Zwiebel“ → „Zwiebeln“) und unter dessen Bezeichnung übertragen, damit Symbol und Abteilung stimmen.
+
 ## 0.30.1 – 01.01.2027
 
 ### Behoben

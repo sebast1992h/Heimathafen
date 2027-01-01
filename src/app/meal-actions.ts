@@ -13,7 +13,8 @@ import { getContext } from "@/lib/auth";
 import { addDays, isDate, weekStart } from "@/lib/dates";
 import { cleanCourse, MAX_DISHES } from "@/lib/courses";
 import { planCopy, weekShift, type MealRow, type Target } from "@/lib/meal-copy";
-import { categoryFor } from "@/lib/category-db";
+import { itemKey } from "@/lib/item-names";
+import { newItem } from "@/lib/list-item";
 import { splitIngredient, type Ingredient } from "@/lib/ingredients";
 import { mergeItems } from "@/lib/shopping-line";
 import { MAX_PLAN_ITEMS } from "@/lib/meal-shop";
@@ -192,15 +193,22 @@ export async function recipeDetails(recipeId: number): Promise<Prepared | { erro
 function pushIngredients(familyId: number, listId: number, items: Ingredient[]) {
   const db = getDb();
   const have = new Set(
-    db.select().from(listItems).where(and(eq(listItems.listId, listId), eq(listItems.deleted, false), eq(listItems.checked, false))).all().map((e) => e.text.trim().toLowerCase()),
+    db.select().from(listItems).where(and(eq(listItems.listId, listId), eq(listItems.deleted, false), eq(listItems.checked, false))).all().map((e) => itemKey(e.text, e.spec)),
   );
+  const fresh = new Map<string, { id: number; spec: string }>(); // in diesem Durchgang angelegt
   let added = 0, skipped = 0;
   for (const it of items) {
-    const name = it.name.trim().slice(0, 80);
-    if (!name) continue;
-    if (have.has(name.toLowerCase())) { skipped++; continue; }
-    have.add(name.toLowerCase());
-    db.insert(listItems).values({ listId, text: name, spec: it.spec.trim().slice(0, 40), category: categoryFor(familyId, name) }).run();
+    if (!it.name.trim()) continue;
+    const item = newItem(familyId, it.name.trim().slice(0, 80), it.spec.trim().slice(0, 40)), key = itemKey(item.text, item.spec);
+    const same = fresh.get(key);
+    if (same) { // „Zwiebel“ und „Zwiebeln“ aus zwei Gerichten: Mengen zusammen statt eine zu verlieren
+      same.spec = [...new Set([...same.spec.split(", "), ...item.spec.split(", ")].filter(Boolean))].join(", ").slice(0, 40);
+      db.update(listItems).set({ spec: same.spec }).where(eq(listItems.id, same.id)).run();
+      continue;
+    }
+    if (have.has(key)) { skipped++; continue; }
+    const row = db.insert(listItems).values({ listId, ...item }).returning().get();
+    fresh.set(key, { id: row.id, spec: item.spec });
     added++;
   }
   syncListSoon(listId);
