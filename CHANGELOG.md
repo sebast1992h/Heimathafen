@@ -4,6 +4,11 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.30.1 – 01.01.2027
+
+### Behoben
+- Rezeptsuche: auch Adressen, die Mistral nur im Antworttext nennt, werden geprüft. Bleibt nichts übrig, sagt die Meldung, woran es lag.
+
 ## 0.30.0 – 01.01.2027
 
 ### Neu

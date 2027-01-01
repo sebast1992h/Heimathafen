@@ -169,19 +169,27 @@ async function thumb(url: string | null): Promise<string | null> {
   }
 }
 
-/** Nur Seiten, die sich lesen lassen und Zutaten nennen. */
-async function check(source: Source): Promise<Found | null> {
+/** Nur Seiten, die sich lesen lassen und Zutaten nennen. Sonst der Grund, warum nicht. */
+async function check(source: Source): Promise<Found | "unreachable" | "unreadable"> {
   try {
     const { url, recipe } = await readPage(source.url);
-    if (!recipe.ingredients.length) return null;
+    if (!recipe.ingredients.length) return "unreadable";
     const title = (recipe.title ?? source.title ?? "").slice(0, 120) || new URL(url).hostname;
     return {
       url, title, site: new URL(url).hostname.replace(/^www\./, ""), ingredients: recipe.ingredients.length,
       image: recipe.imageUrl, warning: conflict(title, recipe.ingredients.map(splitIngredient), getMealPrefs()),
     };
   } catch {
-    return null;
+    return "unreachable";
   }
+}
+
+/** Warum nichts übrig blieb, damit man es melden und nachbessern kann. */
+function nothing(found: Source[], checked: (Found | "unreachable" | "unreadable")[]) {
+  if (!found.length) return "Die Suche hat keine Internetadresse geliefert. Bitte noch einmal versuchen.";
+  const count = (k: string) => checked.filter((c) => c === k).length;
+  const sites = [...new Set(found.map((f) => { try { return new URL(f.url).hostname.replace(/^www\./, ""); } catch { return "?"; } }))].slice(0, 4).join(", ");
+  return `Keine Zutaten lesbar: ${found.length} Seiten genannt (${sites}), ${count("unreachable")} nicht abrufbar, ${count("unreadable")} ohne Zutatenliste. Du kannst eine Webadresse auch selbst beim Gericht eingeben.`;
 }
 
 /** Rezeptseiten zu einem Gericht im Web suchen. Gespeichert wird erst mit attachRecipe. */
@@ -193,10 +201,11 @@ export async function findRecipes(recipeId: number): Promise<{ ok: true; items: 
   if (!r) return fail("Rezept nicht gefunden.");
   try {
     const raw = await runSearch(searchInstructions, searchInput(r.title, prefsText(getMealPrefs())));
-    const checked = await Promise.all(sources(raw).map(check));
+    const named = sources(raw);
+    const checked = await Promise.all(named.map(check));
     const seen = new Set<string>([r.sourceUrl ?? ""]);
-    const items = checked.filter((f): f is Found => !!f && !seen.has(f.url) && !!seen.add(f.url)).slice(0, MAX_FOUND);
-    if (!items.length) return fail("Keine passende Rezeptseite gefunden. Du kannst eine Webadresse auch selbst beim Gericht eingeben.");
+    const items = checked.filter((f): f is Found => typeof f !== "string" && !seen.has(f.url) && !!seen.add(f.url)).slice(0, MAX_FOUND);
+    if (!items.length) return fail(nothing(named, checked));
     return { ok: true, items: await Promise.all(items.map(async (i) => ({ ...i, image: await thumb(i.image) }))) };
   } catch (e) {
     return fail(e instanceof AiError ? e.message : "Die Suche ist fehlgeschlagen.");
