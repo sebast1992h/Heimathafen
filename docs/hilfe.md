@@ -181,6 +181,24 @@ Mehrere Gänge: das Essen antippen und **+ Gang hinzufügen** wählen.
 
 Das geplante Essen antippen und **Einkaufen** wählen. Mit **Beim Gericht merken** ist es beim nächsten Mal schon angehakt. Was schon auf der Liste steht, kommt nicht doppelt.
 
+### Kann mir Heimathafen Essen vorschlagen?
+
+1. Im Essensplan **✨ Vorschlagen** antippen. Für ein einzelnes Essen: auf ein leeres Feld tippen und **✨ Vorschlagen lassen** wählen.
+2. Mahlzeiten, Tage und Wünsche wählen und die Vorschläge holen.
+3. Abwählen, was nicht zusagt, mit ↻ Ersatz holen und **übernehmen**.
+
+Nur für Eltern am eigenen Gerät und mit eingerichteter KI. Vorlieben wie vegetarisch stellst du einmal unter Verwaltung → **Essen** ein. Bei Allergien immer selbst prüfen.
+
+### Kann ich Gerichte bewerten?
+
+Eltern: ein geplantes Essen oder ein Rezept antippen und **👍** oder **👎** wählen. Beliebtes wird öfter vorgeschlagen, was nicht ankam gar nicht mehr. Nochmal tippen nimmt die Bewertung zurück.
+
+### Kann ich für die ganze Woche auf einmal einkaufen?
+
+Ja, als Elternteil: im Essensplan **Wocheneinkauf …** antippen (am Handy unter ⋯). Gleiches ist zusammengefasst, was ihr schon habt, wählst du ab. Nach übernommenen Vorschlägen geht es auch direkt über **🛒 Zutaten einkaufen**.
+
+Gezählt werden die Gerichte ab heute. Reste und Gerichte ohne hinterlegte Zutaten fehlen.
+
 ### Kann ich eine Woche noch einmal verwenden?
 
 Ja: im Essensplan **Woche kopieren …** antippen (am Handy unter ⋯) und die Zielwoche wählen. Für einen einzelnen Tag tippst du auf den Tag über der Spalte, für ein Essen auf das Essen und dann auf **Kopieren …**.

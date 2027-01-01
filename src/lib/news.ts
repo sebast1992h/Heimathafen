@@ -4,6 +4,11 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.29.0", date: "01.01.2027", items: [
+    { emoji: "✨", title: "Essen vorschlagen", text: "Die KI schlägt aus eurer bisherigen Planung eine Woche oder ein einzelnes Essen vor. Vorlieben stellst du unter Verwaltung → Essen ein.", href: "/essen", link: "Zum Essensplan" },
+    { emoji: "👍", title: "Gerichte bewerten", text: "Eltern geben Daumen hoch oder runter, die Vorschläge richten sich danach." },
+    { emoji: "🛒", title: "Wocheneinkauf", text: "Die Zutaten aller geplanten Gerichte kommen zusammengefasst auf die Einkaufsliste." },
+  ] },
   { version: "0.28.1", date: "01.01.2027", items: [
     { emoji: "🪥", title: "Weniger „Überfällig“", text: "Was am nächsten Tag ohnehin wieder ansteht, wie Zähne putzen, wird nicht mehr als überfällig markiert." },
   ] },

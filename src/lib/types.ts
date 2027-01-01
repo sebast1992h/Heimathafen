@@ -4,5 +4,6 @@ import type { Ingredient } from "./ingredients";
 export type { Ingredient };
 export type RecipeInfo = {
   id: number; title: string; emoji: string | null; imageName: string | null; source: "mealie" | "web" | "free"; sourceUrl: string | null; ingredients: Ingredient[]; extras: Ingredient[]; bought: Ingredient[];
+  rating: number;
 };
 export type ListOpt = { id: number; title: string; linked: boolean };

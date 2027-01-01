@@ -3,13 +3,14 @@ import { useState } from "react";
 import { CopyDialog } from "./CopyDialog";
 import { MealDialog, Thumb } from "./MealDialog";
 import { ModalButton } from "./Modal";
+import type { SuggestSetup } from "./MealSuggest";
 import { MAIN_COURSE } from "@/lib/courses";
 import type { ListOpt, RecipeInfo } from "@/lib/types";
 
 export type Dish = { id: number; title: string; emoji: string | null; leftover: boolean; course: string; recipe: RecipeInfo | null };
 
 /** Dialog einer Mahlzeit: bei einem Gericht direkt dessen Ansicht, bei mehreren die Übersicht der Gänge. */
-export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: string; dishes: Dish[]; canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string> }) {
+export function MealMenu({ date, slot, dishes, ...c }: { date: string; slot: string; dishes: Dish[]; canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string>; suggest?: SuggestSetup | null }) {
   const [at, setAt] = useState<number | "add" | null>(null); // null = Übersicht
   // Beim ersten Gericht bleibt der Dialog auf seiner Abschlussmeldung, auch wenn die Seite neu lädt.
   const [fresh, setFresh] = useState(dishes.length === 0);

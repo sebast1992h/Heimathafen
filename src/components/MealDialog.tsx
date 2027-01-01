@@ -3,6 +3,8 @@ import { renderSVG } from "uqr";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, ActionForm } from "./ActionForm";
 import { CopyDialog } from "./CopyDialog";
+import { MealSuggest, type SuggestSetup } from "./MealSuggest";
+import { Rating } from "./Rating";
 import { CoursePicker } from "./CoursePicker";
 import { ShoppingInput } from "./ShoppingInput";
 import { DishTiles } from "./DishTiles";
@@ -14,6 +16,7 @@ import {
   type Prepared, type SearchResult,
 } from "@/app/meal-actions";
 import { MAIN_COURSE } from "@/lib/courses";
+import type { SlotKey } from "@/lib/meal-suggest";
 import type { Ingredient } from "@/lib/ingredients";
 import { mergeItems, parseLine } from "@/lib/shopping-line";
 import { useSafeTransition } from "@/lib/use-safe-transition";
@@ -54,7 +57,7 @@ function RecipeLink({ url, source, isDisplay }: { url: string; source: RecipeInf
 export function MealDialog(props: {
   mode: "meal" | "add" | "recipe"; date?: string; slot?: string; meal?: MealView | null; recipe?: RecipeInfo | null;
   course?: string; onAddCourse?: () => void; onBack?: () => void;
-  canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string>;
+  canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string>; suggest?: SuggestSetup | null;
 }) {
   const { mode, meal, recipe, lists } = props;
   const close = useModalClose();
@@ -78,6 +81,7 @@ export function MealDialog(props: {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const seq = useRef(0);
+  const [idea, setIdea] = useState(false);
 
   useEffect(() => {
     if (stage !== "pick" || (mode === "meal" && !q.trim())) return; // ohne Eingabe stehen die Kacheln da
@@ -230,6 +234,7 @@ export function MealDialog(props: {
             <ActionButton action={() => deleteMeal(meal.id)} className="btn small danger">Aus dem Plan entfernen</ActionButton>
           </div>
         )}
+        {recipe && !meal.leftover && props.canEdit && !props.isDisplay && <Rating key={recipe.id} recipeId={recipe.id} rating={recipe.rating} />}
         {open === "course" && (
           <CoursePicker value={course} onChange={setCourse} onCommit={async (v) => { const r = await setMealCourse(meal.id, v); if ("error" in r) setError(r.error); }} />
         )}
@@ -271,6 +276,7 @@ export function MealDialog(props: {
             {recipe && <small className="hint">{SOURCE[recipe.source]}</small>}
           </div>
         </div>
+        {recipe && props.canEdit && !props.isDisplay && <Rating key={recipe.id} recipeId={recipe.id} rating={recipe.rating} />}
         {recipe?.sourceUrl && <RecipeLink url={recipe.sourceUrl} source={recipe.source} isDisplay={props.isDisplay} />}
         {recipe && recipe.ingredients.length > 0 && (
           <>
@@ -307,6 +313,7 @@ export function MealDialog(props: {
 
   // ---------- Auswahl ----------
   if (stage === "pick") {
+    if (idea && props.suggest) return <MealSuggest single={{ date: props.date!, slot: props.slot as SlotKey }} setup={props.suggest} onBack={() => setIdea(false)} />;
     return (
       <div>
         {mode === "meal" && <><p className="stephead" style={{ margin: "0 0 .5rem" }}>Was gibt’s?</p><div className="steps" aria-hidden><i className="on" /><i /></div></>}
@@ -316,6 +323,9 @@ export function MealDialog(props: {
           placeholder={mode === "meal" ? "Suchen, neu eintippen oder Webadresse" : "Rezept suchen, Webadresse einfügen oder Gericht eintippen"}
           aria-label="Gericht"
         />
+        {mode === "meal" && props.suggest && !meal && !props.onBack && !q.trim() && (
+          <button type="button" className="btn small" style={{ margin: ".5rem 0" }} onClick={() => setIdea(true)}>✨ Vorschlagen lassen</button>
+        )}
         {error && <p className="form-error" role="alert">{error}</p>}
         {busy && <p className="hint">Einen Moment, das Rezept wird geladen …</p>}
         {mode === "meal" && !q.trim() ? (

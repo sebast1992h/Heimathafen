@@ -8,6 +8,11 @@ import { dishSymbol } from "@/lib/symbols";
 import { CopyDialog } from "@/components/CopyDialog";
 import { DayHead, MealCell, RecipeCard } from "@/components/MealCell";
 import { MealDialog } from "@/components/MealDialog";
+import { MealSuggest, type SuggestSetup } from "@/components/MealSuggest";
+import { getAiSettings } from "@/lib/ai";
+import { PlanShop } from "@/components/PlanShop";
+import { getMealPrefs, getSuggestOptions } from "@/lib/meal-prefs";
+import { prefsText } from "@/lib/meal-suggest";
 import { ModalButton } from "@/components/Modal";
 import { requireCtx } from "@/lib/auth";
 import { sortDishes } from "@/lib/courses";
@@ -37,7 +42,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   const db = getDb();
   const recs = db.select().from(recipes).where(eq(recipes.familyId, ctx.family.id)).orderBy(desc(recipes.id)).all();
   const info = (r: (typeof recs)[number]): RecipeInfo => ({
-    id: r.id, title: r.title, emoji: dishSymbol(r.title, r.emoji), imageName: r.imageName, source: r.source, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson), bought: parse(r.boughtJson),
+    id: r.id, title: r.title, emoji: dishSymbol(r.title, r.emoji), imageName: r.imageName, source: r.source, sourceUrl: r.sourceUrl, ingredients: parse(r.ingredientsJson), extras: parse(r.extrasJson), bought: parse(r.boughtJson), rating: r.rating,
   });
   const byId = new Map(recs.map((r) => [r.id, info(r)]));
   const meals = db.select().from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, days[0]), lte(mealPlan.date, days[6]))).all();
@@ -53,8 +58,15 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   for (const m of db.select({ id: mealPlan.recipeId }).from(mealPlan).where(and(eq(mealPlan.familyId, ctx.family.id), gte(mealPlan.date, addDays(today, -90)))).all()) {
     if (m.id) times.set(m.id, (times.get(m.id) ?? 0) + 1);
   }
+  const defaultListId = (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null;
+  // Vorschläge nur für Eltern am eigenen Gerät und nur mit eingerichteter KI
+  const suggest: SuggestSetup | null = ctx.canEdit && !ctx.isDisplay && getAiSettings().on ? { options: getSuggestOptions(), prefs: prefsText(getMealPrefs()), lists: listOpts, defaultListId } : null;
+  // Die gezeigte Woche ab heute; ist sie vorbei, die nächsten sieben Tage
+  const ahead = days.filter((d) => d >= today);
+  const suggestDays = ahead.length ? ahead : Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const common = {
-    canEdit: ctx.canEdit, isDisplay: ctx.isDisplay, lists: listOpts, defaultListId: (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null,
+    suggest,
+    canEdit: ctx.canEdit, isDisplay: ctx.isDisplay, lists: listOpts, defaultListId,
     tiles: [...recs].sort((a, b) => (times.get(b.id) ?? 0) - (times.get(a.id) ?? 0)).slice(0, 8).map(info),
     symbols: Object.fromEntries(db.select().from(itemSymbols).where(eq(itemSymbols.familyId, ctx.family.id)).all().map((s) => [s.name, s.symbol])),
   };
@@ -81,12 +93,18 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
           </ModalButton>
         )}
         <div className="grow" />
+        {tab === "plan" && suggest && (
+          <ModalButton label="✨ Vorschlagen" title="Essen vorschlagen" className="pill"><MealSuggest days={suggestDays} setup={suggest} /></ModalButton>
+        )}
         <ViewSelect label="Bereich" value={tab} options={[["plan", "Plan", href("plan", anchor)], ["rezepte", "Rezepte", href("rezepte", anchor)]]} />
         {tab === "plan" && (
           <More>
             <span className="kw">KW {isoWeek(start)}</span>
             {ctx.canEdit && (
               <ModalButton label="Woche kopieren …" title="Woche kopieren" className="btn small"><CopyDialog mode="week" fromDate={days[0]} counts={slotCounts(meals)} /></ModalButton>
+            )}
+            {ctx.canEdit && !ctx.isDisplay && listOpts.length > 0 && meals.some((m) => m.date >= today && !m.leftover) && (
+              <ModalButton label="Wocheneinkauf …" title="Einkauf für die Woche" className="btn small"><PlanShop source={{ days: ahead }} lists={listOpts} defaultListId={defaultListId} /></ModalButton>
             )}
           </More>
         )}

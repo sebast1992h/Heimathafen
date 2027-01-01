@@ -16,6 +16,7 @@ import { planCopy, weekShift, type MealRow, type Target } from "@/lib/meal-copy"
 import { categoryFor } from "@/lib/category-db";
 import { splitIngredient, type Ingredient } from "@/lib/ingredients";
 import { mergeItems } from "@/lib/shopping-line";
+import { MAX_PLAN_ITEMS } from "@/lib/meal-shop";
 import { storeImage } from "@/lib/images";
 import { syncListSoon } from "@/lib/bring-sync";
 import {
@@ -238,6 +239,19 @@ export const addIngredientsToList = audited("addIngredientsToList", async (
       ...(remember ? { extrasJson: JSON.stringify(mergeItems(parse(r.extrasJson), own)) } : {}),
     }).where(eq(recipes.id, r.id)).run();
   }
+  refresh();
+  return { ok: true, ...res };
+});
+
+/** Die ausgewählten Sachen für mehrere Gerichte auf einmal auf eine Liste setzen. */
+export const addPlanToList = audited("addPlanToList", async (listId: number, items: Ingredient[]): Promise<{ ok: true; added: number; skipped: number } | { error: string }> => {
+  const ctx = await needLogin();
+  if (!ctx.canEdit || ctx.isDisplay) return fail("Das geht nur für Eltern am eigenen Gerät.");
+  if (!mealList(ctx.family.id, listId)) return fail("Liste nicht gefunden.");
+  const clean = (Array.isArray(items) ? items : []).slice(0, MAX_PLAN_ITEMS)
+    .map((i) => ({ name: String(i?.name ?? "").trim().slice(0, 80), spec: String(i?.spec ?? "").trim().slice(0, 40) })).filter((i) => i.name);
+  if (!clean.length) return fail("Bitte etwas auswählen.");
+  const res = pushIngredients(ctx.family.id, listId, clean);
   refresh();
   return { ok: true, ...res };
 });
