@@ -5,16 +5,16 @@ import { useModalClose } from "./Modal";
 import { PlanShop } from "./PlanShop";
 import type { ListOpt } from "@/lib/types";
 import { applySuggestions, suggestMeals } from "@/app/suggest-actions";
-import { dowLabel, fmtDM } from "@/lib/dates";
-import { CREATIVITY, GAPS, SLOT_KEYS, SLOT_LABEL, type Cell, type Creativity, type Options, type SlotKey, type Suggestion } from "@/lib/meal-suggest";
+import { dowLabel, fmtDM, isoWeekday } from "@/lib/dates";
+import { CREATIVITY, GAPS, IDEAS, SLOT_KEYS, SLOT_LABEL, type Cell, type Creativity, type Options, type SlotKey, type Suggestion } from "@/lib/meal-suggest";
 import { dishSymbol } from "@/lib/symbols";
 
-export type SuggestSetup = { options: Options; prefs: string; lists: ListOpt[]; defaultListId: number | null };
+export type SuggestSetup = { options: Options; prefs: string; lists: ListOpt[]; defaultListId: number | null; websearch: boolean };
 const EMOJI: Record<SlotKey, string> = { breakfast: "☀️", lunch: "🍽️", dinner: "🌙" };
 const id = (c: Cell) => `${c.date} ${c.slot}`;
 const dayTitle = (d: string) => `${dowLabel(d)}, ${fmtDM(d)}`;
 
-/** Essen vorschlagen lassen: für die gewählten Tage und Mahlzeiten, oder (`single`) drei Ideen für ein Feld. */
+/** Essen vorschlagen lassen: für die gewählten Tage und Mahlzeiten, oder (`single`) ein paar Ideen für ein Feld. */
 export function MealSuggest({ days = [], single, setup, onBack }: { days?: string[]; single?: Cell; setup: SuggestSetup; onBack?: () => void }) {
   const close = useModalClose();
   const [opts, setOpts] = useState(setup.options);
@@ -30,6 +30,7 @@ export function MealSuggest({ days = [], single, setup, onBack }: { days?: strin
   const [added, setAdded] = useState<number[]>([]);
   const [shop, setShop] = useState(false);
   const set = (p: Partial<Options>) => setOpts({ ...opts, ...p });
+  const weekend = !!single && isoWeekday(single.date) > 5;
 
   async function run(what: "all" | Cell) {
     setBusy(what === "all" ? "all" : id(what));
@@ -86,6 +87,7 @@ export function MealSuggest({ days = [], single, setup, onBack }: { days?: strin
     return (
       <div className="suggest">
         {onBack && <button type="button" className="btn small" style={{ marginBottom: ".6rem" }} onClick={onBack}>‹ Zurück</button>}
+        {single && <p className="hint">Es geht nur um dieses eine Feld. Für mehrere Tage gibt es „✨ Vorschlagen“ oben im Essensplan.</p>}
         {!single && (
           <>
             <div className="field" role="group" aria-label="Mahlzeiten">
@@ -113,13 +115,29 @@ export function MealSuggest({ days = [], single, setup, onBack }: { days?: strin
             {(Object.keys(CREATIVITY) as Creativity[]).map((k) => <button type="button" key={k} className="chip" aria-pressed={opts.creativity === k} onClick={() => set({ creativity: k })}>{CREATIVITY[k]}</button>)}
           </div>
         </div>
-        <div className="field" role="group" aria-label="Nur schnelle Gerichte">
-          <span className="lbl">Nur schnelle Gerichte (bis 30 Min.)</span>
-          <div className="chips">
-            <button type="button" className="chip" aria-pressed={opts.quickWeek} onClick={() => set({ quickWeek: !opts.quickWeek })}>Montag bis Freitag</button>
-            <button type="button" className="chip" aria-pressed={opts.quickWeekend} onClick={() => set({ quickWeekend: !opts.quickWeekend })}>Wochenende</button>
+        {single ? (
+          <label className="check">
+            <input type="checkbox" checked={weekend ? opts.quickWeekend : opts.quickWeek} onChange={(e) => set(weekend ? { quickWeekend: e.target.checked } : { quickWeek: e.target.checked })} />
+            <span>Nur schnelle Gerichte (bis 30 Min.)</span>
+          </label>
+        ) : (
+          <div className="field" role="group" aria-label="Schnell kochen">
+            <span className="lbl">Schnell kochen (bis 30 Min.) an</span>
+            <div className="chips">
+              <button type="button" className="chip" aria-pressed={opts.quickWeek} onClick={() => set({ quickWeek: !opts.quickWeek })}>Montag bis Freitag</button>
+              <button type="button" className="chip" aria-pressed={opts.quickWeekend} onClick={() => set({ quickWeekend: !opts.quickWeekend })}>Wochenende</button>
+            </div>
+            <small className="hint">Welche Tage geplant werden, wählst du oben unter „Tage“.</small>
           </div>
-        </div>
+        )}
+        {single && (
+          <div className="field" role="group" aria-label="Wie viele Ideen?">
+            <span className="lbl">Wie viele Ideen?</span>
+            <div className="chips">
+              {IDEAS.map((n) => <button type="button" key={n} className="chip" aria-pressed={opts.ideas === n} onClick={() => set({ ideas: n })}>{n}</button>)}
+            </div>
+          </div>
+        )}
         <label className="field">
           <span className="lbl">Abwechslung mittags und abends</span>
           <select value={opts.gapWeeks} onChange={(e) => set({ gapWeeks: Number(e.target.value) })}>
@@ -135,7 +153,7 @@ export function MealSuggest({ days = [], single, setup, onBack }: { days?: strin
         {errorLine}
         <div className="stickyfoot">
           <button type="button" className="btn primary" disabled={busy !== null || (!single && (!picked.length || !opts.slots.length))} onClick={() => run("all")}>
-            {busy ? "Die KI überlegt …" : single ? "Drei Ideen holen" : "Vorschläge holen"}
+            {busy ? "Die KI überlegt …" : single ? (opts.ideas === 1 ? "Eine Idee holen" : `${opts.ideas} Ideen holen`) : "Vorschläge holen"}
           </button>
         </div>
       </div>
@@ -196,7 +214,7 @@ export function MealSuggest({ days = [], single, setup, onBack }: { days?: strin
           {busy === "apply" ? "Einen Moment …" : !chosen.length ? "Nichts ausgewählt" : `${chosen.length} ${chosen.length === 1 ? "Gericht" : "Gerichte"} übernehmen`}
         </button>
         <span>
-          {single && <button type="button" className="linkbtn" disabled={busy !== null} onClick={() => run("all")}>{busy === id(single) || busy === "all" ? "Die KI überlegt …" : "Drei andere"}</button>}
+          {single && <button type="button" className="linkbtn" disabled={busy !== null} onClick={() => run("all")}>{busy === id(single) || busy === "all" ? "Die KI überlegt …" : opts.ideas === 1 ? "Eine andere" : "Andere Ideen"}</button>}
           <button type="button" className="linkbtn" disabled={busy !== null} onClick={() => setItems(null)}>Einstellungen ändern</button>
         </span>
       </div>

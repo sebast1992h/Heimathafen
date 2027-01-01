@@ -31,6 +31,8 @@ export function AiSettingsForm({ settings: s }: { settings: AiSettings }) {
       <div hidden={provider !== "mistral"}>
         <label className="check"><input type="checkbox" name="eu" defaultChecked={s.eu} /> Verarbeitung in der EU (10 % Aufpreis)</label>
         <p className="hint">Wichtig: Schalte im Mistral-Konto das Training mit deinen Daten ab. Heimathafen kann das nicht prüfen.</p>
+        <label className="check"><input type="checkbox" name="websearch" defaultChecked={s.websearch} /> Rezeptsuche im Web (etwa 3 Cent je Suche)</label>
+        <p className="hint">Die Websuche läuft nicht über den EU-Endpunkt, auch wenn oben „Verarbeitung in der EU“ angehakt ist. Gesendet werden nur der Name des Gerichts und die Essensvorlieben.</p>
       </div>
       <div hidden={provider !== "claude"}>
         <p className="hint">Die Verarbeitung findet nicht zugesichert in der EU statt.</p>

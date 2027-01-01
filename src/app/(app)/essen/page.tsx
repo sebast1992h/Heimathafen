@@ -9,7 +9,7 @@ import { CopyDialog } from "@/components/CopyDialog";
 import { DayHead, MealCell, RecipeCard } from "@/components/MealCell";
 import { MealDialog } from "@/components/MealDialog";
 import { MealSuggest, type SuggestSetup } from "@/components/MealSuggest";
-import { getAiSettings } from "@/lib/ai";
+import { canSearch, getAiSettings } from "@/lib/ai";
 import { PlanShop } from "@/components/PlanShop";
 import { getMealPrefs, getSuggestOptions } from "@/lib/meal-prefs";
 import { prefsText } from "@/lib/meal-suggest";
@@ -60,7 +60,7 @@ export default async function EssenPage({ searchParams }: { searchParams: Promis
   }
   const defaultListId = (listOpts.find((l) => l.linked) ?? listOpts[0])?.id ?? null;
   // Vorschläge nur für Eltern am eigenen Gerät und nur mit eingerichteter KI
-  const suggest: SuggestSetup | null = ctx.canEdit && !ctx.isDisplay && getAiSettings().on ? { options: getSuggestOptions(), prefs: prefsText(getMealPrefs()), lists: listOpts, defaultListId } : null;
+  const suggest: SuggestSetup | null = ctx.canEdit && !ctx.isDisplay && getAiSettings().on ? { options: getSuggestOptions(), prefs: prefsText(getMealPrefs()), lists: listOpts, defaultListId, websearch: canSearch() } : null;
   // Die gezeigte Woche ab heute; ist sie vorbei, die nächsten sieben Tage
   const ahead = days.filter((d) => d >= today);
   const suggestDays = ahead.length ? ahead : Array.from({ length: 7 }, (_, i) => addDays(today, i));

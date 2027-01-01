@@ -4,6 +4,16 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.30.0 – 01.01.2027
+
+### Neu
+- Rezeptsuche im Web: „Rezept finden“ beim Gericht übernimmt Link, Zutaten und Bild einer gefundenen Rezeptseite. Nur mit Mistral, unter Verwaltung → KI einzuschalten; die Suche läuft nicht über den EU-Endpunkt.
+
+### Geändert
+- Essensvorschläge: „Nur schnelle Gerichte“ ist nicht mehr voreingestellt; beim einzelnen Feld ein einfacher Schalter statt der Wochentage.
+- Die Zahl der Ideen für ein einzelnes Feld ist wählbar (1 bis 5).
+- Die Begründungen zu den Vorschlägen wiederholen die eigenen Vorgaben nicht mehr.
+
 ## 0.29.0 – 01.01.2027
 
 ### Neu

@@ -1,7 +1,8 @@
 /** Einstellungen und Verbrauch für das Erfassen mit KI. Schlüssel liegen verschlüsselt, der Verlauf zeichnet nichts davon auf. */
 import { costUsd, isProvider, priceKey, type Kind, type Provider, SCHEMAS } from "./ai-core";
 import { autoModel, findModel, parseClaude, parseMistral, type ModelInfo } from "./ai-models";
-import { AiError, ask, listModels, type Material } from "./ai-provider";
+import { AiError, ask, listModels, webSearch, type Material } from "./ai-provider";
+import { SEARCH_USD } from "./recipe-search";
 import { decrypt, encrypt } from "./secret";
 import { deleteSetting, getSetting, setSetting } from "./settings";
 
@@ -18,7 +19,7 @@ export function getAiSettings() {
   const limit = Number(getSetting("ai_limit") ?? DEFAULT_LIMIT);
   return {
     on: getSetting("ai_on") === "1" && has[provider], provider, has, pick, models,
-    eu: getSetting("ai_eu") !== "0", limit: Number.isFinite(limit) && limit >= 0 ? limit : DEFAULT_LIMIT,
+    eu: getSetting("ai_eu") !== "0", websearch: getSetting("ai_websearch") === "1", limit: Number.isFinite(limit) && limit >= 0 ? limit : DEFAULT_LIMIT,
   };
 }
 export type AiSettings = ReturnType<typeof getAiSettings>;
@@ -56,7 +57,7 @@ export function modelOf(s: AiSettings) {
   return { id, auto: !picked, missing: !!picked && list.length > 0 && !found, price, label: found?.label ?? id };
 }
 
-export function saveAi(v: { on: boolean; provider: Provider; pick: Record<Provider, string>; eu: boolean; limit: number; keys: Partial<Record<Provider, string>>; remove: Provider[] }) {
+export function saveAi(v: { on: boolean; provider: Provider; pick: Record<Provider, string>; eu: boolean; websearch: boolean; limit: number; keys: Partial<Record<Provider, string>>; remove: Provider[] }) {
   for (const p of v.remove) for (const k of [`ai_key_${p}`, `ai_models_${p}`]) deleteSetting(k);
   for (const [p, k] of Object.entries(v.keys)) if (k) setSetting(`ai_key_${p}`, encrypt(k));
   deleteSetting("ai_model_claude"); // abgelöst durch ai_pick_*
@@ -64,6 +65,7 @@ export function saveAi(v: { on: boolean; provider: Provider; pick: Record<Provid
   setSetting("ai_provider", v.provider);
   for (const p of ["mistral", "claude"] as const) setSetting(`ai_pick_${p}`, v.pick[p]);
   setSetting("ai_eu", v.eu ? "1" : "0");
+  setSetting("ai_websearch", v.websearch ? "1" : "0");
   setSetting("ai_limit", String(v.limit));
 }
 
@@ -88,6 +90,29 @@ function reserve(model: string, m: Material, pages: number, eu: boolean) {
 export const pdfPages = (pdf: Buffer) => Math.min(100, Math.max(1, pdf.toString("latin1").match(/\/Type\s*\/Page(?![a-zA-Z])/g)?.length ?? Math.ceil(pdf.length / 200_000)));
 
 export const runAi = (kind: Kind, system: string, material: Material) => runSchema(SCHEMAS[kind], system, material);
+
+/** Darf im Web gesucht werden? Nur mit Mistral und eigener Zustimmung. */
+export const canSearch = (s: AiSettings = getAiSettings()) => s.on && s.provider === "mistral" && s.websearch;
+
+/** Eine Websuche, mit demselben Monatslimit und Zähler. */
+export async function runSearch(instructions: string, input: string): Promise<unknown> {
+  const s = getAiSettings();
+  if (!canSearch(s)) throw new AiError("Die Rezeptsuche ist nicht eingeschaltet.");
+  const m = modelOf(s);
+  if (m.missing) throw new AiError(`Das gewählte Modell „${m.label}“ gibt es nicht mehr. Bitte unter Verwaltung → KI ein anderes wählen.`);
+  const priced = m.price ?? m.id, hold = SEARCH_USD + costUsd(priced, 15_000, 1000);
+  if (getUsage().usd + hold > s.limit) throw new AiError(`Das Monatslimit von ${s.limit.toLocaleString("de-DE")} USD ist erreicht. Du kannst es unter Verwaltung → KI ändern.`);
+  const key = readKey(s.provider);
+  addUsage(hold, 1);
+  try {
+    const a = await webSearch(key, m.id, instructions, input);
+    addUsage(SEARCH_USD + costUsd(priced, a.inTok, a.outTok) - hold, 0);
+    return a.raw;
+  } catch (e) {
+    addUsage(-hold, -1);
+    throw e;
+  }
+}
 
 /** Eine Anfrage beim gewählten Anbieter, mit Monatslimit und Verbrauchszähler. */
 export async function runSchema(schema: Record<string, unknown>, system: string, material: Material): Promise<{ data: unknown; usd: number }> {

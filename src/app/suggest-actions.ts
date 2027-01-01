@@ -7,16 +7,22 @@ import { getDb } from "@/db";
 import { mealPlan, recipes } from "@/db/schema";
 import { audited } from "@/lib/audit";
 import { getContext } from "@/lib/auth";
-import { getAiSettings, runSchema } from "@/lib/ai";
+import { canSearch, getAiSettings, runSchema, runSearch } from "@/lib/ai";
 import { AiError } from "@/lib/ai-provider";
 import { normText } from "@/lib/ai-util";
 import { addDays, isDate, nowIn } from "@/lib/dates";
-import { cleanOptions, cleanPrefs, freeCells, history, isSlotKey, request, SCHEMA, toSuggestions, type Cell, type Suggestion } from "@/lib/meal-suggest";
-import { getMealPrefs } from "@/lib/meal-prefs";
+import { cleanOptions, cleanPrefs, conflict, freeCells, prefsText, history, isSlotKey, request, SCHEMA, toSuggestions, type Cell, type Suggestion } from "@/lib/meal-suggest";
+import { getMealPrefs, getSuggestOptions } from "@/lib/meal-prefs";
 import { planItems, type PlanItem } from "@/lib/meal-shop";
 import { setSetting } from "@/lib/settings";
 import { dishSymbol } from "@/lib/symbols";
-import type { Ingredient } from "@/lib/ingredients";
+import { splitIngredient, type Ingredient } from "@/lib/ingredients";
+import { MAX_FOUND, searchInput, searchInstructions, sources, type Found, type Source } from "@/lib/recipe-search";
+import { safeFetch } from "@/lib/safe-fetch";
+import { extractRecipe } from "@/lib/webrecipe";
+import { storeImage } from "@/lib/images";
+import { explain } from "@/lib/errors";
+import sharp from "sharp";
 import type { Result } from "@/lib/types";
 
 const fail = (error: string) => ({ error });
@@ -64,9 +70,11 @@ export async function suggestMeals(input: SuggestInput): Promise<{ ok: true; ite
   const rows = db.select().from(mealPlan).where(and(family, gte(mealPlan.date, addDays(today, -365)))).all();
   const past = history(rows);
   const known = db.select().from(recipes).where(eq(recipes.familyId, ctx.family.id)).all().map((r) => ({ title: r.title, recipeId: r.id, ingredients: parse(r.ingredientsJson), rating: r.rating }));
-  const extra = { choices: input.single ? 3 : 0, exclude: (Array.isArray(input.exclude) ? input.exclude : []).slice(0, 60).map((t) => String(t).slice(0, 80)) };
+  const extra = { choices: input.single ? options.ideas : 0, exclude: (Array.isArray(input.exclude) ? input.exclude : []).slice(0, 60).map((t) => String(t).slice(0, 80)) };
   const req = request(options, prefs, past, cells, { ...extra, recipes: known });
+  // Beim einzelnen Feld wird nur die Zahl der Ideen gemerkt, der Rest gehört zum Wochenvorschlag
   if (!one) setSetting("meal_suggest_last", JSON.stringify({ ...options, wish: "" }));
+  else if (input.single) setSetting("meal_suggest_last", JSON.stringify({ ...getSuggestOptions(), ideas: options.ideas }));
   try {
     const r = await runSchema(SCHEMA, req.system, { text: req.text });
     const items = toSuggestions(r.data, cells, past, known, options, prefs, extra);
@@ -140,3 +148,83 @@ export async function planShopping(input: { ids?: number[]; days?: string[] }): 
   const missing = [...new Set(needs.filter((n) => !n.ingredients.length && !n.extras.length).map((n) => n.dish))];
   return { ok: true, items: planItems(needs), dishes: meals.length, missing };
 }
+
+const ownRecipe = (familyId: number, id: number) =>
+  getDb().select().from(recipes).where(and(eq(recipes.id, Number(id)), eq(recipes.familyId, familyId))).get();
+
+const readPage = async (url: string) => {
+  const page = await safeFetch(url, { maxBytes: 3_000_000, accept: "text/html,application/xhtml+xml" });
+  return { url: page.finalUrl, recipe: extractRecipe(page.body.toString("utf8"), page.finalUrl) };
+};
+const loadImage = async (url: string) => (await safeFetch(url, { maxBytes: 12_000_000, accept: "image/*" })).body;
+
+/** Vorschaubild über den eigenen Server, damit der Browser keine fremde Seite anfragt. */
+async function thumb(url: string | null): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const out = await sharp(await loadImage(url), { failOn: "none", limitInputPixels: 40_000_000 }).rotate().resize({ width: 160, height: 160, fit: "cover" }).webp({ quality: 70 }).toBuffer();
+    return `data:image/webp;base64,${out.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Nur Seiten, die sich lesen lassen und Zutaten nennen. */
+async function check(source: Source): Promise<Found | null> {
+  try {
+    const { url, recipe } = await readPage(source.url);
+    if (!recipe.ingredients.length) return null;
+    const title = (recipe.title ?? source.title ?? "").slice(0, 120) || new URL(url).hostname;
+    return {
+      url, title, site: new URL(url).hostname.replace(/^www\./, ""), ingredients: recipe.ingredients.length,
+      image: recipe.imageUrl, warning: conflict(title, recipe.ingredients.map(splitIngredient), getMealPrefs()),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Rezeptseiten zu einem Gericht im Web suchen. Gespeichert wird erst mit attachRecipe. */
+export async function findRecipes(recipeId: number): Promise<{ ok: true; items: Found[] } | { error: string }> {
+  const ctx = await parent();
+  if (!ctx) return PARENTS;
+  if (!canSearch()) return fail("Die Rezeptsuche ist nicht eingeschaltet.");
+  const r = ownRecipe(ctx.family.id, recipeId);
+  if (!r) return fail("Rezept nicht gefunden.");
+  try {
+    const raw = await runSearch(searchInstructions, searchInput(r.title, prefsText(getMealPrefs())));
+    const checked = await Promise.all(sources(raw).map(check));
+    const seen = new Set<string>([r.sourceUrl ?? ""]);
+    const items = checked.filter((f): f is Found => !!f && !seen.has(f.url) && !!seen.add(f.url)).slice(0, MAX_FOUND);
+    if (!items.length) return fail("Keine passende Rezeptseite gefunden. Du kannst eine Webadresse auch selbst beim Gericht eingeben.");
+    return { ok: true, items: await Promise.all(items.map(async (i) => ({ ...i, image: await thumb(i.image) }))) };
+  } catch (e) {
+    return fail(e instanceof AiError ? e.message : "Die Suche ist fehlgeschlagen.");
+  }
+}
+
+/** Gefundene Seite am Gericht merken: Link, Zutaten und Bild. Der Name des Gerichts bleibt. */
+export const attachRecipe = audited("attachRecipe", async (recipeId: number, url: string): Promise<Result> => {
+  const ctx = await parent();
+  if (!ctx) return PARENTS;
+  const r = ownRecipe(ctx.family.id, recipeId);
+  if (!r) return fail("Rezept nicht gefunden.");
+  if (r.source === "mealie") return fail("Dieses Rezept kommt aus Mealie und hat dort schon seinen Link.");
+  try {
+    const page = await readPage(String(url).slice(0, 500));
+    if (!page.recipe.ingredients.length) return fail("Auf dieser Seite wurden keine Zutaten gefunden.");
+    const other = getDb().select().from(recipes).where(and(eq(recipes.familyId, ctx.family.id), eq(recipes.sourceUrl, page.url))).get();
+    if (other && other.id !== r.id) return fail(`Diese Seite gehört schon zu „${other.title}“.`);
+    let imageName = r.imageName;
+    if (page.recipe.imageUrl) {
+      try { imageName = await storeImage(await loadImage(page.recipe.imageUrl)); } catch { /* ohne Bild weiter */ }
+    }
+    getDb().update(recipes).set({
+      source: "web", sourceUrl: page.url, imageName, emoji: imageName ? null : r.emoji, ingredientsJson: JSON.stringify(page.recipe.ingredients.map(splitIngredient)),
+    }).where(eq(recipes.id, r.id)).run();
+  } catch (e) {
+    return fail(explain(e, "Die Webseite"));
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+});

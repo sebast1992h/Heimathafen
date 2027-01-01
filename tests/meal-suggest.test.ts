@@ -47,6 +47,12 @@ describe("Essensvorschläge", () => {
     expect(conflict("Satay", [{ name: "Erdnussbutter", spec: "" }], cleanPrefs({ allergies: "Erdnuss" }))).toContain("erdnuss");
     expect(conflict("Reis", [], prefs)).toBe("");
   });
+  it("hat schnelles Kochen nicht voreingestellt und merkt 1 bis 5 Ideen", () => {
+    expect(cleanOptions({})).toMatchObject({ quickWeek: false, quickWeekend: false, ideas: 3 });
+    expect(cleanOptions({ ideas: "5" }).ideas).toBe(5);
+    expect(cleanOptions({ ideas: 9 }).ideas).toBe(3);
+    expect(request(DEFAULT_OPTIONS, DEFAULT_PREFS, past, [cells[1]], { choices: 1 }).system).toContain("genau einen Vorschlag");
+  });
   it("räumt Eingaben auf", () => {
     expect(cleanOptions({ slots: ["x"], creativity: "wild", gapWeeks: "4" })).toMatchObject({ slots: ["dinner"], creativity: "mischung", gapWeeks: 4 });
     expect(cleanPrefs({ diet: "fleisch", persons: -1 })).toMatchObject({ diet: "alles", persons: 0 });

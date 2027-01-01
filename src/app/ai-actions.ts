@@ -48,7 +48,7 @@ export const saveAiSettings = audited("saveAiSettings", async (fd: FormData): Pr
   const on = fd.get("on") === "on";
   const current = getAiSettings().has;
   if (on && !keys[provider] && (!current[provider] || remove.includes(provider))) return fail("Zum Einschalten fehlt der API-Schlüssel des gewählten Anbieters.");
-  saveAi({ on, provider, pick, eu: fd.get("eu") === "on", limit, keys, remove });
+  saveAi({ on, provider, pick, eu: fd.get("eu") === "on", websearch: fd.get("websearch") === "on", limit, keys, remove });
   // Neuer Schlüssel oder noch keine Liste: gleich nachsehen. Scheitert das, hilft später „Modelle aktualisieren“.
   const now = getAiSettings();
   for (const p of ["mistral", "claude"] as const) if (now.has[p] && (keys[p] || (p === provider && !now.models[p].list.length))) await refreshModels(p).catch(() => {});

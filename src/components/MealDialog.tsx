@@ -5,6 +5,7 @@ import { ActionButton, ActionForm } from "./ActionForm";
 import { CopyDialog } from "./CopyDialog";
 import { MealSuggest, type SuggestSetup } from "./MealSuggest";
 import { Rating } from "./Rating";
+import { RecipeFind } from "./RecipeFind";
 import { CoursePicker } from "./CoursePicker";
 import { ShoppingInput } from "./ShoppingInput";
 import { DishTiles } from "./DishTiles";
@@ -239,6 +240,7 @@ export function MealDialog(props: {
           <CoursePicker value={course} onChange={setCourse} onCommit={async (v) => { const r = await setMealCourse(meal.id, v); if ("error" in r) setError(r.error); }} />
         )}
         {recipe?.sourceUrl && <RecipeLink url={recipe.sourceUrl} source={recipe.source} isDisplay={props.isDisplay} />}
+        {recipe && !meal.leftover && props.suggest?.websearch && <RecipeFind key={`f${recipe.id}`} recipeId={recipe.id} source={recipe.source} />}
         {lists.length > 0 && (
           <button type="button" className="bigrow main" onClick={() => shop(recipe ? fromRecipe(recipe) : emptyPrep(), true)}>
             <span className="i">🛒</span><span><b>Einkaufen</b>{known && <small>{known}</small>}</span><span className="go" aria-hidden>›</span>
@@ -278,6 +280,7 @@ export function MealDialog(props: {
         </div>
         {recipe && props.canEdit && !props.isDisplay && <Rating key={recipe.id} recipeId={recipe.id} rating={recipe.rating} />}
         {recipe?.sourceUrl && <RecipeLink url={recipe.sourceUrl} source={recipe.source} isDisplay={props.isDisplay} />}
+        {recipe && props.suggest?.websearch && <RecipeFind key={`f${recipe.id}`} recipeId={recipe.id} source={recipe.source} />}
         {recipe && recipe.ingredients.length > 0 && (
           <>
             <div className="sect">Zutaten</div>
