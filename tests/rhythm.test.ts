@@ -35,6 +35,17 @@ describe("Rhythmen", () => {
     expect(missedSince({ days: "1", startsOn: "2026-12-01" }, "2026-12-29", null, "2026-12-29")).toBeNull(); // nichts von vor dem Update
     expect(missedSince({ days: "1", startsOn: "2026-12-01" }, "2026-12-30", null, "2026-12-27")).toBe("2026-12-28");
   });
+  it("was am nächsten Tag ohnehin ansteht, wird nicht überfällig", () => {
+    const daily = { days: "", startsOn: "2026-12-01" }, school = { days: "1,2,3,4,5", startsOn: "2026-12-01" };
+    expect(missedSince(daily, "2027-01-04")).toBeNull();
+    expect(missedSince({ days: "1,2,3,4,5,6,7", startsOn: "2026-12-01" }, "2027-01-04")).toBeNull();
+    expect(missedSince(school, "2026-12-31", "2026-12-28")).toBeNull(); // Di und Mi: es steht ja wieder an
+    expect(missedSince(school, "2027-01-02", "2026-12-28")).toBe("2027-01-01"); // Freitag: Samstag steht es nicht an
+    expect(missedSince(school, "2027-01-03", "2026-12-31")).toBe("2027-01-01"); // bleibt übers Wochenende
+    expect(missedSince(school, "2027-01-04", "2026-12-31")).toBeNull(); // Montag: steht regulär an
+    expect(missedSince({ days: "5", startsOn: "2026-12-01" }, "2027-01-08", "2026-12-25")).toBe("2027-01-01"); // nur freitags: wie bisher
+    expect(missedSince(school, "2027-01-04", "2027-01-01")).toBeNull();
+  });
   it("verpasste Termine nur bei größerem Abstand und nichts von früher", () => {
     const c = { ...month("day:1"), startsOn: "2026-01-01", repeatSince: "2026-12-28" };
     expect(missedSince(c, "2026-12-29")).toBeNull();

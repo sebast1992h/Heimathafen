@@ -78,7 +78,9 @@ describe("Abwechseln bei normalen Aufgaben", () => {
 describe("Liegengebliebenes bleibt stehen", () => {
   it("einmal, bei derselben Person, bis zum Haken", async () => {
     const start = await ago(10), third = await ago(3);
-    sql.prepare("insert into chores (family_id, title, rotate_ids, points, needs_approval, starts_on) values (1, 'Müll', '2,3', 1, 0, ?)").run(start);
+    const { isoWeekday } = await import("@/lib/dates");
+    const days = [third, await ago(2), await ago(-1)].map(isoWeekday).join(",");
+    sql.prepare("insert into chores (family_id, title, days, rotate_ids, points, needs_approval, starts_on) values (1, 'Müll', ?, '2,3', 1, 0, ?)").run(days, start);
     sql.prepare("insert into chore_completions (chore_id, date, points_user_id, points, status, created_at) values (?, ?, 2, 1, 'approved', 0)").run(rows()[0].id, third);
     let list = await due();
     expect(list).toHaveLength(1);

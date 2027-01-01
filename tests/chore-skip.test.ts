@@ -43,7 +43,10 @@ beforeEach(() => { sql.exec("delete from chores; delete from chore_completions; 
 describe("Für heute auslassen", () => {
   it("nimmt auch Liegengebliebenes weg, ohne Punkte; morgen geht es normal weiter", async () => {
     const id = chore({ who: 2, start: add(today, -5) });
-    expect((await due())[0].carriedSince).toBe(add(today, -5));
+    // zwei Wochentage ohne Nachbarn: tägliche Aufgaben bleiben nie liegen
+    const { isoWeekday } = await import("@/lib/dates");
+    sql.prepare("update chores set days = ? where id = ?").run(`${isoWeekday(add(today, -4))},${isoWeekday(add(today, 1))}`, id);
+    expect((await due())[0].carriedSince).toBe(add(today, -4));
     expect(await A.skipChore(id)).toEqual({ ok: true });
     expect(await due()).toHaveLength(0);
     expect(count("chore_completions") + count("point_ledger")).toBe(0);

@@ -69,7 +69,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: ["Beim Anlegen mindestens zwei Personen in der gewünschten Reihenfolge antippen.", "**Abwechselnd** wählen."],
     note: "Die nächste Person ist dran, sobald die Aufgabe erledigt ist. Wer abwesend ist, wird übersprungen.", href: "/aufgaben", link: "Zu den Aufgaben" },
   { id: "ueberfaellig", area: "aufgaben", q: "Warum steht da „Überfällig“?", words: "liegen geblieben verpasst alt wegbekommen",
-    text: "Nicht Erledigtes bleibt stehen, bis es abgehakt ist. Auch nach mehreren verpassten Tagen steht es nur einmal da.",
+    text: "Nicht Erledigtes bleibt stehen, bis es abgehakt ist, und steht dabei nur einmal da. Was am nächsten Tag ohnehin wieder ansteht, etwa Zähne putzen, wird nicht überfällig. Bei Mo–Fr kann nur der Freitag überfällig werden, und am Montag verschwindet die Markierung wieder.",
     note: "Hat es sich erledigt, tippen Eltern auf den Stift und wählen **Für heute auslassen**. Dann ist auch das Überfällige weg.", href: "/aufgaben", link: "Zu den Aufgaben" },
   { id: "allgemein", area: "aufgaben", q: "Was sind Aufgaben unter „Allgemein“?", words: "für alle wer wars niemand punkte familie",
     text: "Sie gehören niemandem fest, jeder darf sie machen. Gibt es Punkte, fragt das Wanddisplay beim Abhaken „Wer war’s?“.", kid: "Diese Aufgaben darf jeder machen. Tippe danach auf dein Bild, dann bekommst du die Punkte.", href: "/aufgaben", link: "Zu den Aufgaben" },

@@ -4,6 +4,9 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.28.1", date: "01.01.2027", items: [
+    { emoji: "🪥", title: "Weniger „Überfällig“", text: "Was am nächsten Tag ohnehin wieder ansteht, wie Zähne putzen, wird nicht mehr als überfällig markiert." },
+  ] },
   { version: "0.28.0", date: "31.12.2026", items: [
     { emoji: "💛", title: "Momente und Danke", text: "Halte bei „Alle Hände an Deck“ fest, was sonst niemand sieht. Mit einem Tipp wird daraus ein Danke-Zettel aufs Handy.", href: "/alltag", link: "Moment festhalten" },
     { emoji: "🗓️", title: "Monatsrückblick", text: "Drei kurze Fragen, jedes Elternteil für sich. Die Antworten seht ihr, wenn alle fertig sind. Auf Wunsch erinnert euch Heimathafen am ersten Sonntag im Monat." },
