@@ -22,6 +22,9 @@ import { choreCompletions, chores } from "@/db/schema";
 import { Avatar } from "@/components/Avatar";
 import { AiSettingsForm, AiTestButton } from "@/components/AiSettings";
 import { getAiSettings, getUsage, modelOf } from "@/lib/ai";
+import { getMealPrefs } from "@/lib/meal-prefs";
+import { prefsText } from "@/lib/meal-suggest";
+import { MealPrefsForm } from "@/components/MealPrefsForm";
 import { PROVIDERS } from "@/lib/ai-core";
 import { VersionSection } from "@/components/VersionSection";
 import { NewsSection } from "@/components/NewsSection";
@@ -57,6 +60,7 @@ const TABS = [
   ["profile", "Familie"],
   ["aufgaben", "Aufgaben"],
   ["regeln", "Terminregeln"],
+  ["essen", "Essen"],
   ["anzeige", "Anzeige"],
   ["verbindungen", "Verbindungen"],
   ["ki", "KI"],
@@ -114,6 +118,7 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
         )}
         {tab === "regeln" && <RuleSection ctx={ctx} neu={q.neu?.slice(0, 100)} />}
         {tab === "aufgaben" && <AufgabenTab ctx={ctx} today={today} people={people} who={who} />}
+        {tab === "essen" && <EssenTab />}
         {tab === "anzeige" && <AnzeigeTab ctx={ctx} />}
         {tab === "verbindungen" && (
           <>
@@ -134,12 +139,29 @@ export default async function VerwaltungPage({ searchParams }: { searchParams: P
   );
 }
 
+function EssenTab() {
+  const prefs = getMealPrefs(), on = getAiSettings().on;
+  return (
+    <>
+      <h2 className="h3">Essensvorlieben</h2>
+      <div className="list">
+        <div className="row-item">
+          <span>{prefsText(prefs)}</span>
+          <small className="hint">Gilt für die ganze Familie{prefs.persons ? `, ${prefs.persons} Personen` : ""}</small>
+          <span style={{ marginLeft: "auto" }}><ModalButton label="Ändern" title="Essensvorlieben" className="btn small"><MealPrefsForm prefs={prefs} /></ModalButton></span>
+        </div>
+        <p className="hint">{on ? "Wird bei „✨ Vorschlagen“ im Essensplan berücksichtigt." : <>Für Vorschläge im Essensplan muss die <Link className="link" href="/verwaltung?tab=ki">KI eingerichtet</Link> sein.</>}</p>
+      </div>
+    </>
+  );
+}
+
 function KiTab() {
   const s = getAiSettings(), u = getUsage(), m = modelOf(s);
   const usd = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   return (
     <>
-      <h2 className="h3">Erfassen mit KI</h2>
+      <h2 className="h3">KI</h2>
       <div className="list">
         <div className="row-item">
           <span>{s.on ? `Ein: ${PROVIDERS[s.provider]}, ${m.label}${m.auto ? " (automatisch)" : ""}` : "Aus"}</span>

@@ -4,11 +4,12 @@ import { CopyDialog } from "./CopyDialog";
 import { MealDialog, Thumb } from "./MealDialog";
 import { MealMenu, type Dish } from "./MealMenu";
 import { ModalShell } from "./Modal";
+import type { SuggestSetup } from "./MealSuggest";
 import { colorVars } from "@/lib/colors";
 import { MAIN_COURSE } from "@/lib/courses";
 import type { ListOpt, RecipeInfo } from "@/lib/types";
 
-type Common = { canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string> };
+type Common = { canEdit: boolean; isDisplay: boolean; lists: ListOpt[]; defaultListId: number | null; tiles: RecipeInfo[]; symbols: Record<string, string>; suggest?: SuggestSetup | null };
 
 export function MealCell({
   date, slot, color, heading, dishes, ...c
@@ -75,7 +76,7 @@ export function RecipeCard({ recipe, ...c }: { recipe: RecipeInfo } & Common) {
     <>
       <button type="button" className="rcard" onClick={() => setOpen(true)}>
         <span className="rimg"><Thumb imageName={recipe.imageName} emoji={recipe.emoji} size="lg" /></span>
-        <b>{recipe.title}</b>
+        <b>{recipe.title}{c.canEdit && !c.isDisplay && recipe.rating !== 0 && <span aria-label={recipe.rating > 0 ? "Daumen hoch" : "Daumen runter"}> {recipe.rating > 0 ? "👍" : "👎"}</span>}</b>
         <small>{recipe.source === "mealie" ? "Mealie" : recipe.source === "web" ? "Webseite" : "Eigenes"}</small>
       </button>
       {open && (

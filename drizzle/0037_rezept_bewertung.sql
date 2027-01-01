@@ -1,0 +1,1 @@
+ALTER TABLE `recipes` ADD `rating` integer DEFAULT 0 NOT NULL;

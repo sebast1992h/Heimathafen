@@ -4,6 +4,18 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.29.0 – 01.01.2027
+
+### Neu
+- Essensvorschläge mit KI (nur Eltern): für gewählte Tage und Mahlzeiten oder drei Ideen für ein einzelnes Feld, mit Abwählen und Ersatz, bevor etwas gespeichert wird.
+- Essensvorlieben der Familie unter Verwaltung → Essen.
+- Gerichte bewerten (nur Eltern): Beliebtes wird bevorzugt vorgeschlagen, was nicht ankam gar nicht mehr.
+- Wocheneinkauf: die Zutaten aller geplanten Gerichte zusammengefasst auf eine Liste.
+
+### Behoben
+- „Frohes neues Jahr“ lag über den Knöpfen geöffneter Dialoge.
+- Dialoge aus dem „⋯“-Menü am Handy (z. B. „Woche kopieren“) hatten eine zu kleine, blasse Schrift.
+
 ## 0.28.1 – 01.01.2027
 
 ### Geändert

@@ -87,10 +87,12 @@ function reserve(model: string, m: Material, pages: number, eu: boolean) {
 }
 export const pdfPages = (pdf: Buffer) => Math.min(100, Math.max(1, pdf.toString("latin1").match(/\/Type\s*\/Page(?![a-zA-Z])/g)?.length ?? Math.ceil(pdf.length / 200_000)));
 
+export const runAi = (kind: Kind, system: string, material: Material) => runSchema(SCHEMAS[kind], system, material);
+
 /** Eine Anfrage beim gewählten Anbieter, mit Monatslimit und Verbrauchszähler. */
-export async function runAi(kind: Kind, system: string, material: Material): Promise<{ data: unknown; usd: number }> {
+export async function runSchema(schema: Record<string, unknown>, system: string, material: Material): Promise<{ data: unknown; usd: number }> {
   let s = getAiSettings();
-  if (!s.on) throw new AiError("Das Erfassen mit KI ist nicht eingerichtet.");
+  if (!s.on) throw new AiError("Die KI ist nicht eingerichtet.");
   // Höchstens einmal am Tag nachsehen, ob sich die Modelle geändert haben
   if (Date.now() - s.models[s.provider].at > 86_400_000) {
     await refreshModels(s.provider).catch(() => {});
@@ -105,7 +107,7 @@ export async function runAi(kind: Kind, system: string, material: Material): Pro
   const key = readKey(s.provider);
   addUsage(hold, 1);
   try {
-    const a = await ask({ provider: s.provider, key, model: m.id, eu, system, schema: SCHEMAS[kind], material });
+    const a = await ask({ provider: s.provider, key, model: m.id, eu, system, schema, material });
     const usd = costUsd(priced, a.inTok, a.outTok, pages, eu);
     addUsage(usd - hold, 0);
     return { data: a.data, usd };
