@@ -4,7 +4,9 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bringAccounts, bringLinks, listItems, lists } from "@/db/schema";
 import { BringAuthError, getBringList, pushBringChanges, type Change } from "./bring";
-import { planSync } from "./bring-plan";
+import { planSync, type RemoteItem } from "./bring-plan";
+import { bringCatalog, refreshCatalog } from "./bring-catalog";
+import { translator } from "./item-names";
 import { explain } from "./errors";
 import { categoryFor } from "./category-db";
 
@@ -28,13 +30,17 @@ async function runSync(linkId: number): Promise<string | null> {
     return null;
   }
   try {
-    const remote = await getBringList(acc, link.bringListUuid);
+    await refreshCatalog();
+    const names = translator(bringCatalog());
+    const raw = await getBringList(acc, link.bringListUuid);
+    const german = (i: RemoteItem) => ({ ...i, name: names.fromBring(i.name) });
+    const remote = { purchase: raw.purchase.map(german), recently: raw.recently.map(german) };
     const local = db.select().from(listItems).where(eq(listItems.listId, link.listId)).all();
     const plan = planSync(local, remote.purchase, remote.recently, () => crypto.randomUUID());
 
     const familyId = db.select().from(lists).where(eq(lists.id, link.listId)).get()?.familyId ?? 0;
     const cats = new Map(plan.insert.map((i) => [i.bringUuid, categoryFor(familyId, i.text)]));
-    await pushBringChanges(acc, link.bringListUuid, plan.push.map((p): Change => ({ itemId: p.name, spec: p.spec, uuid: p.uuid, operation: OP[p.kind] })));
+    await pushBringChanges(acc, link.bringListUuid, plan.push.map((p): Change => ({ itemId: names.toBring(p.name), spec: p.spec, uuid: p.uuid, operation: OP[p.kind] })));
 
     db.transaction((tx) => {
       for (const p of plan.push) {

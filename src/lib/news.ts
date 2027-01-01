@@ -4,6 +4,9 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.31.0", date: "01.01.2027", items: [
+    { emoji: "🛒", title: "Einkauf passt besser zu Bring!", text: "„vegane Milch“ steht jetzt als Milch mit dem Zusatz vegan auf der Liste, und Namen werden mit dem Bring!-Katalog abgeglichen." },
+  ] },
   { version: "0.30.1", date: "01.01.2027", items: [
     { emoji: "🔎", title: "Rezeptsuche nachgebessert", text: "Die Suche findet auch Seiten, die Mistral nur im Antworttext nennt. Findet sie nichts, sagt die Meldung, woran es lag." },
   ] },

@@ -21,6 +21,7 @@ import {
   hashSecret, setUnlock, verifySecret,
 } from "@/lib/auth";
 import { isColorKey } from "@/lib/colors";
+import { newItem } from "@/lib/list-item";
 import { categoryFor, rememberCategory } from "@/lib/category-db";
 import { isCategory } from "@/lib/categories";
 import { buildGoogleEvent, composeTitle } from "@/lib/gcal-write";
@@ -850,7 +851,7 @@ export const addListItem = audited("addListItem", async (listId: number, fd: For
   if (!(await listOf(ctx, listId))) return fail("Liste nicht gefunden.");
   const text = str(fd, "text").slice(0, ITEM_MAX), spec = str(fd, "spec").slice(0, 40);
   if (!text) return fail("Bitte etwas eingeben.");
-  getDb().insert(listItems).values({ listId, text, spec, category: categoryFor(ctx.family.id, text) }).run();
+  getDb().insert(listItems).values({ listId, ...newItem(ctx.family.id, text, spec) }).run();
   syncListSoon(listId);
   refresh();
   return ok;
