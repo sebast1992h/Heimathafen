@@ -4,6 +4,12 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.28.1 – 01.01.2027
+
+### Geändert
+
+- Aufgaben, die am nächsten Tag ohnehin wieder anstehen (etwa täglich Zähne putzen), werden nicht mehr als überfällig markiert. Bei Mo–Fr kann nur der Freitag überfällig werden, und am Montag verschwindet die Markierung wieder.
+
 ## 0.28.0 – 31.12.2026
 
 ### Neu

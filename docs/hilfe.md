@@ -121,7 +121,7 @@ Die nächste Person ist dran, sobald die Aufgabe erledigt ist. Wer abwesend ist,
 
 ### Warum steht da „Überfällig“?
 
-Nicht Erledigtes bleibt stehen, bis es abgehakt ist. Auch nach mehreren verpassten Tagen steht es nur einmal da.
+Nicht Erledigtes bleibt stehen, bis es abgehakt ist, und steht dabei nur einmal da. Was am nächsten Tag ohnehin wieder ansteht, etwa Zähne putzen, wird nicht überfällig. Bei Mo–Fr kann nur der Freitag überfällig werden, und am Montag verschwindet die Markierung wieder.
 
 Hat es sich erledigt, tippen Eltern auf den Stift und wählen **Für heute auslassen**. Dann ist auch das Überfällige weg.
 
