@@ -85,7 +85,7 @@ Für Push-Mitteilungen und die Installation als App auf dem iPhone braucht es HT
 
 ## Eure Daten
 
-Alle Daten liegen auf eurem Rechner. Nach außen geht nur, was eine Funktion braucht, die ihr nutzt: Wetter (Ortskoordinaten), Schulferien (Bundesland) sowie die Dienste, die ihr selbst verbindet. Wenn ihr das Erfassen mit KI einschaltet, geht das jeweils gewählte Foto, PDF oder der Text an den KI-Anbieter ([Details](docs/handbuch.md#aus-foto-oder-text-erfassen-ki-freiwillig)).
+Alle Daten liegen auf eurem Rechner. Nach außen geht nur, was eine Funktion braucht, die ihr nutzt: Wetter (Ortskoordinaten), Schulferien (Bundesland) sowie die Dienste, die ihr selbst verbindet. Wenn ihr das Erfassen mit KI einschaltet, geht das jeweils gewählte Foto, PDF oder der Text an den KI-Anbieter (bei der freiwilligen Rezeptsuche der Name des Gerichts und die Essensvorlieben) ([Details](docs/handbuch.md#aus-foto-oder-text-erfassen-ki-freiwillig)).
 
 Heimathafen ist ein Freizeitprojekt ohne Gewähr. Stellt es nicht ohne HTTPS ins Internet und macht Datensicherungen.
 

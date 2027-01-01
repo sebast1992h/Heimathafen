@@ -41,7 +41,7 @@ describe("Vorschläge holen und übernehmen", () => {
     const db = getDb();
     const family = db.insert(families).values({ name: "Test" }).returning().get();
     ctx = { family, user: { id: 1, role: "admin" }, people: [{ id: 1, name: "Geheimname" }], canEdit: true, isDisplay: false, tz: "Europe/Berlin" };
-    saveAi({ on: true, provider: "claude", pick: { mistral: "", claude: "" }, eu: true, limit: 5, keys: { claude: "sk-test-123456" }, remove: [] });
+    saveAi({ on: true, provider: "claude", pick: { mistral: "", claude: "" }, eu: true, websearch: false, limit: 5, keys: { claude: "sk-test-123456" }, remove: [] });
     const day = addDays(nowIn("Europe/Berlin").date, 1), next = addDays(day, 1);
     db.insert(mealPlan).values({ familyId: family.id, date: day, slot: "dinner", title: "Pizza" }).run();
 

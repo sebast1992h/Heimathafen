@@ -4,6 +4,10 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.30.0", date: "01.01.2027", items: [
+    { emoji: "🔎", title: "Rezept finden", text: "Beim Gericht sucht die KI passende Rezeptseiten und übernimmt Link, Zutaten und Bild. Nur mit Mistral, unter Verwaltung → KI einzuschalten; die Suche läuft nicht über den EU-Endpunkt." },
+    { emoji: "✨", title: "Vorschläge verständlicher", text: "Für ein einzelnes Essen wählst du 1 bis 5 Ideen. Schnelle Gerichte sind nicht mehr voreingestellt.", href: "/essen", link: "Zum Essensplan" },
+  ] },
   { version: "0.29.0", date: "01.01.2027", items: [
     { emoji: "✨", title: "Essen vorschlagen", text: "Die KI schlägt aus eurer bisherigen Planung eine Woche oder ein einzelnes Essen vor. Vorlieben stellst du unter Verwaltung → Essen ein.", href: "/essen", link: "Zum Essensplan" },
     { emoji: "👍", title: "Gerichte bewerten", text: "Eltern geben Daumen hoch oder runter, die Vorschläge richten sich danach." },

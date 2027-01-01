@@ -183,9 +183,10 @@ Das geplante Essen antippen und **Einkaufen** wählen. Mit **Beim Gericht merken
 
 ### Kann mir Heimathafen Essen vorschlagen?
 
-1. Im Essensplan **✨ Vorschlagen** antippen. Für ein einzelnes Essen: auf ein leeres Feld tippen und **✨ Vorschlagen lassen** wählen.
+1. Im Essensplan **✨ Vorschlagen** antippen. Für ein einzelnes Essen: auf ein leeres Feld tippen, **✨ Vorschlagen lassen** wählen und einstellen, wie viele Ideen du willst.
 2. Mahlzeiten, Tage und Wünsche wählen und die Vorschläge holen.
 3. Abwählen, was nicht zusagt, mit ↻ Ersatz holen und **übernehmen**.
+4. Zum Nachkochen: das Gericht antippen und **🔎 Rezept finden** wählen. Dafür unter Verwaltung → KI die **Rezeptsuche im Web** einschalten (nur Mistral, nicht über den EU-Endpunkt).
 
 Nur für Eltern am eigenen Gerät und mit eingerichteter KI. Vorlieben wie vegetarisch stellst du einmal unter Verwaltung → **Essen** ein. Bei Allergien immer selbst prüfen.
 

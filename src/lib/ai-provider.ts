@@ -72,6 +72,18 @@ async function mistral({ key, model, eu, system, schema, material }: Req): Promi
 
 export const ask = (req: Req): Promise<Answer> => (req.provider === "claude" ? claude(req) : mistral(req));
 
+/**
+ * Websuche bei Mistral. Läuft über die Conversations-Schnittstelle, die es nur am allgemeinen
+ * Endpunkt gibt, nicht am EU-Endpunkt. `store: false`: das Gespräch wird nicht beim Anbieter abgelegt.
+ */
+export async function webSearch(key: string, model: string, instructions: string, input: string): Promise<{ raw: unknown; inTok: number; outTok: number }> {
+  const j = await post(`${base("https://api.mistral.ai")}/v1/conversations`, { authorization: `Bearer ${key}` }, {
+    model, inputs: input, instructions, tools: [{ type: "web_search" }], store: false, stream: false,
+  });
+  const u = j?.usage ?? {};
+  return { raw: j, inTok: (Number(u.prompt_tokens) || 0) + (Number(u.connector_tokens) || 0), outTok: Number(u.completion_tokens) || 0 };
+}
+
 /** Die Modell-Liste des Anbieters. Schickt nur den Schlüssel, keine Inhalte. */
 export async function listModels(provider: Provider, key: string, eu: boolean): Promise<unknown> {
   const url = provider === "claude" ? `${base("https://api.anthropic.com")}/v1/models?limit=1000` : `${base(eu ? "https://api.eu.mistral.ai" : "https://api.mistral.ai")}/v1/models`;

@@ -38,7 +38,7 @@ export const ACTIONS = {
   saveList: a("listen", "Liste gespeichert"), reorderListItems: a("listen", "Liste sortiert", { minor: true }), deleteList: a("listen", "Liste gelöscht"),
   pickerPrepare: a("essen", "Rezept übernommen", { minor: true }), addIngredientsToList: a("essen", "Einkauf zum Essen auf die Liste gesetzt"), setRecipeExtras: a("essen", "Gemerkten Einkauf geändert"), setItemSymbol: a("essen", "Symbol geändert", { minor: true }),
   rateRecipe: a("essen", "Gericht bewertet", { minor: true }), addPlanToList: a("essen", "Einkauf für den Essensplan auf die Liste gesetzt"),
-  applySuggestions: a("essen", "Essensvorschläge übernommen"), saveMealPrefs: a("essen", "Essensvorlieben gespeichert"),
+  applySuggestions: a("essen", "Essensvorschläge übernommen"), attachRecipe: a("essen", "Rezept aus dem Web zum Gericht gespeichert"), saveMealPrefs: a("essen", "Essensvorlieben gespeichert"),
   saveMeal: a("essen", "Essen geplant"), copyMeals: a("essen", "Essensplan kopiert"), setMealCourse: a("essen", "Gang geändert", { minor: true }),
   deleteMeal: a("essen", "Essen entfernt"), deleteRecipe: a("essen", "Rezept gelöscht"),
   uploadRecipeImage: a("essen", "Rezeptbild geändert"), reloadRecipeImage: a("essen", "Rezeptbild neu geladen", { minor: true }),
@@ -94,7 +94,7 @@ export const metaOf = (name: string): ActionMeta => (ACTIONS as Record<string, A
 
 /** Serveraktionen, die bewusst nicht im Verlauf stehen: nur lesend, Anmeldung, Gerät oder reiner Abgleich. */
 export const NOT_AUDITED = [
-  "suggestMeals", "planShopping",
+  "suggestMeals", "planShopping", "findRecipes",
   "dismissNews", "hideStart", "setup", "login", "logout", "setDisplayMode", "unlock", "lock", "setFilter", "searchEvents", "findPlaces", "savePushSubscription",
   "removePushSubscription", "getPushKey", "sendTestPush", "markNotificationsRead", "pickerSearch", "recipeDetails", "previewTrip", "readImport",
   "shoppingSuggestions", "restoreBackup", "syncGoogleNow", "refreshGoogleCalendars", "syncBringNow", "refreshBringLists", "undoActivity", "clearHistory", "testAi", "refreshAiModels", "aiAnalyze", "readNote", "immichChoices", "previewImmichPhotos", "syncImmichNow",
