@@ -4,6 +4,9 @@ export type NewsItem = { emoji: string; title: string; text: string; href?: stri
 export type NewsRelease = { version: string; date: string; items: NewsItem[] };
 
 export const NEWS: NewsRelease[] = [
+  { version: "0.30.1", date: "01.01.2027", items: [
+    { emoji: "🔎", title: "Rezeptsuche nachgebessert", text: "Die Suche findet auch Seiten, die Mistral nur im Antworttext nennt. Findet sie nichts, sagt die Meldung, woran es lag." },
+  ] },
   { version: "0.30.0", date: "01.01.2027", items: [
     { emoji: "🔎", title: "Rezept finden", text: "Beim Gericht sucht die KI passende Rezeptseiten und übernimmt Link, Zutaten und Bild. Nur mit Mistral, unter Verwaltung → KI einzuschalten; die Suche läuft nicht über den EU-Endpunkt." },
     { emoji: "✨", title: "Vorschläge verständlicher", text: "Für ein einzelnes Essen wählst du 1 bis 5 Ideen. Schnelle Gerichte sind nicht mehr voreingestellt.", href: "/essen", link: "Zum Essensplan" },
