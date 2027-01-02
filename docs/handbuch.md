@@ -10,6 +10,7 @@
 - [Haustiere](#haustiere)
 - [Alle Hände an Deck](#alle-hände-an-deck)
 - [Ablauf Aufgaben und Punkte](#ablauf-aufgaben-und-punkte)
+- [Konfetti und Effekte](#konfetti-und-effekte)
 - [Listen und Bring!](#listen-und-bring)
 - [Packlisten](#packlisten)
 - [Essensplan, Rezepte und Mealie](#essensplan-rezepte-und-mealie)
@@ -18,6 +19,7 @@
 - [Aufgaben-Backlog und geschätzte Zeit](#aufgaben-backlog-und-geschätzte-zeit)
 - [Verwaltung, Schulkinder und „Mein Gerät“](#verwaltung-schulkinder-und-mein-gerät)
 - [Expeditionen (größere Vorhaben im Backlog)](#expeditionen-größere-vorhaben-im-backlog)
+- [Terminregeln](#terminregeln)
 - [Ansicht, Feiertage, Suche, Stundenplan, Listen](#ansicht-feiertage-suche-stundenplan-listen)
 
 ## Am Handy
@@ -154,6 +156,15 @@ Unter **Aufgaben → 💛 Alle Hände an Deck** sehen Eltern, wer woran denkt, w
 - **Mehr als zwei Profile mit Elternrolle:** Beim Start wählt ihr, wer mitmacht.
 - **Wer es sieht:** nur Eltern am eigenen Gerät, nie das Wanddisplay. Im Verlauf steht nichts davon, Rückgängig gibt es hier also nicht. In der Datensicherung ist es enthalten.
 
+## Konfetti und Effekte
+
+- **Konfetti** beim Abhaken, ein großer Regen, wenn für die Person heute alles erledigt ist. Bei „Bewegung reduzieren“ am Gerät bleibt es aus.
+- **Schatztruhe:** öffnet sich, wenn ein Schatz freigegeben ist.
+- **Geburtstag:** ein kleiner Ballon am Bild der Person; antippen lässt die Ballons steigen. Erkannt aus dem Geburtsdatum oder einem Geburtstag im Kalender.
+- **Silvester:** eine Rakete zum Zünden auf jeder Seite, um Mitternacht startet das Feuerwerk von selbst, wenn die App offen ist.
+
+Unter **Verwaltung → Anzeige → Effekte** lässt sich jeder Effekt getrennt für Wanddisplay, Eltern und Kinder abschalten.
+
 ## Neuigkeiten und neue Versionen
 
 Unter **Verwaltung → Neuigkeiten** stehen die laufende Version und eine kurze Erklärung der neuen Funktionen. Nach einem Update sehen Eltern auf ihrem Gerät einen Hinweis, bis sie ihn öffnen oder schließen; das Wanddisplay zeigt ihn nicht. Dort lässt sich auch die Prüfung auf neue Versionen einschalten: Heimathafen fragt dann einmal am Tag bei GitHub nach dem neuesten Release und meldet es den Eltern. Aktualisiert wird nie von selbst.
@@ -174,7 +185,7 @@ Eltern, die mit eigenem Konto auf dem Handy angemeldet sind, brauchen für ihre 
 
 **Schätze:** Fehlen noch Punkte, zeigt die Karte „Noch 37 Punkte“ für das angemeldete Kind oder die oben gewählte Person. Offene Anfragen sind schon abgezogen, derselbe Punkt lässt sich also nicht zweimal ausgeben.
 
-Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. **Wiederkehrende Aufgaben** bleiben ebenso stehen, auch mehrere verpasste Termine nur als eine Aufgabe, bis sie abgehakt ist. „Koffer packen“ aus einer Packliste bleibt nur bis zum Abreisetag stehen.
+Bleibt eine **einmalige Aufgabe** offen, wandert sie auf den nächsten Tag mit und steht dort als „⏰ Überfällig seit …“, bis sie erledigt oder von den Eltern gelöscht wird. **Wiederkehrende Aufgaben** bleiben ebenso stehen, auch mehrere verpasste Termine nur als eine Aufgabe, bis sie abgehakt ist. Ausnahme: Steht die Aufgabe am nächsten Tag ohnehin wieder an (etwa täglich Zähne putzen), wird sie nicht als überfällig markiert. Bei Mo–Fr kann so nur der Freitag überfällig werden, und am Montag verschwindet die Markierung wieder. „Koffer packen“ aus einer Packliste bleibt nur bis zum Abreisetag stehen.
 
 **Mehrere auf einmal:** Beim Anlegen (und Duplizieren) kannst du mehrere Personen und Tageszeiten wählen, etwa zwei Kinder und „Morgens“ und „Abends“. Daraus entstehen einzelne Aufgaben, die du danach auch einzeln bearbeitest und löschst. Punkte gibt es je Aufgabe.
 
@@ -270,6 +281,26 @@ holt die Zutaten nach, sobald Mealie sie wieder liefert.
 
 Webadressen für Rezepte werden nur aus dem Internet geladen, nie aus dem Heimnetz (Schutz vor Missbrauch). Mealie ist davon ausgenommen.
 
+### Essen vorschlagen lassen (KI, nur Eltern)
+
+Dafür muss die KI eingerichtet sein (siehe [Aus Foto oder Text erfassen](#aus-foto-oder-text-erfassen-ki-freiwillig)). **Vorlieben der Familie** stehen unter Verwaltung → Essen: Ernährungsform, Unverträglichkeiten, was ihr nicht mögt, feste Regeln und die Zahl der Personen.
+
+- **Mehrere Tage:** oben im Essensplan **✨ Vorschlagen**. Du wählst Mahlzeiten, Tage, Kreativität, an welchen Tagen es schnell gehen soll, und einen Wunsch. Vorgeschlagen wird nur für leere Felder.
+- **Ein einzelnes Essen:** auf ein leeres Feld tippen → **✨ Vorschlagen lassen**. Wie viele Ideen (1 bis 5) du willst, stellst du dort ein.
+- **Prüfen:** Vorher wird nichts gespeichert. Du wählst ab, was nicht passt, oder holst mit ↻ Ersatz. Die KI kann sich irren, bei Allergien prüft ihr Zutaten und Packungen selbst.
+
+An den Anbieter gehen die Vorlieben, frühere Gerichte und die gewählten Tage, keine Namen.
+
+### Bewerten und Wocheneinkauf
+
+Eltern bewerten ein geöffnetes Gericht mit 👍 oder 👎. Beliebtes wird eher vorgeschlagen, was nicht ankam gar nicht mehr. **Wocheneinkauf …** (am Handy unter „⋯“) fasst die Zutaten der geplanten Gerichte ab heute zusammen; du wählst ab, was ihr habt. Beides geht auch ohne KI.
+
+### Rezept im Web finden (nur Mistral)
+
+Unter Verwaltung → KI **Rezeptsuche im Web** einschalten (etwa 3 Cent je Suche). Dann beim Gericht **🔎 Rezept finden** antippen und bei einem Treffer **Nehmen**: Link, Zutaten und Bild werden gespeichert, der Name bleibt. Angezeigt werden nur Seiten, deren Zutaten sich lesen lassen.
+
+**Achtung:** Die Websuche läuft nicht über den EU-Endpunkt, auch wenn „Verarbeitung in der EU“ angehakt ist. Gesendet werden der Name des Gerichts und die Essensvorlieben.
+
 ## Wetter mit Kleidungsempfehlung
 
 Sobald unter **Verwaltung → Anzeige → Morgenansicht** ein Ort eingestellt ist, stehen Wetter und Kleidungsempfehlung in der Kopfzeile jeder Seite, auch wenn die Morgenansicht ausgeschaltet ist. Antippen zeigt Tiefst- und Höchstwert, Regenrisiko und die ganze Empfehlung. Auf schmaleren Tablets erscheint in der Kopfzeile nur die Temperatur. Die Daten kommen von Open-Meteo und werden 30 Minuten zwischengespeichert.
@@ -284,6 +315,8 @@ der Initiale angezeigt. „Foto entfernen“ im selben Formular.
 Einträgen aus Bring!. Änderst du sie von Hand, merkt sich Heimathafen das für diesen Artikel. Bei Bring!-Listen werden Mengenänderungen
 übertragen. Eine Umbenennung läuft als „alten Eintrag entfernen, neuen anlegen“, weil Bring! Namen nicht ändern kann. Die Kategorien selbst
 bleiben in Heimathafen (Bring! sortiert in der App nach eigenen Kategorien).
+
+**Namen auf der Liste:** Zusätze wie „vegan“, „Bio“, „frisch“ oder „laktosefrei“ stehen bei der Angabe: aus „vegane Milch“ wird „Milch“ mit „vegan“. „Milch“ und „Milch (vegan)“ sind zwei Einträge. Eigene Produkte wie „Kokosmilch“ oder „passierte Tomaten“ bleiben. Ist Bring! verbunden, werden neue Einträge außerdem mit dem Bring!-Katalog abgeglichen („Zwiebel“ → „Zwiebeln“) und unter dessen Bezeichnung übertragen, damit Symbol und Abteilung in Bring! stimmen. Der Katalog wird beim Abgleich von Bring! geladen und wöchentlich erneuert. Vorhandene Einträge bleiben, wie sie sind.
 
 **Punkte-Verlauf:** Unter „Schätze“ der Reiter „Verlauf“: alle Buchungen nach Tagen, filterbar nach Person, mit Stand nach jeder Buchung,
 Gesamtstand und Wochensumme (+ / −).
@@ -397,7 +430,7 @@ Eine Schatzkarte ist ein Ziel über mehrere Tage am Stück, zum Beispiel 10 Tage
 
 ## Aus Foto oder Text erfassen (KI, freiwillig)
 
-Ein Foto, ein PDF oder ein Satz wird zu Vorschlägen. Du prüfst sie und übernimmst nur, was stimmt. Die Funktion ist ausgeschaltet, bis ein Elternteil sie einrichtet.
+Dieselbe Einrichtung gilt für die [Essensvorschläge](#essen-vorschlagen-lassen-ki-nur-eltern). Ein Foto, ein PDF oder ein Satz wird zu Vorschlägen. Du prüfst sie und übernimmst nur, was stimmt. Die Funktion ist ausgeschaltet, bis ein Elternteil sie einrichtet.
 
 **Einrichten** (Verwaltung → KI → Einrichten):
 
