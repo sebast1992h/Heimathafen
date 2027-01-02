@@ -22,9 +22,11 @@ Kinder haken ab, Eltern geben frei, die Punkte werden gegen selbst gewählte Sch
 ![Schätze zum Einlösen](docs/screenshots/schaetze.png)
 
 ### 🍝 Essensplan
-Die Woche auf einen Blick, mit Rezepten aus Mealie oder von Webseiten. Zutaten wandern auf die Einkaufsliste, und beim Planen kommt gleich dazu, was sonst noch fehlt – auch ohne Rezept.
+Die Woche auf einen Blick, mit Rezepten aus Mealie oder von Webseiten. Zutaten wandern auf die Einkaufsliste, einzeln oder als Wocheneinkauf, und beim Planen kommt gleich dazu, was sonst noch fehlt – auch ohne Rezept. Wer mag, lässt sich Essen per KI vorschlagen, wählt ab, was nicht passt, und sucht zu einem Gericht ein Rezept im Web.
 
 ![Essensplan einer Woche](docs/screenshots/essensplan.png)
+
+<img src="docs/screenshots/handy-essensvorschlaege.png" alt="Essensvorschläge zum Abwählen auf dem Handy" width="250">
 
 ### 🧳 Packlisten
 Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede Person.
@@ -38,6 +40,8 @@ Aus Vorlagen wird für jede Reise eine Liste mit den richtigen Mengen für jede 
 | <img src="docs/screenshots/handy-kalender.png" alt="Kalender auf dem Handy" width="250"> | <img src="docs/screenshots/handy-aufgaben.png" alt="Aufgaben auf dem Handy" width="250"> | <img src="docs/screenshots/handy-einkauf.png" alt="Einkaufsliste auf dem Handy" width="250"> |
 
 ### Außerdem
+- **Terminregeln:** Stichwörter im Termin heben ihn hervor, zeigen einen Tageshinweis („im Büro“) oder legen Aufgaben an
+- **Konfetti und Effekte:** beim Abhaken, beim Einlösen eines Schatzes, am Geburtstag und an Silvester, abschaltbar
 - **Bereit für morgen?** Abends sehen, was noch fehlt: Schultasche, offene Aufgaben, Essen
 - **Schatzkarten**: mehrere Tage am Stück schaffen und einen Schatz gewinnen
 - **Alle Hände an Deck**: Eltern sehen, wer woran denkt und wer was macht
@@ -85,7 +89,7 @@ Für Push-Mitteilungen und die Installation als App auf dem iPhone braucht es HT
 
 ## Eure Daten
 
-Alle Daten liegen auf eurem Rechner. Nach außen geht nur, was eine Funktion braucht, die ihr nutzt: Wetter (Ortskoordinaten), Schulferien (Bundesland) sowie die Dienste, die ihr selbst verbindet. Wenn ihr das Erfassen mit KI einschaltet, geht das jeweils gewählte Foto, PDF oder der Text an den KI-Anbieter (bei der freiwilligen Rezeptsuche der Name des Gerichts und die Essensvorlieben) ([Details](docs/handbuch.md#aus-foto-oder-text-erfassen-ki-freiwillig)).
+Alle Daten liegen auf eurem Rechner. Nach außen geht nur, was eine Funktion braucht, die ihr nutzt: Wetter (Ortskoordinaten), Schulferien (Bundesland) sowie die Dienste, die ihr selbst verbindet. Wenn ihr das Erfassen mit KI einschaltet, geht das jeweils gewählte Foto, PDF oder der Text an den KI-Anbieter, bei Essensvorschlägen die Vorlieben und frühere Gerichte (bei der freiwilligen Rezeptsuche der Name des Gerichts und die Essensvorlieben) ([Details](docs/handbuch.md#aus-foto-oder-text-erfassen-ki-freiwillig)).
 
 Heimathafen ist ein Freizeitprojekt ohne Gewähr. Stellt es nicht ohne HTTPS ins Internet und macht Datensicherungen.
 
