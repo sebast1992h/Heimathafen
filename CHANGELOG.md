@@ -4,6 +4,11 @@ Neue Einträge sammeln sich unter „Unveröffentlicht“, bis daraus ein Releas
 
 ## Unveröffentlicht
 
+## 0.31.1 – 02.01.2027
+
+### Behoben
+- Der Reisename im Countdown oben wird auf Tablet und Wanddisplay nicht mehr bis auf einen Buchstaben abgeschnitten. Er steht jetzt über den Tagen; unter 1230 Pixel Breite erscheinen nur die Tage.
+
 ## 0.31.0 – 01.01.2027
 
 ### Geändert

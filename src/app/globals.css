@@ -727,6 +727,14 @@ a.btn { text-decoration: none; }
 .tripchip i { font-style: normal; }
 .top:has(.tripchip) .title { flex-shrink: 0; } /* die Uhr nie abschneiden, eher den Reisenamen */
 .tripchip b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; max-width: 12rem; }
+.triptext { display: inline-flex; gap: .4rem; min-width: 0; }
+/* Ab Tablet quer steht der Reisename über den Tagen: so bleibt er lesbar, auch wenn die Leiste voll ist. */
+@media (min-width: 1000px) {
+  .triptext { display: grid; gap: 0; line-height: 1.15; font-size: .92rem; }
+  .tripchip { padding-block: .35rem; min-width: 11rem; overflow: hidden; }
+  .triptext b { overflow: hidden; text-overflow: ellipsis; }
+  .triptext b { min-width: 0; }
+}
 .ev .evtrip { font-weight: 800; opacity: .9; }
 .ev.mini .evtrip { display: none; }
 .triplink { display: flex; align-items: center; gap: .8rem; background: #cfe3f8; color: #1f4b80; border-radius: 1.1rem; padding: .6rem 1rem; margin-bottom: 1rem; font-weight: 800; }
@@ -1082,6 +1090,12 @@ a.btn { text-decoration: none; }
 .helpnote { color: var(--ink2); font-size: .95rem; }
 .helpall { margin: 1.2rem 0 0; }
 .helpcenter { width: 100%; max-width: 52rem; margin: 0 auto; padding: 1.2rem 1.5rem 7rem; }
+/* Schmales Tablet quer: für den Namen ist kein Platz, der Countdown zeigt nur die Tage. */
+@media (min-width: 1000px) and (max-width: 1229px) {
+  .top:has(.tripchip) { gap: .6rem; }
+  .top:has(.tripchip) .tripchip { min-width: 0; flex: none; padding: .55rem .8rem; }
+  .top:has(.tripchip) .tripchip :is(b, i) { display: none; }
+}
 .helpcenter h1 { font-size: 1.7rem; font-weight: 800; margin: 0 0 .8rem; }
 .helpcenter h2 { font-size: 1.15rem; font-weight: 800; margin: 1.5rem 0 .6rem; }
 .helpcenter input { width: 100%; border: 2px solid var(--line); border-radius: 1rem; padding: .8rem 1rem; font: inherit; font-size: 1.1rem; background: #fff; color: var(--ink); margin-bottom: .8rem; }
